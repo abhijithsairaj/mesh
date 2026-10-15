@@ -1,0 +1,66 @@
+# Phase 15 — Fast feedback CI for pull requests.
+#
+# Runs flutter pub get + build_runner + analyze + test for every
+# package in the monorepo. Does NOT deploy — that's the job of
+# .github/workflows/mesh_deploy.yml on main. Splitting the two
+# keeps PR runs cheap (no secret surface, no Flutter web build)
+# and lets the deploy workflow stay focused on release.
+
+name: mesh_ci
+
+on:
+  pull_request:
+    branches: [main]
+  push:
+    branches: [main]
+
+concurrency:
+  group: mesh-ci-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  analyze-and-test:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: stable
+          channel: stable
+          cache: true
+
+      - name: Show Flutter version
+        run: flutter --version
+
+      - name: Resolve packages
+        working-directory: mesh
+        run: |
+          flutter pub get
+          (cd packages/mesh_core_state && flutter pub get)
+          (cd packages/mesh_design_system && flutter pub get)
+          (cd apps/mesh_companion && flutter pub get)
+          (cd apps/mesh_terminal && flutter pub get)
+
+      - name: Run build_runner (Drift codegen)
+        working-directory: mesh/packages/mesh_core_state
+        run: dart run build_runner build --delete-conflicting-outputs
+
+      - name: Static analysis
+        working-directory: mesh
+        run: |
+          (cd packages/mesh_core_state && flutter analyze)
+          (cd packages/mesh_design_system && flutter analyze)
+          (cd apps/mesh_companion && flutter analyze)
+          (cd apps/mesh_terminal && flutter analyze)
+
+      - name: Unit tests
+        working-directory: mesh
+        run: |
+          (cd packages/mesh_core_state && flutter test)
+          (cd packages/mesh_design_system && flutter test)
+          (cd apps/mesh_companion && flutter test)
+          (cd apps/mesh_terminal && flutter test)

@@ -1,0 +1,262 @@
+"use client";
+
+import { useState } from "react";
+import { MeshShell } from "@/components/layout/mesh-shell";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { initialInspectionLogs } from "@/lib/mock-data";
+import { InspectionLog } from "@/types/mesh";
+import {
+  CheckCircle2,
+  AlertCircle,
+  Plus,
+  Scale,
+  Microscope,
+  RotateCcw,
+  ShieldCheck,
+} from "lucide-react";
+
+export default function QualityControlPage() {
+  const [logs, setLogs] = useState<InspectionLog[]>(initialInspectionLogs);
+
+  // New inspection form states
+  const [runcardId, setRuncardId] = useState("RC-2026-001");
+  const [dimensionName, setDimensionName] = useState("Thickness at Mesh Apex (mm)");
+  const [targetNominal, setTargetNominal] = useState(1.20);
+  const [tolerance, setTolerance] = useState(0.05);
+  const [actualMeasured, setActualMeasured] = useState(1.22);
+  const [instrument, setInstrument] = useState("Mitutoyo Digimatic Micrometer 0-25mm (CAL-004)");
+  const [inspector, setInspector] = useState("M. Faisal (QC Lead)");
+
+  const isPass = Math.abs(actualMeasured - targetNominal) <= tolerance;
+
+  const handleAddLog = (e: React.FormEvent) => {
+    e.preventDefault();
+    const newLog: InspectionLog = {
+      id: "insp-" + (logs.length + 1),
+      runcardId,
+      stepName: "In-Process Dimensional Inspection",
+      dimensionName,
+      targetNominal,
+      upperTolerance: tolerance,
+      lowerTolerance: -tolerance,
+      actualMeasured,
+      instrumentUsed: instrument,
+      isPass,
+      inspectorName: inspector,
+      recordedAt: new Date().toISOString().replace("T", " ").substring(0, 16),
+    };
+    setLogs([newLog, ...logs]);
+  };
+
+  return (
+    <MeshShell>
+      <div className="space-y-6 max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-5 w-5 text-primary" />
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Quality Control (QC) & Metrology Lab
+              </h1>
+            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              First Article Inspection (FAI), In-Process Dimensional Checks & Final CMM Coordinate Reports.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="success" className="px-3 py-1 text-xs">
+              Metrology Calibration: 100% Current
+            </Badge>
+          </div>
+        </div>
+
+        {/* Input Form & Real-time Tolerance Calculator */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          <Card className="border-border bg-card">
+            <CardHeader className="pb-3 border-b border-border">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <Microscope className="h-4 w-4 text-primary" />
+                Log Dimensional Inspection
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-4">
+              <form onSubmit={handleAddLog} className="space-y-3 text-xs">
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    Runcard Number
+                  </label>
+                  <select
+                    value={runcardId}
+                    onChange={(e) => setRuncardId(e.target.value)}
+                    className="w-full bg-muted border border-border rounded-lg p-2 font-mono text-xs text-foreground outline-none"
+                  >
+                    <option value="RC-2026-001">RC-2026-001: Cranial Mesh Ti (PSI)</option>
+                    <option value="RC-2026-002">RC-2026-002: Cervical Cage Pro (PEEK)</option>
+                    <option value="RC-2026-003">RC-2026-003: Distal Radius Plate (Ti)</option>
+                    <option value="RC-2026-005">RC-2026-005: Cortical Screws (Swiss CNC)</option>
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    Dimension / Feature Name
+                  </label>
+                  <Input
+                    value={dimensionName}
+                    onChange={(e) => setDimensionName(e.target.value)}
+                    className="text-xs h-8"
+                  />
+                </div>
+
+                <div className="grid grid-cols-3 gap-2">
+                  <div>
+                    <label className="text-[10px] font-semibold text-muted-foreground block mb-1">
+                      Nominal (mm)
+                    </label>
+                    <Input
+                      type="number"
+                      step="0.001"
+                      value={targetNominal}
+                      onChange={(e) => setTargetNominal(Number(e.target.value))}
+                      className="text-xs h-8 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-muted-foreground block mb-1">
+                      Tol (± mm)
+                    </label>
+                    <Input
+                      type="number"
+                      step="0.001"
+                      value={tolerance}
+                      onChange={(e) => setTolerance(Number(e.target.value))}
+                      className="text-xs h-8 font-mono"
+                    />
+                  </div>
+                  <div>
+                    <label className="text-[10px] font-semibold text-muted-foreground block mb-1">
+                      Actual (mm)
+                    </label>
+                    <Input
+                      type="number"
+                      step="0.001"
+                      value={actualMeasured}
+                      onChange={(e) => setActualMeasured(Number(e.target.value))}
+                      className="text-xs h-8 font-mono font-bold"
+                    />
+                  </div>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    Measuring Instrument
+                  </label>
+                  <select
+                    value={instrument}
+                    onChange={(e) => setInstrument(e.target.value)}
+                    className="w-full bg-muted border border-border rounded-lg p-2 text-xs text-foreground outline-none"
+                  >
+                    <option value="Mitutoyo Digimatic Micrometer 0-25mm (CAL-004)">
+                      Mitutoyo Digimatic Micrometer (CAL-004)
+                    </option>
+                    <option value="Mitutoyo Digimatic Caliper 150mm (CAL-002)">
+                      Mitutoyo Digimatic Caliper (CAL-002)
+                    </option>
+                    <option value="Zeiss Coordinate Measuring Machine (CMM-01)">
+                      Zeiss Coordinate Measuring Machine (CMM-01)
+                    </option>
+                    <option value="Mitutoyo Laser Scan Micrometer LSM-500S">
+                      Mitutoyo Laser Scan Micrometer LSM-500S
+                    </option>
+                  </select>
+                </div>
+
+                {/* Instant Live Tolerance Evaluation */}
+                <div
+                  className={`p-3 rounded-lg border flex items-center justify-between ${
+                    isPass
+                      ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
+                      : "bg-destructive/10 border-destructive/20 text-destructive"
+                  }`}
+                >
+                  <div className="flex items-center gap-2">
+                    {isPass ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
+                    <span className="font-bold">{isPass ? "WITHIN SPECIFICATION (PASS)" : "OUT OF TOLERANCE (FAIL)"}</span>
+                  </div>
+                  <span className="font-mono text-xs">
+                    Deviation: {(actualMeasured - targetNominal).toFixed(3)} mm
+                  </span>
+                </div>
+
+                <Button type="submit" className="w-full text-xs h-8">
+                  Record Inspection Log
+                </Button>
+              </form>
+            </CardContent>
+          </Card>
+
+          {/* Inspection History & FAI Records */}
+          <Card className="lg:col-span-2 border-border">
+            <CardHeader className="pb-3 border-b border-border">
+              <CardTitle className="text-sm font-semibold">
+                Recorded Inspection Logs & Metrology Sign-offs
+              </CardTitle>
+              <CardDescription className="text-xs">
+                All measurements automatically bind to the Device History Record (DHR).
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="p-0">
+              <Table>
+                <TableHeader>
+                  <TableRow>
+                    <TableHead>Runcard</TableHead>
+                    <TableHead>Dimension / Feature</TableHead>
+                    <TableHead>Nominal & Limits</TableHead>
+                    <TableHead>Actual Recorded</TableHead>
+                    <TableHead>Instrument</TableHead>
+                    <TableHead>Result</TableHead>
+                    <TableHead>Inspector</TableHead>
+                  </TableRow>
+                </TableHeader>
+                <TableBody>
+                  {logs.map((log) => (
+                    <TableRow key={log.id}>
+                      <TableCell className="font-mono text-xs font-bold text-primary">
+                        {log.runcardId}
+                      </TableCell>
+                      <TableCell className="text-xs font-medium">
+                        {log.dimensionName}
+                      </TableCell>
+                      <TableCell className="text-xs font-mono text-muted-foreground">
+                        {log.targetNominal.toFixed(2)} ±{log.upperTolerance}mm
+                      </TableCell>
+                      <TableCell className="text-xs font-mono font-bold">
+                        {log.actualMeasured.toFixed(3)} mm
+                      </TableCell>
+                      <TableCell className="text-[11px] text-muted-foreground truncate max-w-xs">
+                        {log.instrumentUsed}
+                      </TableCell>
+                      <TableCell>
+                        <Badge variant={log.isPass ? "success" : "destructive"} className="text-[10px]">
+                          {log.isPass ? "PASS" : "FAIL"}
+                        </Badge>
+                      </TableCell>
+                      <TableCell className="text-xs text-muted-foreground">
+                        {log.inspectorName}
+                      </TableCell>
+                    </TableRow>
+                  ))}
+                </TableBody>
+              </Table>
+            </CardContent>
+          </Card>
+        </div>
+      </div>
+    </MeshShell>
+  );
+}

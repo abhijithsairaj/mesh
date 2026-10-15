@@ -1,0 +1,201 @@
+"use client";
+
+import { useState } from "react";
+import { MeshShell } from "@/components/layout/mesh-shell";
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
+import { Button } from "@/components/ui/button";
+import {
+  PackageCheck,
+  Printer,
+  ShieldCheck,
+  CheckCircle2,
+  Thermometer,
+  Gauge,
+  Clock,
+  Sparkles,
+} from "lucide-react";
+
+export default function CleanroomPackagingPage() {
+  const [isPacked, setIsPacked] = useState(false);
+  const [labelPrinted, setLabelPrinted] = useState(false);
+
+  return (
+    <MeshShell>
+      <div className="space-y-6 max-w-7xl mx-auto">
+        {/* Header */}
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div>
+            <div className="flex items-center gap-2">
+              <PackageCheck className="h-5 w-5 text-primary" />
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+                Cleanroom Packaging & Sterile Barrier Sealing
+              </h1>
+            </div>
+            <p className="text-xs text-muted-foreground mt-0.5">
+              ISO Class 7 Cleanroom Double-Tyvek Pouching, Heat-Seal Validation & UDI Thermal Label Printing.
+            </p>
+          </div>
+          <div className="flex items-center gap-2">
+            <Badge variant="success" className="px-3 py-1 text-xs">
+              Cleanroom Ambient: Class 7 Certified (21°C / 42% RH)
+            </Badge>
+          </div>
+        </div>
+
+        {/* Packaging Workflow Grid */}
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
+          {/* Sealer Controller */}
+          <Card className="border-border bg-card">
+            <CardHeader className="pb-3 border-b border-border">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <Thermometer className="h-4 w-4 text-primary" />
+                Rotary Band Heat Sealer Parameters
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="space-y-4 pt-4 text-xs">
+              <div className="p-3 bg-muted/40 rounded-lg space-y-2">
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">Sealing Temperature:</span>
+                  <span className="font-bold text-foreground">182°C (Spec: 180°C ± 5°C)</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">Sealing Pressure:</span>
+                  <span className="font-bold text-foreground">3.4 bar (Spec: 3.2 - 3.6 bar)</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">Conveyor Speed:</span>
+                  <span className="font-bold text-foreground">5.0 m/min</span>
+                </div>
+                <div className="flex justify-between items-center">
+                  <span className="text-muted-foreground">Seal Width:</span>
+                  <span className="font-bold text-emerald-600">12.0 mm (Full Integrity)</span>
+                </div>
+              </div>
+
+              <div className="space-y-2">
+                <div className="font-semibold text-[11px] uppercase text-muted-foreground">
+                  Sterile Barrier Checklist
+                </div>
+                <label className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" defaultChecked className="rounded text-primary" />
+                  <span>Inner medical Tyvek pouch sealed without channels or wrinkles</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" defaultChecked className="rounded text-primary" />
+                  <span>EtO / Gamma Chemical indicator strip inserted and active</span>
+                </label>
+                <label className="flex items-center gap-2 text-xs">
+                  <input type="checkbox" defaultChecked className="rounded text-primary" />
+                  <span>Outer protective pouch heat-sealed and batch-coded</span>
+                </label>
+              </div>
+
+              <Button
+                className="w-full text-xs h-8"
+                disabled={isPacked}
+                onClick={() => setIsPacked(true)}
+              >
+                {isPacked ? "Packaging Cycle Signed & Logged" : "Sign & Complete Cleanroom Packaging"}
+              </Button>
+            </CardContent>
+          </Card>
+
+          {/* Thermal Label (ZPL) Live Preview */}
+          <Card className="lg:col-span-2 border-border flex flex-col justify-between">
+            <CardHeader className="pb-3 border-b border-border">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                    <Printer className="h-4 w-4 text-primary" />
+                    UDI Pouch & Carton Label (ZPL Simulation)
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Zebra ZD621 300DPI Thermal Transfer Printer (IP: 192.168.1.140)
+                  </CardDescription>
+                </div>
+                <Badge variant="outline" className="text-xs">
+                  GS1-128 & 2D DataMatrix
+                </Badge>
+              </div>
+            </CardHeader>
+
+            <CardContent className="pt-4 flex flex-col items-center justify-center">
+              {/* Realistic Medical Sterile Label Box */}
+              <div className="w-full max-w-md border-2 border-black bg-white text-black p-4 rounded shadow-sm font-sans space-y-3">
+                <div className="flex justify-between items-start border-b border-black pb-2">
+                  <div>
+                    <div className="font-black text-sm tracking-tight uppercase">JAYON SURGICAL SYSTEMS</div>
+                    <div className="text-[10px] text-gray-700">Patient-Specific 3D Cranial Titanium Mesh</div>
+                  </div>
+                  <div className="text-right">
+                    <span className="text-[9px] font-bold border border-black px-1 uppercase">STERILE R</span>
+                  </div>
+                </div>
+
+                <div className="grid grid-cols-2 gap-2 text-[10px]">
+                  <div>
+                    <span className="font-bold block">REF / Product Code:</span>
+                    <span className="font-mono text-xs font-bold">PSI-CM-TI-01</span>
+                  </div>
+                  <div>
+                    <span className="font-bold block">LOT Number:</span>
+                    <span className="font-mono text-xs font-bold">LOT-TI-26-881</span>
+                  </div>
+                  <div>
+                    <span className="font-bold block">Patient Ref:</span>
+                    <span className="font-mono">Anita M. (AIIMS)</span>
+                  </div>
+                  <div>
+                    <span className="font-bold block">Use By / Expiry:</span>
+                    <span className="font-mono font-bold">2031-10-15</span>
+                  </div>
+                </div>
+
+                <div className="border-t border-black pt-2 flex items-center justify-between">
+                  <div>
+                    <div className="text-[8px] font-mono tracking-tighter">
+                      (01)08901234567890(17)311015(10)LOT-TI-26-881(21)DRP05-001
+                    </div>
+                    {/* Simulated 1D Barcode */}
+                    <div className="h-6 w-52 bg-repeat-x flex items-center gap-[2px] mt-1">
+                      {Array.from({ length: 42 }).map((_, i) => (
+                        <div
+                          key={i}
+                          className={`h-full ${i % 3 === 0 ? "w-[2px] bg-black" : "w-[1px] bg-black"}`}
+                        />
+                      ))}
+                    </div>
+                  </div>
+
+                  {/* Simulated 2D DataMatrix */}
+                  <div className="w-12 h-12 border border-black p-1 grid grid-cols-4 gap-0.5">
+                    {Array.from({ length: 16 }).map((_, i) => (
+                      <div
+                        key={i}
+                        className={i % 2 === 0 || i % 5 === 0 ? "bg-black" : "bg-transparent"}
+                      />
+                    ))}
+                  </div>
+                </div>
+              </div>
+            </CardContent>
+
+            <div className="p-3 border-t border-border bg-muted/20 flex justify-between items-center text-xs">
+              <span className="text-muted-foreground">Operator: Cleanroom Team Lead</span>
+              <Button
+                size="sm"
+                variant="outline"
+                className="gap-1.5 text-xs"
+                onClick={() => setLabelPrinted(true)}
+              >
+                <Printer className="h-3.5 w-3.5" />
+                {labelPrinted ? "Label Spooled to Zebra Printer" : "Print UDI Label"}
+              </Button>
+            </div>
+          </Card>
+        </div>
+      </div>
+    </MeshShell>
+  );
+}
