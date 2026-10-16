@@ -23,6 +23,11 @@ import {
   Truck,
   Building2,
   Settings,
+  Coins,
+  Wind,
+  FileSpreadsheet,
+  Timer,
+  Award,
 } from "lucide-react";
 
 interface NavGroup {
@@ -41,6 +46,7 @@ const navGroups: NavGroup[] = [
     items: [
       { title: "Executive Cockpit", href: "/executive", icon: LayoutDashboard },
       { title: "Work Orders & Runcards", href: "/orders", icon: Box, badge: "4 Active" },
+      { title: "Job Costing & Valuation", href: "/costing", icon: Coins },
     ],
   },
   {
@@ -58,17 +64,19 @@ const navGroups: NavGroup[] = [
     ],
   },
   {
-    label: "Shopfloor Production",
+    label: "Shopfloor & Maintenance",
     items: [
       { title: "Supervisor Dispatch", href: "/supervisor", icon: CalendarClock },
       { title: "Machine Fleet Kiosk", href: "/production", icon: Cpu, badge: "8 Running" },
+      { title: "Operator Timesheets", href: "/timesheets", icon: Timer },
+      { title: "Preventative Maintenance", href: "/maintenance", icon: Wrench, badge: "2 Due" },
     ],
   },
   {
     label: "Finishing & Post-Processing",
     items: [
       { title: "Deburring Bench", href: "/operations/deburring", icon: Scissors },
-      { title: "Ultrasonic Cleaning & Passivation", href: "/operations/cleaning", icon: Droplets },
+      { title: "Cleaning & Passivation", href: "/operations/cleaning", icon: Droplets },
       { title: "Buffing & Surface Finishing", href: "/operations/buffing", icon: Sparkles },
       { title: "Fiber Laser Marking & UDI", href: "/operations/laser-marking", icon: QrCode },
     ],
@@ -79,13 +87,16 @@ const navGroups: NavGroup[] = [
       { title: "QC Inspection (FAI / Final)", href: "/quality/qc", icon: CheckCircle2 },
       { title: "NCR Disposition Board", href: "/quality/ncr", icon: AlertTriangle, badge: "1 Logged" },
       { title: "QA eDHR Batch Release", href: "/quality/qa", icon: FileBadge },
+      { title: "Competency & Certifications", href: "/compliance/competency", icon: Award },
     ],
   },
   {
-    label: "Packaging & Delivery",
+    label: "Cleanroom, Delivery & ERP",
     items: [
+      { title: "Cleanroom Environmental", href: "/cleanroom", icon: Wind, badge: "Class 7" },
       { title: "Cleanroom Packaging", href: "/packaging", icon: PackageCheck },
       { title: "Dispatch & Logistics", href: "/dispatch", icon: Truck },
+      { title: "Accounting & ERP Bridge", href: "/accounting", icon: FileSpreadsheet },
     ],
   },
 ];

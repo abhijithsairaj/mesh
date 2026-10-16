@@ -14,7 +14,9 @@ export type UserRole =
   | "qc_inspector"
   | "qa_manager"
   | "packer"
-  | "dispatcher";
+  | "dispatcher"
+  | "accountant"
+  | "hr_manager";
 
 export type MachineCategory =
   | "manual_lathe"
@@ -212,4 +214,109 @@ export interface LaserMarkingLog {
   verificationGrade: "A" | "B" | "C" | "F";
   operatorName: string;
   timestamp: string;
+}
+
+// ═══════════════════════════════════════════════════════════
+// NEW MEDICAL MANUFACTURING MODULES:
+// Maintenance, Job Costing, Cleanroom Environment, Accounting, Timesheets, Competency
+// ═══════════════════════════════════════════════════════════
+
+export interface MaintenanceTask {
+  id: string;
+  machineId: string;
+  machineCode: string;
+  taskName: string;
+  category: "spindle" | "hydraulic" | "coolant" | "edm_dielectric" | "optical_laser" | "lubrication" | "pneumatic";
+  frequencyDays: number;
+  lastServicedDate: string;
+  nextDueDate: string;
+  status: "due" | "upcoming" | "completed" | "overdue";
+  technician: string;
+  notes: string;
+  sparesUsed?: string[];
+}
+
+export interface SparePart {
+  id: string;
+  partCode: string;
+  name: string;
+  machineApplicable: string;
+  stockQty: number;
+  minReorderQty: number;
+  unitCostINR: number;
+  storageBin: string;
+}
+
+export interface JobCostingRecord {
+  id: string;
+  runcardId: string;
+  workOrderNumber: string;
+  productName: string;
+  batchQty: number;
+  rawMaterialCostINR: number;
+  machineRunCostINR: number;
+  finishingCostINR: number;
+  packagingCostINR: number;
+  scrapOverheadCostINR: number;
+  totalManufacturingCostINR: number;
+  costPerUnitINR: number;
+  targetSalesPriceINR: number;
+  grossMarginPercent: number;
+  status: "estimated" | "actual_closed";
+}
+
+export interface CleanroomEnvLog {
+  id: string;
+  timestamp: string;
+  zone: string;
+  tempCelsius: number;
+  humidityPercent: number;
+  particles05MicronPerM3: number; // Spec < 352,000 for ISO Class 7
+  particles50MicronPerM3: number; // Spec < 2,930
+  pressureDifferentialPa: number; // Spec >= 15 Pa
+  isCompliant: boolean;
+  recordedBy: string;
+}
+
+export interface AccountingExport {
+  id: string;
+  exportDate: string;
+  exportType: "sales_invoices" | "material_consumption" | "scrap_journal";
+  targetSystem: "Tally Prime XML" | "Zoho Books API";
+  referenceBatch: string;
+  itemCount: number;
+  totalAmountINR: number;
+  hsnCode: string; // e.g. HSN 9021 for orthopedic implants
+  status: "ready" | "synced" | "draft";
+}
+
+export interface OperatorTimeRecord {
+  id: string;
+  operatorName: string;
+  badgeId: string;
+  stationCode: string;
+  runcardId: string;
+  clockIn: string;
+  clockOut?: string;
+  setupHours: number;
+  runHours: number;
+  idleHours: number;
+  totalHours: number;
+  activityType: "setup" | "run" | "inspection" | "maintenance_cleaning";
+}
+
+export interface Qualification {
+  skill: string;
+  certifiedDate: string;
+  expiryDate: string;
+  status: "certified" | "expiring_soon" | "expired";
+}
+
+export interface EmployeeCompetency {
+  id: string;
+  badgeId: string;
+  name: string;
+  department: string;
+  role: string;
+  qualifications: Qualification[];
 }

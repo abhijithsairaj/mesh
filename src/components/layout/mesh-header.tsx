@@ -32,6 +32,8 @@ const roleNames: Record<UserRole, string> = {
   qa_manager: "QA & Regulatory Head",
   packer: "Cleanroom Packaging Tech",
   dispatcher: "Logistics & Dispatch",
+  accountant: "Cost Accountant & ERP Bridge",
+  hr_manager: "HR & Regulatory Training Lead",
 };
 
 export function MeshHeader({ currentRole = "admin", onRoleChange }: MeshHeaderProps) {
