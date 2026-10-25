@@ -29,6 +29,12 @@ import {
   ShieldCheck,
   Clock,
   ExternalLink,
+  Calendar,
+  Shirt,
+  Coffee,
+  Users,
+  ShieldAlert,
+  GitPullRequest,
 } from "lucide-react";
 
 export default function MeshLandingPage() {
@@ -374,6 +380,156 @@ export default function MeshLandingPage() {
                 <CardContent className="pt-2">
                   <div className="text-xs text-primary font-semibold flex items-center gap-1.5">
                     Review eDHR Vault <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* 10. Events Pod */}
+            <Link href="/events" className="group block">
+              <Card className="h-full border-border/80 bg-card hover:border-rose-500/50 transition-all hover:shadow-md">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                      <Calendar className="h-5 w-5" />
+                    </div>
+                    <Badge variant="outline" className="text-[10px] font-semibold text-rose-600 border-rose-500/30 bg-rose-500/10">ON AIR</Badge>
+                  </div>
+                  <CardTitle className="text-base font-bold text-foreground group-hover:text-rose-600 transition-colors">
+                    Events Command Center
+                  </CardTitle>
+                  <CardDescription className="text-xs leading-relaxed text-muted-foreground">
+                    Live run-of-show cue advancement (TAKE LIVE/WRAP), geo-stamped crew roster, loading bay routing, and budget variance.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-xs text-rose-600 font-semibold flex items-center gap-1.5">
+                    Launch Show Cues <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* 11. Apparel Pod */}
+            <Link href="/apparel" className="group block">
+              <Card className="h-full border-border/80 bg-card hover:border-primary/50 transition-all hover:shadow-md">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-violet-500/10 text-violet-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                      <Shirt className="h-5 w-5" />
+                    </div>
+                    <Badge variant="outline" className="text-[10px] font-semibold">Technical Apparel</Badge>
+                  </div>
+                  <CardTitle className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                    Apparel & Tech Packs
+                  </CardTitle>
+                  <CardDescription className="text-xs leading-relaxed text-muted-foreground">
+                    Graded size-run tech packs, Cut-Make-Trim (CMT) pipeline, automatic BOM costing margin sheets, and sample gates.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-xs text-primary font-semibold flex items-center gap-1.5">
+                    Open Apparel Pod <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* 12. Hospitality Pod */}
+            <Link href="/hospitality" className="group block">
+              <Card className="h-full border-border/80 bg-card hover:border-primary/50 transition-all hover:shadow-md">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-amber-500/10 text-amber-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                      <Coffee className="h-5 w-5" />
+                    </div>
+                    <Badge variant="outline" className="text-[10px] font-semibold">Kiosk POS</Badge>
+                  </div>
+                  <CardTitle className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                    Hospitality & POS
+                  </CardTitle>
+                  <CardDescription className="text-xs leading-relaxed text-muted-foreground">
+                    Counter POS terminal, automatic ingredient stock depletion, 7am–10pm sales strip, and shift cash handoffs.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-xs text-primary font-semibold flex items-center gap-1.5">
+                    Open POS Terminal <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* 13. Safety & LOTO */}
+            <Link href="/safety/loto" className="group block">
+              <Card className="h-full border-border/80 bg-card hover:border-primary/50 transition-all hover:shadow-md">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-rose-500/10 text-rose-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                      <ShieldAlert className="h-5 w-5" />
+                    </div>
+                    <Badge variant="outline" className="text-[10px] font-semibold">OSHA 1910.147</Badge>
+                  </div>
+                  <CardTitle className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                    Safety & LOTO Control
+                  </CardTitle>
+                  <CardDescription className="text-xs leading-relaxed text-muted-foreground">
+                    Lockout/Tagout energy isolation, dual-PIN physical padlocks, safety near-miss logging, and live timers.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-xs text-primary font-semibold flex items-center gap-1.5">
+                    Manage Safety <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* 14. ECN Change Control */}
+            <Link href="/engineering/ecn" className="group block">
+              <Card className="h-full border-border/80 bg-card hover:border-primary/50 transition-all hover:shadow-md">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-blue-500/10 text-blue-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                      <GitPullRequest className="h-5 w-5" />
+                    </div>
+                    <Badge variant="outline" className="text-[10px] font-semibold">ECN Control</Badge>
+                  </div>
+                  <CardTitle className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                    ECN Engineering Changes
+                  </CardTitle>
+                  <CardDescription className="text-xs leading-relaxed text-muted-foreground">
+                    Engineering Change Notices, CAD model rev shifts (Rev D → E), and multi-lead QA sign-offs.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-xs text-primary font-semibold flex items-center gap-1.5">
+                    Review ECNs <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
+                  </div>
+                </CardContent>
+              </Card>
+            </Link>
+
+            {/* 15. Operators & People Directory */}
+            <Link href="/people" className="group block">
+              <Card className="h-full border-border/80 bg-card hover:border-primary/50 transition-all hover:shadow-md">
+                <CardHeader className="pb-3">
+                  <div className="flex items-center justify-between mb-2">
+                    <div className="h-10 w-10 rounded-xl bg-emerald-500/10 text-emerald-600 flex items-center justify-center transition-transform group-hover:scale-105">
+                      <Users className="h-5 w-5" />
+                    </div>
+                    <Badge variant="outline" className="text-[10px] font-semibold">People</Badge>
+                  </div>
+                  <CardTitle className="text-base font-bold text-foreground group-hover:text-primary transition-colors">
+                    Operators & People Directory
+                  </CardTitle>
+                  <CardDescription className="text-xs leading-relaxed text-muted-foreground">
+                    Kiosk credentials, 4-digit PIN authentication, machine line bindings, and archetype permissions.
+                  </CardDescription>
+                </CardHeader>
+                <CardContent className="pt-2">
+                  <div className="text-xs text-primary font-semibold flex items-center gap-1.5">
+                    View Roster <ArrowRight className="h-3.5 w-3.5 transition-transform group-hover:translate-x-1" />
                   </div>
                 </CardContent>
               </Card>
