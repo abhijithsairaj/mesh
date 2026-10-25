@@ -1,53 +1,48 @@
 "use client";
 
-import { useState } from "react";
-import { UserRole } from "@/types/mesh";
+import { useState, useEffect } from "react";
+import { TerminalOperator } from "@/types/mesh-terminal";
+import { initialOperators } from "@/lib/terminal-mock-data";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
+import { Button } from "@/components/ui/button";
 import {
   Scan,
   UserCheck,
   Clock,
   ShieldCheck,
-  ChevronDown,
+  Lock,
 } from "lucide-react";
 
-interface MeshHeaderProps {
-  currentRole?: UserRole;
-  onRoleChange?: (role: UserRole) => void;
-}
-
-const roleNames: Record<UserRole, string> = {
-  admin: "Executive & Admin",
-  designer: "Bio-CAD Designer",
-  programmer: "CAM / CNC Programmer",
-  store_keeper: "Raw Material & Tool Store",
-  supervisor: "Shopfloor Supervisor",
-  operator: "Machine Operator",
-  deburrer: "Deburring Technician",
-  cleaner: "Ultrasonic Cleaning Tech",
-  buffer: "Buffing & Polishing Tech",
-  laser_operator: "Laser Marking Tech",
-  qc_inspector: "QC Lead Inspector",
-  qa_manager: "QA & Regulatory Head",
-  packer: "Cleanroom Packaging Tech",
-  dispatcher: "Logistics & Dispatch",
-  accountant: "Cost Accountant & ERP Bridge",
-  hr_manager: "HR & Regulatory Training Lead",
-};
-
-export function MeshHeader({ currentRole = "admin", onRoleChange }: MeshHeaderProps) {
-  const [role, setRole] = useState<UserRole>(currentRole);
+export function MeshHeader() {
+  const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
   const [searchBarcode, setSearchBarcode] = useState("");
 
-  const handleRoleSelect = (newRole: UserRole) => {
-    setRole(newRole);
-    if (onRoleChange) onRoleChange(newRole);
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("mesh_active_operator");
+      if (saved) {
+        setOperator(JSON.parse(saved));
+      }
+    } catch (e) {
+      // ignore
+    }
+
+    const handler = (e: any) => {
+      if (e.detail) setOperator(e.detail);
+    };
+
+    window.addEventListener("mesh-operator-changed", handler);
+    return () => window.removeEventListener("mesh-operator-changed", handler);
+  }, []);
+
+  const handleLockKiosk = () => {
+    window.dispatchEvent(new Event("mesh-lock-kiosk"));
   };
 
   return (
-    <header className="h-16 border-b border-border/80 bg-card/60 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-30 transition-all">
-      {/* Search & Barcode Quick Scan — Generous Width & Spacing */}
+    <header className="h-16 border-b border-border/80 bg-card/60 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-30 transition-all select-none">
+      {/* Search & Barcode Quick Scan */}
       <div className="flex items-center gap-3 w-96">
         <div className="relative w-full">
           <Scan className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
@@ -60,7 +55,7 @@ export function MeshHeader({ currentRole = "admin", onRoleChange }: MeshHeaderPr
         </div>
       </div>
 
-      {/* Middle Status Indicators — Spacious & Elevated */}
+      {/* Middle Status Indicators */}
       <div className="hidden lg:flex items-center gap-6 text-xs text-muted-foreground">
         <div className="flex items-center gap-2">
           <Clock className="h-4 w-4 text-primary" />
@@ -77,28 +72,46 @@ export function MeshHeader({ currentRole = "admin", onRoleChange }: MeshHeaderPr
         </Badge>
       </div>
 
-      {/* Persona Role Switcher */}
+      {/* Active Kiosk Operator Context & Fast PIN Lock */}
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2.5 bg-muted/50 hover:bg-muted/80 px-3 py-1.5 rounded-xl border border-border/80 text-xs transition-all shadow-2xs">
+        <div className="flex items-center gap-2.5 bg-muted/40 px-3 py-1.5 rounded-xl border border-border/80 text-xs shadow-2xs">
           <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0">
             <UserCheck className="h-3.5 w-3.5" />
           </div>
           <div className="flex flex-col">
-            <span className="text-[9px] uppercase font-bold text-muted-foreground tracking-wider leading-none">Role Context</span>
-            <select
-              value={role}
-              onChange={(e) => handleRoleSelect(e.target.value as UserRole)}
-              className="bg-transparent text-xs font-semibold text-foreground outline-none cursor-pointer pr-1 mt-0.5"
-            >
-              {Object.entries(roleNames).map(([key, name]) => (
-                <option key={key} value={key} className="bg-popover text-popover-foreground">
-                  {name}
-                </option>
-              ))}
-            </select>
+            <div className="flex items-center gap-1.5">
+              <span className="font-bold text-foreground text-xs leading-none">
+                {operator.name}
+              </span>
+              <Badge
+                variant="outline"
+                className={`text-[9px] uppercase font-mono px-1 py-0 leading-tight ${
+                  operator.role === "admin"
+                    ? "bg-purple-500/10 text-purple-600 border-purple-500/30 font-bold"
+                    : operator.role === "supervisor"
+                    ? "bg-blue-500/10 text-blue-600 border-blue-500/30 font-bold"
+                    : "bg-muted text-muted-foreground"
+                }`}
+              >
+                {operator.role}
+              </Badge>
+            </div>
+            <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
+              Badge: {operator.badgeId}
+            </span>
           </div>
-          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground ml-1" />
         </div>
+
+        <Button
+          variant="outline"
+          size="sm"
+          onClick={handleLockKiosk}
+          className="h-9 px-2.5 text-xs gap-1.5 border-border/80 hover:bg-muted/70 text-muted-foreground hover:text-foreground"
+          title="Lock Kiosk or Switch Operator (PIN)"
+        >
+          <Lock className="h-3.5 w-3.5" />
+          <span className="hidden sm:inline">Switch User</span>
+        </Button>
       </div>
     </header>
   );

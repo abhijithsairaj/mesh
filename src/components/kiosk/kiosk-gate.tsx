@@ -1,24 +1,10 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { TerminalOperator, Archetype } from "@/types/mesh-terminal";
+import { TerminalOperator } from "@/types/mesh-terminal";
 import { initialOperators } from "@/lib/terminal-mock-data";
 import { Button } from "@/components/ui/button";
-import { Badge } from "@/components/ui/badge";
-import {
-  Lock,
-  Unlock,
-  Radio,
-  UserCheck,
-  Building2,
-  Calendar,
-  Shirt,
-  Coffee,
-  Check,
-  Layers,
-  KeyRound,
-  RotateCcw,
-} from "lucide-react";
+import { KeyRound, Radio } from "lucide-react";
 
 interface KioskGateProps {
   children: React.ReactNode;
@@ -29,13 +15,6 @@ export function KioskGate({ children }: KioskGateProps) {
   const [isLocked, setIsLocked] = useState(false);
   const [pin, setPin] = useState("");
   const [errorShake, setErrorShake] = useState(false);
-  const [showWorkspaceSetup, setShowWorkspaceSetup] = useState(false);
-  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>([
-    "manufacturing",
-    "events",
-    "apparel",
-    "hospitality",
-  ]);
 
   // Load session from storage on mount
   useEffect(() => {
@@ -45,20 +24,30 @@ export function KioskGate({ children }: KioskGateProps) {
         setOperator(JSON.parse(savedOp));
         setIsLocked(false);
       } else {
-        // Default to logged-in demo operator so users aren't blocked, but allow locking
+        // Default to logged-in demo operator so users aren't blocked on first boot
         setOperator(initialOperators[0]);
+        localStorage.setItem("mesh_active_operator", JSON.stringify(initialOperators[0]));
       }
 
+      // Default primary archetype: manufacturing
       const savedArch = localStorage.getItem("mesh_active_archetypes");
-      if (savedArch) {
-        setActiveArchetypes(JSON.parse(savedArch));
+      if (!savedArch) {
+        localStorage.setItem("mesh_active_archetypes", JSON.stringify(["manufacturing"]));
       }
     } catch (e) {
       setOperator(initialOperators[0]);
     }
+
+    const lockHandler = () => {
+      setIsLocked(true);
+      setPin("");
+    };
+
+    window.addEventListener("mesh-lock-kiosk", lockHandler);
+    return () => window.removeEventListener("mesh-lock-kiosk", lockHandler);
   }, []);
 
-  // Listen for hardware keypad numbers
+  // Listen for hardware keypad numbers when locked
   useEffect(() => {
     if (!isLocked) return;
 
@@ -115,83 +104,14 @@ export function KioskGate({ children }: KioskGateProps) {
     window.dispatchEvent(new CustomEvent("mesh-operator-changed", { detail: op }));
   };
 
-  const toggleArchetype = (arch: Archetype) => {
-    let next: Archetype[];
-    if (activeArchetypes.includes(arch)) {
-      if (activeArchetypes.length === 1) return; // keep at least one
-      next = activeArchetypes.filter((a) => a !== arch);
-    } else {
-      next = [...activeArchetypes, arch];
-    }
-    setActiveArchetypes(next);
-    localStorage.setItem("mesh_active_archetypes", JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent("mesh-archetypes-changed", { detail: next }));
-  };
-
-  const handleLock = () => {
-    setIsLocked(true);
-    setPin("");
-  };
-
   return (
     <>
-      {/* Top Banner showing Kiosk Terminal Status & Quick Controls */}
-      <div className="bg-muted/70 border-b border-border/80 px-6 py-2 text-xs flex flex-wrap items-center justify-between gap-3 select-none">
-        <div className="flex items-center gap-3">
-          <div className="flex items-center gap-1.5 font-bold text-foreground">
-            <Radio className="h-3.5 w-3.5 text-primary animate-pulse" />
-            <span>MESH Kiosk Terminal</span>
-          </div>
-          <span className="text-muted-foreground">•</span>
-          <div className="flex items-center gap-2">
-            <span className="text-muted-foreground">Logged in:</span>
-            <Badge variant="outline" className="font-semibold bg-background gap-1 text-[11px]">
-              <UserCheck className="h-3 w-3 text-emerald-600" />
-              {operator?.name || "Unassigned"} ({operator?.badgeId || "---"})
-            </Badge>
-            <Badge variant="outline" className="capitalize text-[10px] font-mono">
-              {operator?.role || "guest"}
-            </Badge>
-          </div>
-        </div>
-
-        <div className="flex items-center gap-2">
-          {/* Active Archetype Badges */}
-          <div className="hidden sm:flex items-center gap-1">
-            <span className="text-[10px] uppercase font-bold text-muted-foreground mr-1">Archetypes:</span>
-            {activeArchetypes.map((a) => (
-              <Badge key={a} variant="outline" className="capitalize text-[10px] bg-background">
-                {a}
-              </Badge>
-            ))}
-          </div>
-
-          <Button
-            variant="ghost"
-            size="sm"
-            onClick={() => setShowWorkspaceSetup(true)}
-            className="h-7 text-[11px] gap-1 px-2 text-muted-foreground hover:text-foreground"
-          >
-            <Layers className="h-3 w-3" /> Archetypes
-          </Button>
-
-          <Button
-            variant="outline"
-            size="sm"
-            onClick={handleLock}
-            className="h-7 text-[11px] gap-1 px-2 border-border/80 hover:bg-muted"
-          >
-            <Lock className="h-3 w-3" /> Lock Kiosk (PIN)
-          </Button>
-        </div>
-      </div>
-
-      {/* Main App Content */}
+      {/* Main Clean Application Interface */}
       {children}
 
       {/* KioskGate 4-Digit PIN Keypad Overlay */}
       {isLocked && (
-        <div className="fixed inset-0 bg-background/95 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in">
+        <div className="fixed inset-0 bg-background/95 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in select-none">
           <div
             className={`bg-card border border-border/90 rounded-3xl p-8 max-w-sm w-full shadow-2xl flex flex-col items-center space-y-6 transition-transform ${
               errorShake ? "animate-shake border-destructive ring-2 ring-destructive/40" : ""
@@ -202,7 +122,7 @@ export function KioskGate({ children }: KioskGateProps) {
                 <KeyRound className="h-7 w-7" />
               </div>
               <h2 className="text-xl font-black tracking-tight text-foreground">
-                Kiosk Gate Authorization
+                Kiosk Terminal Login
               </h2>
               <p className="text-xs text-muted-foreground">
                 Enter your 4-digit operator PIN or tap RFID badge
@@ -260,8 +180,8 @@ export function KioskGate({ children }: KioskGateProps) {
 
             {/* Demo Operator Fast-Access Chips */}
             <div className="w-full pt-4 border-t border-border/70 space-y-2">
-              <div className="text-[10px] uppercase font-bold text-muted-foreground text-center tracking-wider">
-                Simulate RFID Badge Tap
+              <div className="text-[10px] uppercase font-bold text-muted-foreground text-center tracking-wider flex items-center justify-center gap-1.5">
+                <Radio className="h-3 w-3 text-primary" /> Simulate RFID Badge Tap
               </div>
               <div className="grid grid-cols-2 gap-2 text-xs">
                 {initialOperators.map((op) => (
@@ -269,116 +189,17 @@ export function KioskGate({ children }: KioskGateProps) {
                     key={op.id}
                     type="button"
                     onClick={() => handleSimulateRfid(op)}
-                    className="p-2 rounded-xl border border-border/70 bg-muted/30 hover:bg-muted/70 text-left transition-colors flex flex-col"
+                    className="p-2.5 rounded-xl border border-border/70 bg-muted/30 hover:bg-muted/70 text-left transition-colors flex flex-col group"
                   >
-                    <span className="font-semibold text-foreground truncate">{op.name}</span>
+                    <span className="font-semibold text-foreground truncate group-hover:text-primary transition-colors">
+                      {op.name}
+                    </span>
                     <span className="text-[10px] text-muted-foreground font-mono">
-                      PIN: {op.pin} ({op.badgeId})
+                      PIN: {op.pin} • <strong className="capitalize">{op.role}</strong>
                     </span>
                   </button>
                 ))}
               </div>
-            </div>
-          </div>
-        </div>
-      )}
-
-      {/* Archetype Configuration Modal */}
-      {showWorkspaceSetup && (
-        <div className="fixed inset-0 bg-background/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in">
-          <div className="bg-card border border-border/90 rounded-2xl p-6 max-w-md w-full shadow-xl space-y-5">
-            <div className="flex items-center justify-between pb-3 border-b border-border/80">
-              <div className="flex items-center gap-2">
-                <Layers className="h-5 w-5 text-primary" />
-                <h3 className="text-base font-bold text-foreground">Workspace Archetype Setup</h3>
-              </div>
-              <button
-                onClick={() => setShowWorkspaceSetup(false)}
-                className="text-muted-foreground hover:text-foreground text-sm font-bold"
-              >
-                ✕
-              </button>
-            </div>
-
-            <p className="text-xs text-muted-foreground">
-              Select which operational archetypes are active on this terminal. The navigation strand router dynamically adjusts to your selections:
-            </p>
-
-            <div className="space-y-2.5">
-              {[
-                {
-                  id: "manufacturing" as Archetype,
-                  title: "Manufacturing Pod",
-                  desc: "Machining, CNC Swiss, 5-Axis VMC, Cleanroom, QC, LOTO, ECN",
-                  icon: Building2,
-                },
-                {
-                  id: "events" as Archetype,
-                  title: "Events Pod",
-                  desc: "Run of show cues, live cue advancement, roster check-in, vendor routing, budget",
-                  icon: Calendar,
-                },
-                {
-                  id: "apparel" as Archetype,
-                  title: "Apparel Pod",
-                  desc: "Tech packs, CMT tracking, costing BOM engine, creator portal, sample requests",
-                  icon: Shirt,
-                },
-                {
-                  id: "hospitality" as Archetype,
-                  title: "Hospitality Pod",
-                  desc: "Point of sale (POS), auto stock depletion, par levels, shift handoff, checklists",
-                  icon: Coffee,
-                },
-              ].map((item) => {
-                const Icon = item.icon;
-                const isSelected = activeArchetypes.includes(item.id);
-                return (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => toggleArchetype(item.id)}
-                    className={`w-full p-3 rounded-xl border text-left transition-all flex items-center justify-between gap-3 ${
-                      isSelected
-                        ? "border-primary bg-primary/5 text-foreground shadow-xs"
-                        : "border-border/80 bg-muted/20 text-muted-foreground hover:bg-muted/40"
-                    }`}
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`h-9 w-9 rounded-lg flex items-center justify-center shrink-0 ${
-                          isSelected ? "bg-primary text-primary-foreground" : "bg-muted text-muted-foreground"
-                        }`}
-                      >
-                        <Icon className="h-4 w-4" />
-                      </div>
-                      <div>
-                        <div className="text-xs font-bold text-foreground">{item.title}</div>
-                        <div className="text-[11px] text-muted-foreground leading-tight mt-0.5">{item.desc}</div>
-                      </div>
-                    </div>
-                    <div
-                      className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 ${
-                        isSelected
-                          ? "bg-primary border-primary text-primary-foreground"
-                          : "border-border/80"
-                      }`}
-                    >
-                      {isSelected && <Check className="h-3.5 w-3.5" />}
-                    </div>
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex justify-end pt-3 border-t border-border/80">
-              <Button
-                size="sm"
-                onClick={() => setShowWorkspaceSetup(false)}
-                className="text-xs font-semibold"
-              >
-                Save & Apply Archetypes
-              </Button>
             </div>
           </div>
         </div>

@@ -1,9 +1,11 @@
 "use client";
 
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { Archetype } from "@/types/mesh-terminal";
 import {
   Settings,
   ShieldCheck,
@@ -11,14 +13,86 @@ import {
   CloudOff,
   Server,
   Building2,
-  Cpu,
   Layers,
-  Lock,
-  RefreshCw,
   Terminal,
+  Calendar,
+  Shirt,
+  Coffee,
+  Check,
+  Sparkles,
 } from "lucide-react";
 
 export default function SettingsPage() {
+  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>([
+    "manufacturing",
+    "events",
+    "apparel",
+    "hospitality",
+  ]);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("mesh_active_archetypes");
+      if (saved) {
+        setActiveArchetypes(JSON.parse(saved));
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, []);
+
+  const toggleArchetype = (arch: Archetype) => {
+    let next: Archetype[];
+    if (activeArchetypes.includes(arch)) {
+      if (activeArchetypes.length === 1) return; // Keep at least one archetype active
+      next = activeArchetypes.filter((a) => a !== arch);
+    } else {
+      next = [...activeArchetypes, arch];
+    }
+
+    setActiveArchetypes(next);
+    localStorage.setItem("mesh_active_archetypes", JSON.stringify(next));
+    window.dispatchEvent(new CustomEvent("mesh-archetypes-changed", { detail: next }));
+
+    setToastMessage(`Workspace archetypes updated. Navigation strands dynamically synchronized.`);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const archetypeList: {
+    id: Archetype;
+    title: string;
+    description: string;
+    isPrimary?: boolean;
+    icon: React.ComponentType<{ className?: string }>;
+  }[] = [
+    {
+      id: "manufacturing",
+      title: "Manufacturing Pod (Core Facility MES)",
+      description: "Precision CNC fleet (Swiss, 5-Axis VMC, Wire EDM), Raw Material Store, Cleanroom ISO Class 7, QC FAI, LOTO Safety & ECN.",
+      isPrimary: true,
+      icon: Building2,
+    },
+    {
+      id: "events",
+      title: "Events & Live Production Pod",
+      description: "Run of show cues, live cue advancement, geo-stamped crew roster, loading bay vendor routing, and budget variance tracker.",
+      icon: Calendar,
+    },
+    {
+      id: "apparel",
+      title: "Apparel & Technical Garments Pod",
+      description: "Graded size-run tech packs, Cut-Make-Trim (CMT) production line, automated BOM costing margin sheets, and sample gates.",
+      icon: Shirt,
+    },
+    {
+      id: "hospitality",
+      title: "Hospitality & Kiosk POS Pod",
+      description: "Point of Sale counter terminal, automated ingredient stock depletion, 7am–10pm sales strip, and shift cash drawer handoffs.",
+      icon: Coffee,
+    },
+  ];
+
   return (
     <MeshShell>
       <div className="space-y-8 max-w-5xl mx-auto">
@@ -32,7 +106,7 @@ export default function SettingsPage() {
               </h1>
             </div>
             <p className="text-sm text-muted-foreground">
-              Mesh Enterprise Platform environment settings, system version, and facility profile.
+              Mesh Enterprise Platform environment settings, system version, archetype provisioning, and facility profile.
             </p>
           </div>
           <div className="flex items-center gap-2">
@@ -41,6 +115,19 @@ export default function SettingsPage() {
             </Badge>
           </div>
         </div>
+
+        {/* Sync Toast Feedback */}
+        {toastMessage && (
+          <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/30 text-xs font-medium text-foreground flex items-center justify-between animate-in fade-in">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary shrink-0" />
+              <span>{toastMessage}</span>
+            </div>
+            <button onClick={() => setToastMessage(null)} className="text-[11px] font-bold opacity-70 hover:opacity-100">
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* Version & Release Governance */}
         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
@@ -56,7 +143,7 @@ export default function SettingsPage() {
                 Pre-Release Alpha (Pre-1.0)
               </Badge>
               <p className="text-xs text-muted-foreground mt-2 leading-relaxed">
-                Active development iteration. All 14 physical factory modules are staging for floor trials.
+                Active development iteration. Clean role-based authorization (RBAC) active.
               </p>
             </CardContent>
           </Card>
@@ -99,6 +186,96 @@ export default function SettingsPage() {
 
         {/* Detailed Configuration Sections */}
         <div className="space-y-6">
+          {/* Workspace Archetype Management (Admin Provisioning) */}
+          <Card className="border-border/80 bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b border-border/70">
+              <div className="flex items-center justify-between">
+                <div>
+                  <CardTitle className="text-base font-semibold flex items-center gap-2">
+                    <Layers className="h-4 w-4 text-primary" />
+                    Workspace Archetype Management (Admin Control)
+                  </CardTitle>
+                  <CardDescription className="text-xs">
+                    Select the operational archetypes provisioned on this facility terminal. The navigation strand router dynamically adjusts visible tabs based on these settings.
+                  </CardDescription>
+                </div>
+                <Badge variant="outline" className="text-xs font-mono">
+                  {activeArchetypes.length} Active Archetypes
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="pt-4 space-y-3">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                {archetypeList.map((arch) => {
+                  const Icon = arch.icon;
+                  const isActive = activeArchetypes.includes(arch.id);
+                  return (
+                    <div
+                      key={arch.id}
+                      className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
+                        isActive
+                          ? "border-primary/50 bg-primary/5 shadow-2xs"
+                          : "border-border/70 bg-muted/20 opacity-75"
+                      }`}
+                    >
+                      <div className="flex items-start gap-3">
+                        <div
+                          className={`h-10 w-10 rounded-xl flex items-center justify-center shrink-0 ${
+                            isActive
+                              ? "bg-primary text-primary-foreground shadow-xs"
+                              : "bg-muted text-muted-foreground"
+                          }`}
+                        >
+                          <Icon className="h-5 w-5" />
+                        </div>
+                        <div className="space-y-1">
+                          <div className="flex items-center gap-2">
+                            <span className="font-bold text-xs text-foreground">{arch.title}</span>
+                            {arch.isPrimary && (
+                              <Badge variant="outline" className="text-[9px] bg-primary/10 text-primary border-primary/30 font-mono">
+                                Core Primary
+                              </Badge>
+                            )}
+                          </div>
+                          <p className="text-[11px] text-muted-foreground leading-relaxed">
+                            {arch.description}
+                          </p>
+                        </div>
+                      </div>
+
+                      <div className="flex items-center justify-between pt-2 border-t border-border/50">
+                        <Badge
+                          variant="outline"
+                          className={`text-[10px] capitalize ${
+                            isActive
+                              ? "bg-emerald-500/10 text-emerald-600 border-emerald-500/30 font-semibold"
+                              : "text-muted-foreground bg-muted/30"
+                          }`}
+                        >
+                          {isActive ? "Active in Terminal" : "Disabled"}
+                        </Badge>
+                        <Button
+                          size="sm"
+                          variant={isActive ? "outline" : "default"}
+                          onClick={() => toggleArchetype(arch.id)}
+                          className="h-8 text-xs font-semibold gap-1.5"
+                        >
+                          {isActive ? (
+                            <>
+                              <Check className="h-3 w-3 text-emerald-600" /> Enabled
+                            </>
+                          ) : (
+                            "Enable Strand"
+                          )}
+                        </Button>
+                      </div>
+                    </div>
+                  );
+                })}
+              </div>
+            </CardContent>
+          </Card>
+
           {/* Facility & Regulatory Profile */}
           <Card className="border-border/80">
             <CardHeader className="pb-3 border-b border-border/70">
