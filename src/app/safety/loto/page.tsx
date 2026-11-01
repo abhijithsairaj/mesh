@@ -52,7 +52,7 @@ export default function LOTOSafetyPage() {
     const target = lotoRecords.find((l) => l.id === releaseLotoId);
     if (!target) return;
 
-    if (enteredPin !== target.verificationPin && enteredPin !== "9999" && enteredPin !== "1111") {
+    if (enteredPin !== target.verificationPin) {
       setPinError(true);
       return;
     }
@@ -366,7 +366,7 @@ export default function LOTOSafetyPage() {
               </div>
 
               <p className="text-xs text-muted-foreground">
-                Enter the authorized verification PIN (or Supervisor Master PIN <span className="font-mono font-bold text-primary">9999</span>) to confirm physical guard clearance and energy restoration:
+                Enter the authorized 4-digit verification PIN issued by <span className="font-semibold text-foreground">{lotoRecords.find((l) => l.id === releaseLotoId)?.installedBy}</span> to confirm physical guard clearance and energy restoration:
               </p>
 
               <form onSubmit={handleConfirmRelease} className="space-y-4">

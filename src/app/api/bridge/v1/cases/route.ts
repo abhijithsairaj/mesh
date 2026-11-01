@@ -1,10 +1,42 @@
 import { NextResponse } from "next/server";
+import { randomBytes } from "crypto";
+
+// Authorized shared secret for Surge -> Mesh asynchronous bridge
+const EXPECTED_SECRET = process.env.MESH_BRIDGE_SECRET || "mesh-surge-bridge-demo-key-2026";
+
+function generateSecureWorkOrderNumber(): string {
+  const hex = randomBytes(3).toString("hex").toUpperCase();
+  return `WO-${hex}`;
+}
+
+function generateSecureRuncardId(): string {
+  const hex = randomBytes(2).toString("hex").toUpperCase();
+  return `RC-2026-${hex}`;
+}
 
 export async function POST(request: Request) {
   try {
-    const payload = await request.json();
+    // 1. Authentication / Authorization Check
+    const authHeader = request.headers.get("authorization");
+    const customKeyHeader = request.headers.get("x-mesh-bridge-key");
+    const bearerToken = authHeader?.startsWith("Bearer ") ? authHeader.substring(7) : null;
+    const providedKey = bearerToken || customKeyHeader;
 
-    // Validate required fields from Surge
+    if (!providedKey || providedKey !== EXPECTED_SECRET) {
+      return NextResponse.json(
+        { error: "Unauthorized: Invalid or missing Mesh Bridge authentication key" },
+        { status: 401 }
+      );
+    }
+
+    // 2. Payload Validation & Sanitization
+    let payload: any;
+    try {
+      payload = await request.json();
+    } catch {
+      return NextResponse.json({ error: "Invalid JSON payload" }, { status: 400 });
+    }
+
     const {
       surge_order_id,
       order_type,
@@ -13,18 +45,31 @@ export async function POST(request: Request) {
       patient_ref,
       product_code,
       target_surgery_date,
-    } = payload;
+    } = payload || {};
 
-    if (!surge_order_id || !product_code) {
+    if (!surge_order_id || typeof surge_order_id !== "string" || surge_order_id.length > 100) {
       return NextResponse.json(
-        { error: "Missing required surge_order_id or product_code" },
+        { error: "Missing or invalid surge_order_id (must be string <= 100 chars)" },
         { status: 400 }
       );
     }
 
-    // Generate internal Mesh identifiers
-    const meshWorkOrderNumber = "WO-" + Math.floor(1000 + Math.random() * 9000);
-    const runcardId = "RC-2026-" + Math.floor(100 + Math.random() * 900);
+    if (!product_code || typeof product_code !== "string" || product_code.length > 50) {
+      return NextResponse.json(
+        { error: "Missing or invalid product_code (must be string <= 50 chars)" },
+        { status: 400 }
+      );
+    }
+
+    // Sanitize optional fields
+    const sanitizedHospital = typeof hospital === "string" ? hospital.slice(0, 150) : "General Orthopedics";
+    const sanitizedSurgeon = typeof surgeon_name === "string" ? surgeon_name.slice(0, 100) : "Lead Surgeon";
+    const sanitizedSurgeryDate =
+      typeof target_surgery_date === "string" ? target_surgery_date.slice(0, 30) : new Date().toISOString().slice(0, 10);
+
+    // 3. Cryptographically Secure Identifier Generation
+    const meshWorkOrderNumber = generateSecureWorkOrderNumber();
+    const runcardId = generateSecureRuncardId();
 
     return NextResponse.json(
       {
@@ -34,15 +79,18 @@ export async function POST(request: Request) {
         mesh_work_order_id: meshWorkOrderNumber,
         runcard_id: runcardId,
         initial_stage: "DESIGN_REVIEW",
-        target_surgery_date,
-        hospital,
+        target_surgery_date: sanitizedSurgeryDate,
+        hospital: sanitizedHospital,
+        surgeon_name: sanitizedSurgeon,
         ingested_at: new Date().toISOString(),
       },
       { status: 201 }
     );
   } catch (error) {
+    // Log server error securely internally, never leak internal details to client
+    console.error("[Mesh Bridge Error] Ingestion failed:", error);
     return NextResponse.json(
-      { error: "Failed to process case ingestion", details: String(error) },
+      { error: "Failed to process case ingestion due to internal server error" },
       { status: 500 }
     );
   }

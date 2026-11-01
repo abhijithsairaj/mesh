@@ -15,6 +15,24 @@ export function KioskGate({ children }: KioskGateProps) {
   const [isLocked, setIsLocked] = useState(false);
   const [pin, setPin] = useState("");
   const [errorShake, setErrorShake] = useState(false);
+  const [failedAttempts, setFailedAttempts] = useState(0);
+  const [lockoutSeconds, setLockoutSeconds] = useState(0);
+
+  // Helper to sanitize operator session before storing in localStorage
+  const sanitizeOperator = (op: TerminalOperator) => {
+    // Defense-in-depth: Never persist plaintext PIN to client storage
+    const { pin: _pin, ...safe } = op;
+    return safe as TerminalOperator;
+  };
+
+  // Lockout countdown timer
+  useEffect(() => {
+    if (lockoutSeconds <= 0) return;
+    const timer = setInterval(() => {
+      setLockoutSeconds((prev) => Math.max(0, prev - 1));
+    }, 1000);
+    return () => clearInterval(timer);
+  }, [lockoutSeconds]);
 
   // Load session from storage on mount
   useEffect(() => {
@@ -24,9 +42,10 @@ export function KioskGate({ children }: KioskGateProps) {
         setOperator(JSON.parse(savedOp));
         setIsLocked(false);
       } else {
-        // Default to logged-in demo operator so users aren't blocked on first boot
-        setOperator(initialOperators[0]);
-        localStorage.setItem("mesh_active_operator", JSON.stringify(initialOperators[0]));
+        // Default to logged-in demo operator sanitized of plaintext PIN
+        const safe = sanitizeOperator(initialOperators[0]);
+        setOperator(safe);
+        localStorage.setItem("mesh_active_operator", JSON.stringify(safe));
       }
 
       // Default primary archetype: manufacturing
@@ -35,7 +54,7 @@ export function KioskGate({ children }: KioskGateProps) {
         localStorage.setItem("mesh_active_archetypes", JSON.stringify(["manufacturing"]));
       }
     } catch (e) {
-      setOperator(initialOperators[0]);
+      setOperator(sanitizeOperator(initialOperators[0]));
     }
 
     const lockHandler = () => {
@@ -66,6 +85,7 @@ export function KioskGate({ children }: KioskGateProps) {
   }, [isLocked, pin]);
 
   const handleDigit = (digit: string) => {
+    if (lockoutSeconds > 0) return; // Prevent input while locked out
     if (pin.length < 4) {
       const nextPin = pin + digit;
       setPin(nextPin);
@@ -76,19 +96,32 @@ export function KioskGate({ children }: KioskGateProps) {
   };
 
   const handleBackspace = () => {
+    if (lockoutSeconds > 0) return;
     setPin((prev) => prev.slice(0, -1));
   };
 
   const verifyPin = (enteredPin: string) => {
+    if (lockoutSeconds > 0) return;
+
     const matched = initialOperators.find((op) => op.pin === enteredPin);
     if (matched) {
-      setOperator(matched);
+      const safe = sanitizeOperator(matched);
+      setOperator(safe);
       setIsLocked(false);
       setPin("");
-      localStorage.setItem("mesh_active_operator", JSON.stringify(matched));
-      window.dispatchEvent(new CustomEvent("mesh-operator-changed", { detail: matched }));
+      setFailedAttempts(0);
+      localStorage.setItem("mesh_active_operator", JSON.stringify(safe));
+      window.dispatchEvent(new CustomEvent("mesh-operator-changed", { detail: safe }));
     } else {
+      const nextFailed = failedAttempts + 1;
+      setFailedAttempts(nextFailed);
       setErrorShake(true);
+
+      if (nextFailed >= 5) {
+        setLockoutSeconds(30); // 30s lockout after 5 consecutive failed attempts
+        setFailedAttempts(0);
+      }
+
       setTimeout(() => {
         setErrorShake(false);
         setPin("");
@@ -97,11 +130,14 @@ export function KioskGate({ children }: KioskGateProps) {
   };
 
   const handleSimulateRfid = (op: TerminalOperator) => {
-    setOperator(op);
+    const safe = sanitizeOperator(op);
+    setOperator(safe);
     setIsLocked(false);
     setPin("");
-    localStorage.setItem("mesh_active_operator", JSON.stringify(op));
-    window.dispatchEvent(new CustomEvent("mesh-operator-changed", { detail: op }));
+    setFailedAttempts(0);
+    setLockoutSeconds(0);
+    localStorage.setItem("mesh_active_operator", JSON.stringify(safe));
+    window.dispatchEvent(new CustomEvent("mesh-operator-changed", { detail: safe }));
   };
 
   return (
@@ -129,28 +165,37 @@ export function KioskGate({ children }: KioskGateProps) {
               </p>
             </div>
 
-            {/* PIN Dots Indicator */}
-            <div className="flex items-center gap-4 py-2">
-              {[0, 1, 2, 3].map((idx) => (
-                <div
-                  key={idx}
-                  className={`h-4 w-4 rounded-full border-2 transition-all ${
-                    pin.length > idx
-                      ? "bg-primary border-primary scale-110 shadow-xs"
-                      : "border-muted-foreground/40 bg-muted/30"
-                  }`}
-                />
-              ))}
-            </div>
+            {/* PIN Dots Indicator or Lockout Warning */}
+            {lockoutSeconds > 0 ? (
+              <div className="py-2 px-4 rounded-xl bg-destructive/10 border border-destructive/30 text-destructive text-center space-y-1">
+                <div className="text-xs font-bold uppercase tracking-wider">Too many failed attempts</div>
+                <div className="text-sm font-mono font-black">
+                  Locked out for {lockoutSeconds}s
+                </div>
+              </div>
+            ) : (
+              <div className="flex items-center gap-4 py-2">
+                {[0, 1, 2, 3].map((idx) => (
+                  <div
+                    key={idx}
+                    className={`h-4 w-4 rounded-full border-2 transition-all duration-150 ${
+                      pin.length > idx
+                        ? "bg-primary border-primary scale-110 shadow-xs"
+                        : "border-muted-foreground/40 bg-muted/30"
+                    }`}
+                  />
+                ))}
+              </div>
+            )}
 
-            {/* Numeric Keypad Grid */}
-            <div className="grid grid-cols-3 gap-3 w-full max-w-[240px]">
+            {/* Numeric Keypad Grid with Apple-grade press physics */}
+            <div className={`grid grid-cols-3 gap-3 w-full max-w-[240px] ${lockoutSeconds > 0 ? "opacity-40 pointer-events-none" : ""}`}>
               {["1", "2", "3", "4", "5", "6", "7", "8", "9"].map((digit) => (
                 <button
                   key={digit}
                   type="button"
                   onClick={() => handleDigit(digit)}
-                  className="h-14 rounded-2xl bg-muted/50 hover:bg-muted active:scale-95 text-lg font-bold text-foreground transition-all flex items-center justify-center border border-border/60 shadow-2xs"
+                  className="h-14 rounded-2xl bg-muted/40 hover:bg-muted/70 active:scale-[0.94] text-lg font-bold text-foreground transition-all duration-100 ease-out flex items-center justify-center border border-border/60 shadow-2xs"
                 >
                   {digit}
                 </button>
@@ -158,21 +203,21 @@ export function KioskGate({ children }: KioskGateProps) {
               <button
                 type="button"
                 onClick={() => setPin("")}
-                className="h-14 rounded-2xl bg-muted/30 hover:bg-muted text-xs font-semibold text-muted-foreground active:scale-95 transition-all flex items-center justify-center border border-border/40"
+                className="h-14 rounded-2xl bg-muted/20 hover:bg-muted/50 text-xs font-semibold text-muted-foreground active:scale-[0.94] transition-all duration-100 ease-out flex items-center justify-center border border-border/40"
               >
                 Clear
               </button>
               <button
                 type="button"
                 onClick={() => handleDigit("0")}
-                className="h-14 rounded-2xl bg-muted/50 hover:bg-muted active:scale-95 text-lg font-bold text-foreground transition-all flex items-center justify-center border border-border/60 shadow-2xs"
+                className="h-14 rounded-2xl bg-muted/40 hover:bg-muted/70 active:scale-[0.94] text-lg font-bold text-foreground transition-all duration-100 ease-out flex items-center justify-center border border-border/60 shadow-2xs"
               >
                 0
               </button>
               <button
                 type="button"
                 onClick={handleBackspace}
-                className="h-14 rounded-2xl bg-muted/30 hover:bg-muted text-xs font-semibold text-muted-foreground active:scale-95 transition-all flex items-center justify-center border border-border/40"
+                className="h-14 rounded-2xl bg-muted/20 hover:bg-muted/50 text-xs font-semibold text-muted-foreground active:scale-[0.94] transition-all duration-100 ease-out flex items-center justify-center border border-border/40"
               >
                 ⌫
               </button>

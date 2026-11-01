@@ -27,6 +27,25 @@ import {
   Code2,
 } from "lucide-react";
 
+function escapeXml(unsafe: string): string {
+  return String(unsafe).replace(/[<>&'"]/g, (c) => {
+    switch (c) {
+      case "<":
+        return "&lt;";
+      case ">":
+        return "&gt;";
+      case "&":
+        return "&amp;";
+      case "'":
+        return "&apos;";
+      case '"':
+        return "&quot;";
+      default:
+        return c;
+    }
+  });
+}
+
 export default function AccountingBridgePage() {
   const [exports, setExports] = useState<AccountingExport[]>(initialAccountingExports);
   const [activeTab, setActiveTab] = useState<"sales" | "consumption" | "scrap" | "xml_preview">("sales");
@@ -35,12 +54,19 @@ export default function AccountingBridgePage() {
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
   const [selectedCurrency, setSelectedCurrency] = useState<"INR" | "USD" | "EUR">("INR");
 
-  const currencySymbols: Record<string, string> = {
-    INR: "₹",
-    USD: "$",
-    EUR: "€",
+  const currencyRates: Record<string, { symbol: string; rate: number }> = {
+    INR: { symbol: "₹", rate: 1 },
+    USD: { symbol: "$", rate: 0.012 }, // 1 USD ≈ 83.3 INR
+    EUR: { symbol: "€", rate: 0.011 }, // 1 EUR ≈ 90.9 INR
   };
-  const sym = currencySymbols[selectedCurrency];
+
+  const formatCurrency = (inrAmount: number) => {
+    const { symbol, rate } = currencyRates[selectedCurrency] || currencyRates.INR;
+    const converted = Math.round(inrAmount * rate);
+    return `${symbol}${converted.toLocaleString()}`;
+  };
+
+  const sym = currencyRates[selectedCurrency].symbol;
 
   const totalReadyAmount = exports
     .filter((e) => e.status === "ready")
@@ -76,7 +102,7 @@ export default function AccountingBridgePage() {
       <REQUESTDESC>
         <REPORTNAME>Vouchers</REPORTNAME>
         <STATICVARIABLES>
-          <SVCURRENTCOMPANY>Jayon Surgical Systems Pvt Ltd</SVCURRENTCOMPANY>
+          <SVCURRENTCOMPANY>${escapeXml("Jayon Surgical Systems Pvt Ltd")}</SVCURRENTCOMPANY>
         </STATICVARIABLES>
       </REQUESTDESC>
       <REQUESTDATA>
@@ -84,23 +110,23 @@ export default function AccountingBridgePage() {
         <TALLYMESSAGE xmlns:UDF="TallyUDF">
           <VOUCHER VCHTYPE="Sales" ACTION="Create" OBJVIEW="Accounting Voucher View">
             <DATE>20261015</DATE>
-            <VOUCHERNUMBER>INV-JAYON-2026-041</VOUCHERNUMBER>
-            <REFERENCE>DISP-9921 / AIIMS-NEURO-771</REFERENCE>
-            <PARTYLEDGERNAME>AIIMS Neuro Surgery Center, New Delhi</PARTYLEDGERNAME>
+            <VOUCHERNUMBER>${escapeXml("INV-JAYON-2026-041")}</VOUCHERNUMBER>
+            <REFERENCE>${escapeXml("DISP-9921 / AIIMS-NEURO-771")}</REFERENCE>
+            <PARTYLEDGERNAME>${escapeXml("AIIMS Neuro Surgery Center, New Delhi")}</PARTYLEDGERNAME>
             <PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW>
             <ISINVOICE>Yes</ISINVOICE>
             <ALLLEDGERENTRIES.LIST>
-              <LEDGERNAME>AIIMS Neuro Surgery Center</LEDGERNAME>
+              <LEDGERNAME>${escapeXml("AIIMS Neuro Surgery Center")}</LEDGERNAME>
               <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
               <AMOUNT>-85000.00</AMOUNT>
             </ALLLEDGERENTRIES.LIST>
             <ALLLEDGERENTRIES.LIST>
-              <LEDGERNAME>Sales - Custom Cranial Implants (HSN 9021)</LEDGERNAME>
+              <LEDGERNAME>${escapeXml("Sales - Custom Cranial Implants (HSN 9021)")}</LEDGERNAME>
               <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
               <AMOUNT>75892.86</AMOUNT>
             </ALLLEDGERENTRIES.LIST>
             <ALLLEDGERENTRIES.LIST>
-              <LEDGERNAME>Output IGST @ 12% (Medical Devices)</LEDGERNAME>
+              <LEDGERNAME>${escapeXml("Output IGST @ 12% (Medical Devices)")}</LEDGERNAME>
               <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
               <AMOUNT>9107.14</AMOUNT>
             </ALLLEDGERENTRIES.LIST>
@@ -278,9 +304,9 @@ export default function AccountingBridgePage() {
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-xs text-muted-foreground">
-                2 Batches ready for Tally XML / Zoho export
-              </p>
+              <CardTitle className="text-3xl font-extrabold tracking-tight text-foreground pt-1">
+                {formatCurrency(totalReadyAmount)}
+              </CardTitle>
             </CardContent>
           </Card>
 
@@ -291,7 +317,7 @@ export default function AccountingBridgePage() {
                 <TrendingUp className="h-4 w-4 text-emerald-600" />
               </CardDescription>
               <CardTitle className="text-3xl font-extrabold tracking-tight text-emerald-600 pt-1">
-                {sym}{totalSyncedAmount.toLocaleString()}
+                {formatCurrency(totalSyncedAmount)}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -321,7 +347,7 @@ export default function AccountingBridgePage() {
                 <FileText className="h-4 w-4 text-purple-600" />
               </CardDescription>
               <CardTitle className="text-3xl font-extrabold tracking-tight text-purple-600 pt-1">
-                {sym}96,500
+                {formatCurrency(96500)}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -428,7 +454,7 @@ export default function AccountingBridgePage() {
                         <TableCell className="text-xs text-muted-foreground">{item.hsnCode}</TableCell>
                         <TableCell className="text-right font-mono text-xs">{item.itemCount} unit</TableCell>
                         <TableCell className="text-right font-mono text-xs font-bold text-foreground">
-                          {sym}{item.totalAmountINR.toLocaleString()}
+                          {formatCurrency(item.totalAmountINR)}
                         </TableCell>
                         <TableCell>
                           {item.status === "synced" ? (
@@ -510,7 +536,7 @@ export default function AccountingBridgePage() {
                         <TableCell className="text-xs text-muted-foreground">{item.hsnCode}</TableCell>
                         <TableCell className="text-right font-mono text-xs">{item.itemCount} lots</TableCell>
                         <TableCell className="text-right font-mono text-xs font-bold text-foreground">
-                          {sym}{item.totalAmountINR.toLocaleString()}
+                          {formatCurrency(item.totalAmountINR)}
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-xs">
@@ -584,7 +610,7 @@ export default function AccountingBridgePage() {
                         <TableCell className="text-xs text-muted-foreground">{item.hsnCode}</TableCell>
                         <TableCell className="text-right font-mono text-xs">{item.itemCount} units</TableCell>
                         <TableCell className="text-right font-mono text-xs font-bold text-rose-600">
-                          {sym}{item.totalAmountINR.toLocaleString()}
+                          {formatCurrency(item.totalAmountINR)}
                         </TableCell>
                         <TableCell>
                           <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-xs gap-1">

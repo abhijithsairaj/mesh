@@ -256,7 +256,7 @@ export function MeshSidebar() {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all",
+                      "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all duration-100 ease-out active:scale-[0.98]",
                       isActive
                         ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                         : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
