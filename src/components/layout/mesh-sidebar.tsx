@@ -217,7 +217,7 @@ export function MeshSidebar() {
     .filter((g) => g.items.length > 0);
 
   return (
-    <aside className="w-72 border-r border-border/80 bg-card/75 backdrop-blur-md flex flex-col h-screen sticky top-0 select-none transition-all">
+    <aside className="w-72 border-r border-border/80 bg-card/75 backdrop-blur-md flex flex-col h-screen sticky top-0 select-none transition-colors">
       {/* Brand Header */}
       <div className="p-5 border-b border-border/80 flex items-center justify-between">
         <Link href="/" className="flex items-center gap-3 group">
@@ -256,7 +256,7 @@ export function MeshSidebar() {
                     key={item.href}
                     href={item.href}
                     className={cn(
-                      "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-all duration-100 ease-out active:scale-[0.98]",
+                      "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-[background-color,color,transform] duration-100 ease-out active:scale-[0.98]",
                       isActive
                         ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                         : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"

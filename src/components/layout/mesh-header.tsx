@@ -41,7 +41,7 @@ export function MeshHeader() {
   };
 
   return (
-    <header className="h-16 border-b border-border/80 bg-card/60 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-30 transition-all select-none">
+    <header className="h-16 border-b border-border/80 bg-card/60 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-30 transition-colors select-none">
       {/* Search & Barcode Quick Scan */}
       <div className="flex items-center gap-3 w-96">
         <div className="relative w-full">

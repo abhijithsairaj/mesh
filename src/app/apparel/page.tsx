@@ -177,7 +177,7 @@ export default function ApparelPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("techpacks")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors duration-100 ease-out ${
               activeTab === "techpacks"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -188,7 +188,7 @@ export default function ApparelPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("cmt")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors duration-100 ease-out ${
               activeTab === "cmt"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -199,7 +199,7 @@ export default function ApparelPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("costing")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors duration-100 ease-out ${
               activeTab === "costing"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -210,7 +210,7 @@ export default function ApparelPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("samples")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors duration-100 ease-out ${
               activeTab === "samples"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -221,7 +221,7 @@ export default function ApparelPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("creators")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 whitespace-nowrap transition-colors duration-100 ease-out ${
               activeTab === "creators"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"

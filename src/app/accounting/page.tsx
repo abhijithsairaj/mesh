@@ -361,7 +361,7 @@ export default function AccountingBridgePage() {
           <button
             type="button"
             onClick={() => setActiveTab("sales")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "sales"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -372,7 +372,7 @@ export default function AccountingBridgePage() {
           <button
             type="button"
             onClick={() => setActiveTab("consumption")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "consumption"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -383,7 +383,7 @@ export default function AccountingBridgePage() {
           <button
             type="button"
             onClick={() => setActiveTab("scrap")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "scrap"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -394,7 +394,7 @@ export default function AccountingBridgePage() {
           <button
             type="button"
             onClick={() => setActiveTab("xml_preview")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "xml_preview"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"

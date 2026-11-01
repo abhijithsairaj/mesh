@@ -92,9 +92,15 @@
   --ring: oklch(0.92 0.03 240);
 }
 
+/* Hallmark · theme: technical-atelier · archetype: medical-mes · macrostructure: workbench-matrix */
+
 @layer base {
   * {
     @apply border-border outline-ring/50;
+  }
+  html, body {
+    overflow-x: clip;
+    max-width: 100%;
   }
   html {
     -webkit-font-smoothing: antialiased;
@@ -107,9 +113,14 @@
   }
   h1, h2, h3, h4, .font-heading {
     letter-spacing: -0.02em;
+    font-weight: 600;
   }
   .tabular-nums, .font-mono, [data-telemetry], [data-metric] {
     font-variant-numeric: tabular-nums;
+  }
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
   }
 }
 

@@ -320,7 +320,7 @@ export default function EventsPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("cues")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "cues"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -331,7 +331,7 @@ export default function EventsPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("roster")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "roster"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -342,7 +342,7 @@ export default function EventsPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("vendors")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "vendors"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -353,7 +353,7 @@ export default function EventsPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("budget")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "budget"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"

@@ -212,7 +212,7 @@ export default function SettingsPage() {
                   return (
                     <div
                       key={arch.id}
-                      className={`p-4 rounded-xl border transition-all flex flex-col justify-between gap-3 ${
+                      className={`p-4 rounded-xl border transition-[border-color,background-color] duration-150 ease-out flex flex-col justify-between gap-3 ${
                         isActive
                           ? "border-primary/50 bg-primary/5 shadow-2xs"
                           : "border-border/70 bg-muted/20 opacity-75"

@@ -235,7 +235,7 @@ export default function HospitalityPodPage() {
                   <div key={h.hour} className="flex flex-col items-center gap-1 group">
                     <div
                       style={{ height: `${heightPct}%` }}
-                      className="w-full bg-primary/80 group-hover:bg-primary rounded-t-sm transition-all relative"
+                      className="w-full bg-primary/80 group-hover:bg-primary rounded-t-sm transition-colors duration-100 ease-out relative"
                     >
                       <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-popover text-popover-foreground text-[9px] font-mono font-bold px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-md">
                         ₹{h.revenue}
@@ -256,7 +256,7 @@ export default function HospitalityPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("pos")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "pos"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -267,7 +267,7 @@ export default function HospitalityPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("inventory")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "inventory"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -283,7 +283,7 @@ export default function HospitalityPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("handoff")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "handoff"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -294,7 +294,7 @@ export default function HospitalityPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("checklists")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-all ${
+            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
               activeTab === "checklists"
                 ? "border-primary text-primary"
                 : "border-transparent text-muted-foreground hover:text-foreground"
@@ -332,7 +332,7 @@ export default function HospitalityPodPage() {
                   <Card
                     key={item.id}
                     onClick={() => addToCart(item)}
-                    className="bg-card/90 border-border/80 hover:border-primary/60 cursor-pointer transition-all shadow-xs p-4 flex items-center justify-between group active:scale-[0.99]"
+                    className="bg-card/90 border-border/80 hover:border-primary/60 cursor-pointer transition-[border-color,transform] duration-100 ease-out shadow-xs p-4 flex items-center justify-between group active:scale-[0.99]"
                   >
                     <div>
                       <div className="text-[10px] uppercase font-bold text-muted-foreground font-mono">
@@ -480,7 +480,7 @@ export default function HospitalityPodPage() {
                           <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden">
                             <div
                               style={{ width: `${ratio}%` }}
-                              className={`h-full rounded-full transition-all ${
+                              className={`h-full rounded-full transition-[width,background-color] duration-200 ease-out ${
                                 stk.status === "critical"
                                   ? "bg-rose-500"
                                   : stk.status === "low"

@@ -195,7 +195,7 @@ export function KioskGate({ children }: KioskGateProps) {
                   key={digit}
                   type="button"
                   onClick={() => handleDigit(digit)}
-                  className="h-14 rounded-2xl bg-muted/40 hover:bg-muted/70 active:scale-[0.94] text-lg font-bold text-foreground transition-all duration-100 ease-out flex items-center justify-center border border-border/60 shadow-2xs"
+                  className="h-14 rounded-2xl bg-muted/40 hover:bg-muted/70 active:scale-[0.94] text-lg font-bold text-foreground transition-[transform,background-color,border-color] duration-100 ease-out flex items-center justify-center border border-border/60 shadow-2xs"
                 >
                   {digit}
                 </button>
@@ -203,21 +203,21 @@ export function KioskGate({ children }: KioskGateProps) {
               <button
                 type="button"
                 onClick={() => setPin("")}
-                className="h-14 rounded-2xl bg-muted/20 hover:bg-muted/50 text-xs font-semibold text-muted-foreground active:scale-[0.94] transition-all duration-100 ease-out flex items-center justify-center border border-border/40"
+                className="h-14 rounded-2xl bg-muted/20 hover:bg-muted/50 text-xs font-semibold text-muted-foreground active:scale-[0.94] transition-[transform,background-color,border-color] duration-100 ease-out flex items-center justify-center border border-border/40"
               >
                 Clear
               </button>
               <button
                 type="button"
                 onClick={() => handleDigit("0")}
-                className="h-14 rounded-2xl bg-muted/40 hover:bg-muted/70 active:scale-[0.94] text-lg font-bold text-foreground transition-all duration-100 ease-out flex items-center justify-center border border-border/60 shadow-2xs"
+                className="h-14 rounded-2xl bg-muted/40 hover:bg-muted/70 active:scale-[0.94] text-lg font-bold text-foreground transition-[transform,background-color,border-color] duration-100 ease-out flex items-center justify-center border border-border/60 shadow-2xs"
               >
                 0
               </button>
               <button
                 type="button"
                 onClick={handleBackspace}
-                className="h-14 rounded-2xl bg-muted/20 hover:bg-muted/50 text-xs font-semibold text-muted-foreground active:scale-[0.94] transition-all duration-100 ease-out flex items-center justify-center border border-border/40"
+                className="h-14 rounded-2xl bg-muted/20 hover:bg-muted/50 text-xs font-semibold text-muted-foreground active:scale-[0.94] transition-[transform,background-color,border-color] duration-100 ease-out flex items-center justify-center border border-border/40"
               >
                 ⌫
               </button>
@@ -234,14 +234,15 @@ export function KioskGate({ children }: KioskGateProps) {
                     key={op.id}
                     type="button"
                     onClick={() => handleSimulateRfid(op)}
-                    className="p-2.5 rounded-xl border border-border/70 bg-muted/30 hover:bg-muted/70 text-left transition-colors flex flex-col group"
+                    className="p-2.5 rounded-xl border border-border/70 bg-muted/30 hover:bg-muted/70 text-left transition-[background-color,border-color] duration-100 ease-out flex flex-col group"
                   >
                     <span className="font-semibold text-foreground truncate group-hover:text-primary transition-colors">
                       {op.name}
                     </span>
-                    <span className="text-[10px] text-muted-foreground font-mono">
-                      PIN: {op.pin} • <strong className="capitalize">{op.role}</strong>
-                    </span>
+                    <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono mt-0.5">
+                      <span>PIN: {op.pin}</span>
+                      <span className="capitalize font-semibold text-foreground/80">{op.role}</span>
+                    </div>
                   </button>
                 ))}
               </div>

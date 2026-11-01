@@ -145,7 +145,7 @@ export default function MachineFleetPage() {
             return (
               <Card
                 key={machine.id}
-                className={`border transition-all ${
+                className={`border transition-[border-color,background-color] duration-150 ease-out ${
                   machine.status === "running"
                     ? "border-emerald-500/40 bg-card"
                     : machine.status === "setup"

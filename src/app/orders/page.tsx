@@ -65,7 +65,7 @@ export default function WorkOrdersHubPage() {
             const currentStageIndex = allStages.findIndex((s) => s.key === rc.currentStage);
 
             return (
-              <Card key={rc.id} className="border-border hover:border-primary/40 transition-all">
+              <Card key={rc.id} className="border-border hover:border-primary/40 transition-[border-color] duration-150 ease-out">
                 <CardHeader className="pb-3 border-b border-border bg-muted/10">
                   <div className="flex flex-col md:flex-row md:items-center justify-between gap-2">
                     <div className="flex items-center gap-2 flex-wrap">
@@ -133,7 +133,7 @@ export default function WorkOrdersHubPage() {
                           <Link
                             key={stage.key}
                             href={stage.href}
-                            className={`p-1.5 rounded text-center transition-all ${
+                            className={`p-1.5 rounded text-center transition-[background-color,color,transform] duration-100 ease-out ${
                               isCurrent
                                 ? "bg-primary text-primary-foreground font-bold shadow-xs scale-105"
                                 : isPast

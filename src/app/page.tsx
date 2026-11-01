@@ -623,7 +623,7 @@ export default function MeshLandingPage() {
               const Icon = card.icon;
               return (
                 <Link key={card.id} href={card.href} className="group block">
-                  <Card className="h-full border-border/80 bg-card hover:border-primary/50 transition-all hover:shadow-md flex flex-col justify-between">
+                  <Card className="h-full border-border/80 bg-card hover:border-primary/50 transition-[border-color,box-shadow,transform] duration-150 ease-out hover:shadow-md flex flex-col justify-between">
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between mb-2">
                         <div

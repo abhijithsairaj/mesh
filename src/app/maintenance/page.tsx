@@ -149,7 +149,7 @@ export default function MaintenancePage() {
                 <button
                   key={tab}
                   onClick={() => setFilter(tab)}
-                  className={`px-3 py-1 rounded-md capitalize font-medium transition-all ${
+                  className={`px-3 py-1 rounded-md capitalize font-medium transition-colors duration-100 ease-out ${
                     filter === tab ? "bg-background text-foreground shadow-xs font-bold" : "text-muted-foreground"
                   }`}
                 >
