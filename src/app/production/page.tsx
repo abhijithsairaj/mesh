@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
+import { MeshStore } from "@/lib/mesh-store";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { initialMachines } from "@/lib/mock-data";
 import { Machine, MachineCategory } from "@/types/mesh";
 import {
   Cpu,
@@ -21,12 +21,25 @@ import {
   Layers,
   Wrench,
   Search,
+  AlertTriangle,
 } from "lucide-react";
 
 export default function MachineFleetPage() {
-  const [machines, setMachines] = useState<Machine[]>(initialMachines);
+  const [machines, setMachines] = useState<Machine[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "manual" | "cnc_edm">("all");
   const [search, setSearch] = useState("");
+
+  useEffect(() => {
+    setMachines(MeshStore.getMachines());
+    const unsub = MeshStore.subscribe(() => {
+      setMachines(MeshStore.getMachines());
+    });
+    return unsub;
+  }, []);
+
+  const runningCount = machines.filter((m) => m.status === "running").length;
+  const idleCount = machines.filter((m) => m.status === "idle" || m.status === "setup").length;
+  const maintenanceCount = machines.filter((m) => m.status === "maintenance").length;
 
   const filteredMachines = machines.filter((m) => {
     const isManual = ["manual_lathe", "geedee_lathe", "dro_milling", "grinding"].includes(m.category);
@@ -53,16 +66,14 @@ export default function MachineFleetPage() {
   });
 
   const toggleMachineState = (id: string) => {
-    setMachines((prev) =>
-      prev.map((m) =>
-        m.id === id
-          ? {
-              ...m,
-              status: m.status === "running" ? "idle" : "running",
-            }
-          : m
-      )
-    );
+    const m = machines.find((item) => item.id === id);
+    if (!m) return;
+    const nextStatus = m.status === "running" ? "idle" : "running";
+    MeshStore.updateMachineStatus(id, nextStatus);
+  };
+
+  const handleClearMaintenance = (id: string) => {
+    MeshStore.updateMachineStatus(id, "idle");
   };
 
   return (
@@ -83,11 +94,16 @@ export default function MachineFleetPage() {
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="success" className="px-3 py-1 text-xs">
-              8 Machines Running
+              {runningCount} Running
             </Badge>
             <Badge variant="outline" className="px-3 py-1 text-xs">
-              2 Idle / Setup
+              {idleCount} Idle / Setup
             </Badge>
+            {maintenanceCount > 0 && (
+              <Badge variant="destructive" className="px-3 py-1 text-xs animate-pulse">
+                {maintenanceCount} Halted / Fault
+              </Badge>
+            )}
           </div>
         </div>
 
@@ -150,6 +166,8 @@ export default function MachineFleetPage() {
                     ? "border-emerald-500/40 bg-card"
                     : machine.status === "setup"
                     ? "border-amber-500/40 bg-card"
+                    : machine.status === "maintenance"
+                    ? "border-destructive/60 bg-destructive/5 ring-1 ring-destructive/30"
                     : "border-border bg-card/60 opacity-90"
                 }`}
               >
@@ -253,22 +271,33 @@ export default function MachineFleetPage() {
 
                   {/* Control Action Buttons */}
                   <div className="flex items-center gap-2 pt-1 border-t border-border">
-                    <Button
-                      variant={machine.status === "running" ? "outline" : "default"}
-                      size="sm"
-                      onClick={() => toggleMachineState(machine.id)}
-                      className="flex-1 gap-1.5 text-xs h-7"
-                    >
-                      {machine.status === "running" ? (
-                        <>
-                          <Pause className="h-3 w-3" /> Pause Station
-                        </>
-                      ) : (
-                        <>
-                          <Play className="h-3 w-3" /> Start Run
-                        </>
-                      )}
-                    </Button>
+                    {machine.status === "maintenance" ? (
+                      <Button
+                        variant="destructive"
+                        size="sm"
+                        onClick={() => handleClearMaintenance(machine.id)}
+                        className="flex-1 gap-1.5 text-xs h-7 font-bold shadow-xs"
+                      >
+                        <AlertTriangle className="h-3 w-3" /> Clear Fault & Resume
+                      </Button>
+                    ) : (
+                      <Button
+                        variant={machine.status === "running" ? "outline" : "default"}
+                        size="sm"
+                        onClick={() => toggleMachineState(machine.id)}
+                        className="flex-1 gap-1.5 text-xs h-7"
+                      >
+                        {machine.status === "running" ? (
+                          <>
+                            <Pause className="h-3 w-3" /> Pause Station
+                          </>
+                        ) : (
+                          <>
+                            <Play className="h-3 w-3" /> Start Run
+                          </>
+                        )}
+                      </Button>
+                    )}
                     <Button variant="secondary" size="sm" className="gap-1 text-xs h-7">
                       <RotateCcw className="h-3 w-3" /> Setup Sheet
                     </Button>

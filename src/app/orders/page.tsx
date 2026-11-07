@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { MeshShell } from "@/components/layout/mesh-shell";
+import { MeshStore } from "@/lib/mesh-store";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { initialRuncards } from "@/lib/mock-data";
+import { Input } from "@/components/ui/input";
 import { Runcard, RuncardStage } from "@/types/mesh";
 import {
   Box,
@@ -17,6 +18,8 @@ import {
   AlertTriangle,
   Layers,
   Sparkles,
+  ChevronRight,
+  X,
 } from "lucide-react";
 
 const allStages: { key: RuncardStage; label: string; href: string }[] = [
@@ -34,7 +37,75 @@ const allStages: { key: RuncardStage; label: string; href: string }[] = [
 ];
 
 export default function WorkOrdersHubPage() {
-  const [runcards] = useState<Runcard[]>(initialRuncards);
+  const [runcards, setRuncards] = useState<Runcard[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+
+  // New Work Order Form State
+  const [productName, setProductName] = useState("Custom PEEK Cranial Flap");
+  const [batchQty, setBatchQty] = useState(1);
+  const [materialLot, setMaterialLot] = useState("LOT-PEEK-2026-041");
+  const [priority, setPriority] = useState<Runcard["priority"]>("high");
+  const [patientInitials, setPatientInitials] = useState("K.V.");
+  const [hospitalName, setHospitalName] = useState("Apollo Hospitals Chennai");
+
+  useEffect(() => {
+    setRuncards(MeshStore.getState().runcards);
+    const unsub = MeshStore.subscribe(() => {
+      setRuncards(MeshStore.getState().runcards);
+    });
+    return unsub;
+  }, []);
+
+  const handleAdvanceStage = (runcardId: string) => {
+    const state = MeshStore.getState();
+    const updated = state.runcards.map((rc) => {
+      if (rc.id === runcardId) {
+        const curIdx = allStages.findIndex((s) => s.key === rc.currentStage);
+        if (curIdx < allStages.length - 1) {
+          const nextStage = allStages[curIdx + 1].key;
+          return { ...rc, currentStage: nextStage };
+        }
+      }
+      return rc;
+    });
+
+    (MeshStore as any).saveState({ ...state, runcards: updated });
+  };
+
+  const handleCreateWorkOrder = (e: React.FormEvent) => {
+    e.preventDefault();
+    const state = MeshStore.getState();
+    const newId = `RC-2026-${String(state.runcards.length + 1).padStart(3, "0")}`;
+    const newWoNum = `WO-2026-90${state.runcards.length + 1}`;
+
+    const newRuncard: Runcard = {
+      id: newId,
+      workOrderNumber: newWoNum,
+      orderType: "PSI_CUSTOM",
+      productName,
+      productCode: "IMP-PSI-099",
+      materialLotId: "lot-peek-041",
+      materialLotNumber: materialLot,
+      batchQty,
+      completedQty: 0,
+      scrapQty: 0,
+      currentStage: "design_review",
+      priority,
+      targetCompletionDate: new Date(Date.now() + 7 * 86400000).toISOString().substring(0, 10),
+      patientInitials,
+      hospitalName,
+      steps: [],
+      ncrCount: 0,
+      createdAt: new Date().toISOString().substring(0, 10),
+    };
+
+    (MeshStore as any).saveState({
+      ...state,
+      runcards: [newRuncard, ...state.runcards],
+    });
+
+    setIsModalOpen(false);
+  };
 
   return (
     <MeshShell>
@@ -53,7 +124,7 @@ export default function WorkOrdersHubPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button size="sm" className="gap-1.5 text-xs">
+            <Button size="sm" onClick={() => setIsModalOpen(true)} className="gap-1.5 text-xs font-semibold">
               <Plus className="h-3.5 w-3.5" /> Create Work Order
             </Button>
           </div>
@@ -63,6 +134,7 @@ export default function WorkOrdersHubPage() {
         <div className="space-y-4">
           {runcards.map((rc) => {
             const currentStageIndex = allStages.findIndex((s) => s.key === rc.currentStage);
+            const canAdvance = currentStageIndex < allStages.length - 1;
 
             return (
               <Card key={rc.id} className="border-border hover:border-primary/40 transition-[border-color] duration-150 ease-out">
@@ -162,11 +234,24 @@ export default function WorkOrdersHubPage() {
                       )}
                     </div>
 
-                    <Link href={`/${allStages[Math.max(0, currentStageIndex)]?.href || "production"}`}>
-                      <Button size="xs" className="gap-1 text-xs">
-                        Go to Current Station ({allStages[Math.max(0, currentStageIndex)]?.label}) <ArrowRight className="h-3 w-3" />
-                      </Button>
-                    </Link>
+                    <div className="flex items-center gap-2">
+                      {canAdvance && (
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => handleAdvanceStage(rc.id)}
+                          className="gap-1 text-xs hover:bg-primary hover:text-primary-foreground"
+                        >
+                          <span>Advance Stage</span>
+                          <ChevronRight className="h-3 w-3" />
+                        </Button>
+                      )}
+                      <Link href={allStages[Math.max(0, currentStageIndex)]?.href || "/production"}>
+                        <Button size="xs" className="gap-1 text-xs">
+                          Go to Station ({allStages[Math.max(0, currentStageIndex)]?.label}) <ArrowRight className="h-3 w-3" />
+                        </Button>
+                      </Link>
+                    </div>
                   </div>
                 </CardContent>
               </Card>
@@ -174,6 +259,117 @@ export default function WorkOrdersHubPage() {
           })}
         </div>
       </div>
+
+      {/* Create Work Order Modal */}
+      {isModalOpen && (
+        <div className="fixed inset-0 bg-background/80 backdrop-blur-sm z-50 flex items-center justify-center p-4">
+          <div className="bg-card border border-border rounded-3xl p-6 max-w-md w-full shadow-2xl space-y-4 animate-in fade-in zoom-in-95 duration-150">
+            <div className="flex items-center justify-between pb-2 border-b border-border/60">
+              <div className="flex items-center gap-2 text-primary">
+                <Box className="h-5 w-5" />
+                <h3 className="font-bold text-base text-foreground">Create Digital Work Order Runcard</h3>
+              </div>
+              <button
+                type="button"
+                onClick={() => setIsModalOpen(false)}
+                className="h-7 w-7 rounded-full bg-muted/50 hover:bg-muted flex items-center justify-center text-muted-foreground"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <form onSubmit={handleCreateWorkOrder} className="space-y-3.5 text-xs">
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                  Product / Implant Description
+                </label>
+                <Input
+                  value={productName}
+                  onChange={(e) => setProductName(e.target.value)}
+                  required
+                  className="text-xs h-9"
+                />
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    Batch Quantity
+                  </label>
+                  <Input
+                    type="number"
+                    min="1"
+                    value={batchQty}
+                    onChange={(e) => setBatchQty(Number(e.target.value))}
+                    required
+                    className="text-xs h-9 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    Priority Tier
+                  </label>
+                  <select
+                    value={priority}
+                    onChange={(e) => setPriority(e.target.value as any)}
+                    className="w-full bg-muted/40 border border-border rounded-xl p-2.5 text-xs text-foreground outline-none"
+                  >
+                    <option value="routine">Routine</option>
+                    <option value="high">High</option>
+                    <option value="emergency">Emergency PSI</option>
+                  </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    Material Lot
+                  </label>
+                  <Input
+                    value={materialLot}
+                    onChange={(e) => setMaterialLot(e.target.value)}
+                    required
+                    className="text-xs h-8 font-mono"
+                  />
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    Patient Initials
+                  </label>
+                  <Input
+                    value={patientInitials}
+                    onChange={(e) => setPatientInitials(e.target.value)}
+                    className="text-xs h-8"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                  Hospital / Surgery Center
+                </label>
+                <Input
+                  value={hospitalName}
+                  onChange={(e) => setHospitalName(e.target.value)}
+                  className="text-xs h-8"
+                />
+              </div>
+
+              <div className="pt-2 flex items-center justify-end gap-2">
+                <Button type="button" variant="outline" size="sm" onClick={() => setIsModalOpen(false)}>
+                  Cancel
+                </Button>
+                <Button type="submit" size="sm" className="font-semibold">
+                  Launch Runcard to Line
+                </Button>
+              </div>
+            </form>
+          </div>
+        </div>
+      )}
     </MeshShell>
   );
 }

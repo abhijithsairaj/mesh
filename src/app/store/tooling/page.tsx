@@ -1,7 +1,9 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
+import { MeshStore } from "@/lib/mesh-store";
+import { ItemRequest } from "@/types/mesh-terminal";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
@@ -18,12 +20,29 @@ import {
   Calendar,
   Hourglass,
   Layers,
+  PackageCheck,
+  Check,
 } from "lucide-react";
 
 export default function ToolingStorePage() {
   const [tools] = useState<ToolItem[]>(initialToolItems);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
+  const [requests, setRequests] = useState<ItemRequest[]>([]);
+
+  useEffect(() => {
+    setRequests(MeshStore.getItemRequests());
+    const unsub = MeshStore.subscribe(() => {
+      setRequests(MeshStore.getItemRequests());
+    });
+    return unsub;
+  }, []);
+
+  const pendingRequests = requests.filter((r) => r.status === "pending" || r.status === "in_pull");
+
+  const handleFulfillRequest = (id: string) => {
+    MeshStore.fulfillItemRequest(id);
+  };
 
   const filteredTools = tools.filter((tool) => {
     const matchesCategory = categoryFilter === "all" || tool.category === categoryFilter;
@@ -105,6 +124,55 @@ export default function ToolingStorePage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Live Requisitions & Shopfloor Demand Feed */}
+        {pendingRequests.length > 0 && (
+          <Card className="border-amber-500/40 bg-amber-500/5">
+            <CardHeader className="pb-2">
+              <div className="flex items-center justify-between">
+                <CardTitle className="text-sm font-semibold flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                  <PackageCheck className="h-4 w-4" />
+                  Active Shopfloor Tooling & Insert Requisitions ({pendingRequests.length} Pending)
+                </CardTitle>
+                <Badge variant="warning" className="text-[10px]">
+                  Requires Store Pull
+                </Badge>
+              </div>
+            </CardHeader>
+            <CardContent className="space-y-2 text-xs">
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
+                {pendingRequests.map((req) => (
+                  <div
+                    key={req.id}
+                    className="p-3 bg-card rounded-xl border border-border flex items-center justify-between gap-3 shadow-2xs"
+                  >
+                    <div className="space-y-0.5">
+                      <div className="flex items-center gap-2">
+                        <span className="font-bold text-foreground">{req.itemName}</span>
+                        <Badge variant="outline" className="text-[9px] uppercase font-mono">
+                          {req.urgency}
+                        </Badge>
+                      </div>
+                      <div className="text-[11px] text-muted-foreground flex items-center gap-3">
+                        <span>Qty: <strong>{req.quantity} {req.unit}</strong></span>
+                        <span>Operator: <strong>{req.requestedBy}</strong></span>
+                        {req.runcardId && <span>Runcard: <strong className="font-mono">{req.runcardId}</strong></span>}
+                      </div>
+                    </div>
+
+                    <Button
+                      size="xs"
+                      onClick={() => handleFulfillRequest(req.id)}
+                      className="gap-1 text-xs shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
+                    >
+                      <Check className="h-3 w-3" /> Issue Tool
+                    </Button>
+                  </div>
+                ))}
+              </div>
+            </CardContent>
+          </Card>
+        )}
 
         {/* Filter and Table */}
         <Card>

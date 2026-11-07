@@ -263,3 +263,53 @@ export interface ECNRecord {
   createdAt: string;
   effectiveDate?: string;
 }
+
+// ═══════════════════════════════════════════════════════════
+// KIOSK FLOOR & EXECUTION ACTIONS
+// ═══════════════════════════════════════════════════════════
+
+export type ItemRequestCategory = "material" | "tool" | "stationary" | "damage" | "admin";
+export type ItemRequestStatus = "pending" | "in_pull" | "fulfilled" | "cancelled";
+
+export interface ItemRequest {
+  id: string;
+  category: ItemRequestCategory;
+  itemName: string;
+  quantity: number;
+  unit: string;
+  runcardId?: string;
+  stationCode?: string;
+  requestedBy: string;
+  urgency: "routine" | "urgent" | "emergency";
+  status: ItemRequestStatus;
+  requestedAt: string;
+  fulfilledAt?: string;
+  notes?: string;
+}
+
+export interface MachineFault {
+  id: string;
+  machineId: string;
+  machineCode: string;
+  category: "mechanical" | "electrical" | "coolant" | "tool_breakage" | "safety_guard" | "hydraulic";
+  severity: "minor_warning" | "major_slowdown" | "critical_halt";
+  description: string;
+  flaggedBy: string;
+  timestamp: string;
+  haltTriggered: boolean;
+  status: "open" | "under_repair" | "cleared";
+  clearedBy?: string;
+  clearedAt?: string;
+}
+
+export interface ElectronicSignatureRecord {
+  id: string;
+  signerName: string;
+  signerRole: string;
+  badgeId: string;
+  meaning: "Author" | "Approved" | "Verified" | "Quality Release" | "LOTO Clear";
+  runcardId?: string;
+  stepName?: string;
+  timestamp: string;
+  hash: string;
+}

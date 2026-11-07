@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MeshSidebar } from "./mesh-sidebar";
 import { MeshHeader } from "./mesh-header";
+import { KioskActionBar } from "@/components/kiosk/kiosk-action-bar";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { initialOperators } from "@/lib/terminal-mock-data";
 import { isRouteAllowed, getRouteTitle } from "@/lib/rbac";
@@ -49,7 +50,7 @@ export function MeshShell({ children }: MeshShellProps) {
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 bg-muted/15">
         <MeshHeader />
-        <main className="flex-1 p-8 lg:p-10 overflow-y-auto max-w-[1600px] w-full mx-auto">
+        <main className="flex-1 p-8 lg:p-10 pb-24 overflow-y-auto max-w-[1600px] w-full mx-auto relative">
           {!allowed ? (
             <div className="max-w-md mx-auto my-24 p-8 rounded-3xl bg-card border border-border/90 shadow-xl text-center space-y-4 animate-in fade-in">
               <div className="h-14 w-14 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto shadow-inner">
@@ -90,6 +91,8 @@ export function MeshShell({ children }: MeshShellProps) {
             children
           )}
         </main>
+        {/* Unified Bottom Action Bar for Kiosk & Floor Drawers */}
+        <KioskActionBar />
       </div>
     </div>
   );

@@ -1,13 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
 import { MeshShell } from "@/components/layout/mesh-shell";
+import { MeshStore } from "@/lib/mesh-store";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { initialInspectionLogs } from "@/lib/mock-data";
 import { InspectionLog } from "@/types/mesh";
 import {
   CheckCircle2,
@@ -17,10 +18,14 @@ import {
   Microscope,
   RotateCcw,
   ShieldCheck,
+  AlertTriangle,
+  ArrowRight,
 } from "lucide-react";
 
 export default function QualityControlPage() {
-  const [logs, setLogs] = useState<InspectionLog[]>(initialInspectionLogs);
+  const [logs, setLogs] = useState<InspectionLog[]>([]);
+  const [autoLaunchNcr, setAutoLaunchNcr] = useState(true);
+  const [ncrNotice, setNcrNotice] = useState<string | null>(null);
 
   // New inspection form states
   const [runcardId, setRuncardId] = useState("RC-2026-001");
@@ -30,6 +35,14 @@ export default function QualityControlPage() {
   const [actualMeasured, setActualMeasured] = useState(1.22);
   const [instrument, setInstrument] = useState("Mitutoyo Digimatic Micrometer 0-25mm (CAL-004)");
   const [inspector, setInspector] = useState("M. Faisal (QC Lead)");
+
+  useEffect(() => {
+    setLogs(MeshStore.getState().inspectionLogs);
+    const unsub = MeshStore.subscribe(() => {
+      setLogs(MeshStore.getState().inspectionLogs);
+    });
+    return unsub;
+  }, []);
 
   const isPass = Math.abs(actualMeasured - targetNominal) <= tolerance;
 
@@ -49,7 +62,14 @@ export default function QualityControlPage() {
       inspectorName: inspector,
       recordedAt: new Date().toISOString().replace("T", " ").substring(0, 16),
     };
-    setLogs([newLog, ...logs]);
+
+    const { autoCreatedNcr } = MeshStore.recordInspection(newLog, !isPass && autoLaunchNcr);
+
+    if (autoCreatedNcr) {
+      setNcrNotice(`Auto-Launched ${autoCreatedNcr.id}: Lot quarantined under Non-Conformance review.`);
+    } else {
+      setNcrNotice(null);
+    }
   };
 
   return (
@@ -192,6 +212,34 @@ export default function QualityControlPage() {
                     Deviation: {(actualMeasured - targetNominal).toFixed(3)} mm
                   </span>
                 </div>
+
+                {!isPass && (
+                  <label className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-600 dark:text-amber-400 cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoLaunchNcr}
+                      onChange={(e) => setAutoLaunchNcr(e.target.checked)}
+                      className="rounded text-primary"
+                    />
+                    <span className="font-semibold">Auto-Launch NCR & Flag Material for Quarantine</span>
+                  </label>
+                )}
+
+                {ncrNotice && (
+                  <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs space-y-1">
+                    <div className="font-bold flex items-center gap-1.5">
+                      <AlertTriangle className="h-3.5 w-3.5" /> Quarantine Triggered
+                    </div>
+                    <p className="text-[11px]">{ncrNotice}</p>
+                    <Link
+                      href="/quality/ncr"
+                      className="inline-flex items-center gap-1 text-[11px] font-bold underline hover:opacity-80 pt-0.5"
+                    >
+                      <span>View in NCR Disposition Board</span>
+                      <ArrowRight className="h-3 w-3" />
+                    </Link>
+                  </div>
+                )}
 
                 <Button type="submit" className="w-full text-xs h-8">
                   Record Inspection Log
