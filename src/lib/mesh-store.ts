@@ -471,6 +471,35 @@ export class MeshStore {
     return ncr;
   }
 
+  public static resolveNCR(
+    ncrId: string,
+    correctiveAction: string,
+    disposition: NCRRecord["disposition"] = "concession"
+  ) {
+    const state = this.getState();
+    const resolvedTimestamp = new Date().toISOString().replace("T", " ").substring(0, 16);
+    const updated = state.ncrs.map((n) => {
+      if (n.id === ncrId || n.ncrNumber === ncrId) {
+        return {
+          ...n,
+          disposition,
+          correctiveAction,
+          resolvedAt: resolvedTimestamp,
+        };
+      }
+      return n;
+    });
+
+    this.saveState({ ...state, ncrs: updated });
+    SyncEngine.enqueueOrPush("ncr_records", "update", {
+      id: ncrId,
+      status: "resolved",
+      disposition,
+      corrective_action: correctiveAction,
+      resolved_at: resolvedTimestamp,
+    });
+  }
+
   public static recordInspection(
     log: InspectionLog,
     autoLaunchNcr: boolean = false

@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { initialLOTORecords, initialSafetyIncidents } from "@/lib/terminal-mock-data";
 import { LOTORecord, SafetyIncident } from "@/types/mesh-terminal";
 import { SyncEngine } from "@/lib/sync-engine";
+import { LotoReleaseModal, FileIncidentModal } from "@/components/safety/safety-modals";
 import {
   ShieldAlert,
   Lock,
@@ -29,32 +30,20 @@ export default function LOTOSafetyPage() {
 
   // Release LOTO modal state
   const [releaseLotoId, setReleaseLotoId] = useState<string | null>(null);
-  const [enteredPin, setEnteredPin] = useState("");
-  const [pinError, setPinError] = useState(false);
-
-  // New incident modal state
   const [showIncidentModal, setShowIncidentModal] = useState(false);
-  const [incType, setIncType] = useState<"near_miss" | "first_aid" | "recordable" | "lost_time">("near_miss");
-  const [incSeverity, setIncSeverity] = useState<"low" | "medium" | "high" | "critical">("low");
-  const [incLocation, setIncLocation] = useState("");
-  const [incDesc, setIncDesc] = useState("");
 
   const handleOpenRelease = (id: string) => {
     setReleaseLotoId(id);
-    setEnteredPin("");
-    setPinError(false);
   };
 
-  const handleConfirmRelease = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!releaseLotoId) return;
+  const handleConfirmReleaseWithPin = (enteredPin: string): boolean => {
+    if (!releaseLotoId) return false;
 
     const target = lotoRecords.find((l) => l.id === releaseLotoId);
-    if (!target) return;
+    if (!target) return false;
 
     if (enteredPin !== target.verificationPin) {
-      setPinError(true);
-      return;
+      return false;
     }
 
     const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
@@ -72,22 +61,25 @@ export default function LOTOSafetyPage() {
     setLotoRecords(updated);
     setReleaseLotoId(null);
 
-    await SyncEngine.enqueueOrPush("loto_records", "update", { id: releaseLotoId, status: "released" });
+    SyncEngine.enqueueOrPush("loto_records", "update", { id: releaseLotoId, status: "released" });
     setToastMessage(`LOTO on ${target.machineCode} released successfully. Energy restored.`);
     setTimeout(() => setToastMessage(null), 3500);
+    return true;
   };
 
-  const handleCreateIncident = async (e: React.FormEvent) => {
-    e.preventDefault();
-    if (!incDesc.trim()) return;
-
+  const handleCreateIncidentSubmit = (data: {
+    type: SafetyIncident["type"];
+    severity: SafetyIncident["severity"];
+    location: string;
+    description: string;
+  }) => {
     const newInc: SafetyIncident = {
       id: `inc-${Date.now().toString().slice(-4)}`,
       incidentNumber: `INC-2026-${Math.floor(100 + Math.random() * 900)}`,
-      type: incType,
-      severity: incSeverity,
-      location: incLocation || "Shopfloor Bay",
-      description: incDesc,
+      type: data.type,
+      severity: data.severity,
+      location: data.location,
+      description: data.description,
       reportedBy: "Operator (EMP-001)",
       reportedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       status: "open",
@@ -95,10 +87,7 @@ export default function LOTOSafetyPage() {
 
     setIncidents([newInc, ...incidents]);
     setShowIncidentModal(false);
-    setIncDesc("");
-    setIncLocation("");
-
-    await SyncEngine.enqueueOrPush("incidents", "insert", newInc);
+    SyncEngine.enqueueOrPush("incidents", "insert", newInc);
     setToastMessage(`Safety Incident ${newInc.incidentNumber} logged.`);
     setTimeout(() => setToastMessage(null), 3500);
   };
@@ -350,163 +339,21 @@ export default function LOTOSafetyPage() {
 
         {/* Modal: Release LOTO with PIN */}
         {releaseLotoId && (
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in">
-            <div className="bg-card border border-border/90 rounded-2xl p-6 max-w-sm w-full shadow-xl space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-border/80">
-                <div className="flex items-center gap-2">
-                  <KeyRound className="h-5 w-5 text-rose-600" />
-                  <h3 className="text-base font-bold text-foreground">LOTO Verification PIN</h3>
-                </div>
-                <button
-                  onClick={() => setReleaseLotoId(null)}
-                  className="text-muted-foreground hover:text-foreground text-sm font-bold"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <p className="text-xs text-muted-foreground">
-                Enter the authorized 4-digit verification PIN issued by <span className="font-semibold text-foreground">{lotoRecords.find((l) => l.id === releaseLotoId)?.installedBy}</span> to confirm physical guard clearance and energy restoration:
-              </p>
-
-              <form onSubmit={handleConfirmRelease} className="space-y-4">
-                <div>
-                  <Input
-                    type="password"
-                    maxLength={4}
-                    value={enteredPin}
-                    onChange={(e) => {
-                      setEnteredPin(e.target.value);
-                      setPinError(false);
-                    }}
-                    placeholder="Enter 4-digit PIN..."
-                    className="text-center font-mono text-lg tracking-widest"
-                    autoFocus
-                  />
-                  {pinError && (
-                    <p className="text-xs text-destructive font-medium mt-1 text-center">
-                      Invalid Verification PIN.
-                    </p>
-                  )}
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2 border-t border-border/80">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setReleaseLotoId(null)}
-                    className="text-xs"
-                  >
-                    Cancel
-                  </Button>
-                  <Button
-                    type="submit"
-                    size="sm"
-                    className="text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white"
-                  >
-                    Authorize Release
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </div>
+          <LotoReleaseModal
+            record={lotoRecords.find((l) => l.id === releaseLotoId)!}
+            isOpen={!!releaseLotoId}
+            onClose={() => setReleaseLotoId(null)}
+            onConfirm={handleConfirmReleaseWithPin}
+          />
         )}
 
         {/* Modal: File Safety Incident */}
         {showIncidentModal && (
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-xs z-50 flex items-center justify-center p-4 animate-in fade-in">
-            <div className="bg-card border border-border/90 rounded-2xl p-6 max-w-md w-full shadow-xl space-y-4">
-              <div className="flex items-center justify-between pb-2 border-b border-border/80">
-                <div className="flex items-center gap-2">
-                  <ShieldAlert className="h-5 w-5 text-primary" />
-                  <h3 className="text-base font-bold text-foreground">File Incident / Near-Miss</h3>
-                </div>
-                <button
-                  onClick={() => setShowIncidentModal(false)}
-                  className="text-muted-foreground hover:text-foreground text-sm font-bold"
-                >
-                  ✕
-                </button>
-              </div>
-
-              <form onSubmit={handleCreateIncident} className="space-y-3">
-                <div className="grid grid-cols-2 gap-3">
-                  <div>
-                    <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
-                      Incident Type
-                    </label>
-                    <select
-                      value={incType}
-                      onChange={(e) => setIncType(e.target.value as any)}
-                      className="w-full h-9 px-2 rounded-lg border border-border/80 bg-background text-xs"
-                    >
-                      <option value="near_miss">Near Miss</option>
-                      <option value="first_aid">First Aid</option>
-                      <option value="recordable">OSHA Recordable</option>
-                      <option value="lost_time">Lost Time Incident</option>
-                    </select>
-                  </div>
-                  <div>
-                    <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
-                      Severity
-                    </label>
-                    <select
-                      value={incSeverity}
-                      onChange={(e) => setIncSeverity(e.target.value as any)}
-                      className="w-full h-9 px-2 rounded-lg border border-border/80 bg-background text-xs"
-                    >
-                      <option value="low">Low</option>
-                      <option value="medium">Medium</option>
-                      <option value="high">High</option>
-                      <option value="critical">Critical</option>
-                    </select>
-                  </div>
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
-                    Location / Workstation
-                  </label>
-                  <Input
-                    value={incLocation}
-                    onChange={(e) => setIncLocation(e.target.value)}
-                    placeholder="e.g. Wire EDM Bay Room 3"
-                    className="text-xs h-9"
-                    required
-                  />
-                </div>
-
-                <div>
-                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
-                    Description of Event
-                  </label>
-                  <textarea
-                    value={incDesc}
-                    onChange={(e) => setIncDesc(e.target.value)}
-                    placeholder="Describe what occurred, immediate actions taken, and potential hazards..."
-                    className="w-full h-24 p-2.5 rounded-lg border border-border/80 bg-background text-xs resize-none focus:outline-none focus:ring-1 focus:ring-primary"
-                    required
-                  />
-                </div>
-
-                <div className="flex justify-end gap-2 pt-2 border-t border-border/80">
-                  <Button
-                    type="button"
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setShowIncidentModal(false)}
-                    className="text-xs"
-                  >
-                    Cancel
-                  </Button>
-                  <Button type="submit" size="sm" className="text-xs font-semibold">
-                    Submit Incident
-                  </Button>
-                </div>
-              </form>
-            </div>
-          </div>
+          <FileIncidentModal
+            isOpen={showIncidentModal}
+            onClose={() => setShowIncidentModal(false)}
+            onSubmit={handleCreateIncidentSubmit}
+          />
         )}
       </div>
     </MeshShell>

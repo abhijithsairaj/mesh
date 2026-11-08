@@ -1,10 +1,14 @@
 "use client";
 
 import { useState } from "react";
+import Link from "next/link";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ESignatureModal } from "@/components/kiosk/e-signature-modal";
+import { ElectronicSignatureRecord } from "@/types/mesh-terminal";
+import { SyncEngine } from "@/lib/sync-engine";
 import {
   PackageCheck,
   Printer,
@@ -14,11 +18,26 @@ import {
   Gauge,
   Clock,
   Sparkles,
+  ArrowRight,
+  Fingerprint,
 } from "lucide-react";
 
 export default function CleanroomPackagingPage() {
   const [isPacked, setIsPacked] = useState(false);
   const [labelPrinted, setLabelPrinted] = useState(false);
+  const [showSignModal, setShowSignModal] = useState(false);
+  const [signatureRecord, setSignatureRecord] = useState<ElectronicSignatureRecord | null>(null);
+
+  const handleSignatureSuccess = (sig: ElectronicSignatureRecord) => {
+    setIsPacked(true);
+    setSignatureRecord(sig);
+    SyncEngine.enqueueOrPush("runcards", "update", {
+      runcardId: "RC-2026-001",
+      currentStage: "dispatch_delivery",
+      packagingSignedBy: sig.signerName,
+      packagingSignatureHash: sig.hash,
+    });
+  };
 
   return (
     <MeshShell>
@@ -91,13 +110,31 @@ export default function CleanroomPackagingPage() {
                 </label>
               </div>
 
-              <Button
-                className="w-full text-xs h-8"
-                disabled={isPacked}
-                onClick={() => setIsPacked(true)}
-              >
-                {isPacked ? "Packaging Cycle Signed & Logged" : "Sign & Complete Cleanroom Packaging"}
-              </Button>
+              {isPacked ? (
+                <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs space-y-2">
+                  <div className="flex items-center gap-1.5 font-bold text-emerald-600 dark:text-emerald-400">
+                    <CheckCircle2 className="h-4 w-4" />
+                    <span>Cleanroom Packaging Cryptographically Signed</span>
+                  </div>
+                  <div className="font-mono text-[11px] text-muted-foreground space-y-0.5">
+                    <div>Signer: <strong className="text-foreground">{signatureRecord?.signerName || "Cleanroom Lead"}</strong></div>
+                    <div className="truncate">SHA-256: {signatureRecord?.hash || "e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b7852b855"}</div>
+                  </div>
+                  <Link href="/dispatch" className="block pt-1">
+                    <Button size="xs" className="w-full gap-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white active:scale-[0.97]">
+                      Proceed to Dispatch & Consignment <ArrowRight className="h-3 w-3" />
+                    </Button>
+                  </Link>
+                </div>
+              ) : (
+                <Button
+                  className="w-full text-xs h-9 font-semibold gap-1.5 active:scale-[0.97]"
+                  onClick={() => setShowSignModal(true)}
+                >
+                  <Fingerprint className="h-4 w-4" />
+                  Sign & Complete Packaging (21 CFR Part 11)
+                </Button>
+              )}
             </CardContent>
           </Card>
 
@@ -196,6 +233,17 @@ export default function CleanroomPackagingPage() {
           </Card>
         </div>
       </div>
+
+      {/* 21 CFR Part 11 E-Signature Gate for Packaging */}
+      <ESignatureModal
+        isOpen={showSignModal}
+        onClose={() => setShowSignModal(false)}
+        onSigned={handleSignatureSuccess}
+        title="Sterile Barrier Packaging Authorization"
+        meaning="Quality Release"
+        runcardId="RC-2026-001"
+        stepName="Cleanroom Double-Tyvek Heat-Sealing"
+      />
     </MeshShell>
   );
 }

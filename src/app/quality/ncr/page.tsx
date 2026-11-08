@@ -9,6 +9,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { NCRRecord } from "@/types/mesh";
+import { MrbDispositionModal } from "@/components/qc/mrb-disposition-modal";
 import {
   AlertTriangle,
   Plus,
@@ -17,11 +18,13 @@ import {
   FileText,
   RotateCcw,
   X,
+  ShieldCheck,
 } from "lucide-react";
 
 export default function NcrBoardPage() {
   const [ncrs, setNcrs] = useState<NCRRecord[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [selectedNcrForMrb, setSelectedNcrForMrb] = useState<NCRRecord | null>(null);
 
   // New NCR Form State
   const [runcardId, setRuncardId] = useState("RC-2026-001");
@@ -203,9 +206,30 @@ export default function NcrBoardPage() {
                       </TableCell>
                       <TableCell className="text-xs text-muted-foreground">{insp}</TableCell>
                       <TableCell className="text-right">
-                        <Button variant="ghost" size="xs" className="gap-1 text-xs">
-                          <FileText className="h-3.5 w-3.5" /> CAPA Dossier
-                        </Button>
+                        {!ncr.resolvedAt ? (
+                          <Button
+                            variant="default"
+                            size="xs"
+                            onClick={() => setSelectedNcrForMrb(ncr)}
+                            className="gap-1 text-xs bg-amber-600 hover:bg-amber-700 text-white font-semibold active:scale-[0.97]"
+                          >
+                            <ShieldCheck className="h-3 w-3" /> MRB Disposition
+                          </Button>
+                        ) : (
+                          <div className="flex items-center justify-end gap-1.5">
+                            <Badge variant="success" className="text-[10px]">
+                              Cleared
+                            </Badge>
+                            <Button
+                              variant="ghost"
+                              size="xs"
+                              onClick={() => setSelectedNcrForMrb(ncr)}
+                              className="gap-1 text-xs text-muted-foreground hover:text-foreground active:scale-[0.97]"
+                            >
+                              <FileText className="h-3 w-3" /> CAPA Dossier
+                            </Button>
+                          </div>
+                        )}
                       </TableCell>
                     </TableRow>
                   );
@@ -327,6 +351,16 @@ export default function NcrBoardPage() {
             </form>
           </div>
         </div>
+      )}
+
+      {/* Material Review Board (MRB) Disposition & CAPA Modal */}
+      {selectedNcrForMrb && (
+        <MrbDispositionModal
+          ncr={selectedNcrForMrb}
+          isOpen={!!selectedNcrForMrb}
+          onClose={() => setSelectedNcrForMrb(null)}
+          onResolved={() => setNcrs(MeshStore.getNcrs())}
+        />
       )}
     </MeshShell>
   );

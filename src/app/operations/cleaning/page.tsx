@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { initialCleaningBatches } from "@/lib/mock-data";
 import { CleaningBatch } from "@/types/mesh";
+import { PassivationCertModal, NewCleaningBatchModal } from "@/components/operations/passivation-modals";
 import {
   Droplets,
   Timer,
@@ -17,10 +18,27 @@ import {
   Plus,
   Play,
   RotateCcw,
+  Eye,
 } from "lucide-react";
 
 export default function CleaningPassivationPage() {
   const [batches, setBatches] = useState<CleaningBatch[]>(initialCleaningBatches);
+  const [selectedCertBatch, setSelectedCertBatch] = useState<CleaningBatch | null>(null);
+  const [isNewBatchOpen, setIsNewBatchOpen] = useState(false);
+  const [activeCycleTime, setActiveCycleTime] = useState<number>(842);
+  const [isCycleRunning, setIsCycleRunning] = useState(true);
+
+  useEffect(() => {
+    if (!isCycleRunning) return;
+    const interval = setInterval(() => {
+      setActiveCycleTime((prev) => (prev > 1 ? prev - 1 : 900));
+    }, 1000);
+    return () => clearInterval(interval);
+  }, [isCycleRunning]);
+
+  const handleAddNewBatch = (newBatch: CleaningBatch) => {
+    setBatches((prev) => [newBatch, ...prev]);
+  };
 
   return (
     <MeshShell>
@@ -39,11 +57,50 @@ export default function CleaningPassivationPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button size="sm" className="gap-1.5 text-xs">
+            <Button size="sm" onClick={() => setIsNewBatchOpen(true)} className="gap-1.5 text-xs active:scale-[0.97]">
               <Plus className="h-3.5 w-3.5" /> Start New Cleaning Basket / Batch
             </Button>
           </div>
         </div>
+
+        {/* Live Active Ultrasonic Submersion Banner */}
+        {isCycleRunning && (
+          <div className="p-3.5 rounded-2xl bg-blue-500/10 border border-blue-500/20 flex flex-col sm:flex-row sm:items-center justify-between gap-3 text-xs">
+            <div className="flex items-center gap-3">
+              <div className="h-8 w-8 rounded-full bg-blue-500/20 flex items-center justify-center text-blue-500 animate-pulse">
+                <Droplets className="h-4 w-4" />
+              </div>
+              <div>
+                <div className="flex items-center gap-2">
+                  <span className="font-bold text-foreground">Active Submersion: Tank 3 (ASTM F86 Citric Passivation)</span>
+                  <span className="relative flex h-2 w-2">
+                    <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-blue-400 opacity-75"></span>
+                    <span className="relative inline-flex rounded-full h-2 w-2 bg-blue-500"></span>
+                  </span>
+                </div>
+                <p className="text-[11px] text-muted-foreground">
+                  40 kHz Ultrasonic Sweep active • Citric Acid 20.5% • Bath Temp: 55.2°C • Basket RC-2026-001
+                </p>
+              </div>
+            </div>
+            <div className="flex items-center gap-3 shrink-0">
+              <div className="text-right font-mono">
+                <span className="text-[10px] text-muted-foreground block uppercase font-bold">Submersion Timer</span>
+                <span className="text-sm font-bold text-blue-600 dark:text-blue-400 tabular-nums">
+                  {Math.floor(activeCycleTime / 60)}m {String(activeCycleTime % 60).padStart(2, "0")}s
+                </span>
+              </div>
+              <Button
+                variant="outline"
+                size="xs"
+                onClick={() => setIsCycleRunning(!isCycleRunning)}
+                className="h-7 text-xs border-blue-500/30 text-blue-600 dark:text-blue-400 hover:bg-blue-500/10"
+              >
+                {isCycleRunning ? "Pause Ultrasonic" : "Resume Submersion"}
+              </Button>
+            </div>
+          </div>
+        )}
 
         {/* Tank Stage Status Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
@@ -157,8 +214,13 @@ export default function CleaningPassivationPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="xs" className="gap-1 text-xs">
-                        View Clean Log
+                      <Button
+                        variant="outline"
+                        size="xs"
+                        onClick={() => setSelectedCertBatch(batch)}
+                        className="gap-1 text-xs active:scale-[0.97]"
+                      >
+                        <Eye className="h-3 w-3" /> View Validation Cert
                       </Button>
                     </TableCell>
                   </TableRow>
@@ -168,6 +230,24 @@ export default function CleaningPassivationPage() {
           </CardContent>
         </Card>
       </div>
+
+      {/* ASTM F86 Validation Certificate Modal */}
+      {selectedCertBatch && (
+        <PassivationCertModal
+          batch={selectedCertBatch}
+          isOpen={!!selectedCertBatch}
+          onClose={() => setSelectedCertBatch(null)}
+        />
+      )}
+
+      {/* New Cleaning Batch / Basket Modal */}
+      {isNewBatchOpen && (
+        <NewCleaningBatchModal
+          isOpen={isNewBatchOpen}
+          onClose={() => setIsNewBatchOpen(false)}
+          onSubmit={handleAddNewBatch}
+        />
+      )}
     </MeshShell>
   );
 }
