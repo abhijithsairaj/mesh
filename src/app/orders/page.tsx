@@ -4,11 +4,12 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { MeshStore } from "@/lib/mesh-store";
+import { SyncEngine } from "@/lib/sync-engine";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Runcard, RuncardStage } from "@/types/mesh";
+import { Runcard, RuncardStage, NCRRecord } from "@/types/mesh";
 import {
   Box,
   Plus,
@@ -20,6 +21,8 @@ import {
   Sparkles,
   ChevronRight,
   X,
+  Lock,
+  ShieldAlert,
 } from "lucide-react";
 
 const allStages: { key: RuncardStage; label: string; href: string }[] = [
@@ -38,6 +41,7 @@ const allStages: { key: RuncardStage; label: string; href: string }[] = [
 
 export default function WorkOrdersHubPage() {
   const [runcards, setRuncards] = useState<Runcard[]>([]);
+  const [ncrs, setNcrs] = useState<NCRRecord[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
 
   // New Work Order Form State
@@ -50,19 +54,29 @@ export default function WorkOrdersHubPage() {
 
   useEffect(() => {
     setRuncards(MeshStore.getState().runcards);
+    setNcrs(MeshStore.getNcrs());
     const unsub = MeshStore.subscribe(() => {
       setRuncards(MeshStore.getState().runcards);
+      setNcrs(MeshStore.getNcrs());
     });
     return unsub;
   }, []);
 
   const handleAdvanceStage = (runcardId: string) => {
     const state = MeshStore.getState();
+    const openNcrs = state.ncrs.filter((n) => n.runcardId === runcardId && !n.resolvedAt);
+    if (openNcrs.length > 0) {
+      alert(`Stage advance blocked by ISO 13485 Quality Interlock: Open non-conformance ${openNcrs[0].ncrNumber} is currently under quarantine.`);
+      return;
+    }
+
+    let advancedStage: RuncardStage | null = null;
     const updated = state.runcards.map((rc) => {
       if (rc.id === runcardId) {
         const curIdx = allStages.findIndex((s) => s.key === rc.currentStage);
         if (curIdx < allStages.length - 1) {
           const nextStage = allStages[curIdx + 1].key;
+          advancedStage = nextStage;
           return { ...rc, currentStage: nextStage };
         }
       }
@@ -70,6 +84,9 @@ export default function WorkOrdersHubPage() {
     });
 
     (MeshStore as any).saveState({ ...state, runcards: updated });
+    if (advancedStage) {
+      SyncEngine.enqueueOrPush("runcards", "update", { runcardId, currentStage: advancedStage });
+    }
   };
 
   const handleCreateWorkOrder = (e: React.FormEvent) => {
@@ -135,6 +152,8 @@ export default function WorkOrdersHubPage() {
           {runcards.map((rc) => {
             const currentStageIndex = allStages.findIndex((s) => s.key === rc.currentStage);
             const canAdvance = currentStageIndex < allStages.length - 1;
+            const openNcrs = ncrs.filter((n) => n.runcardId === rc.id && !n.resolvedAt);
+            const isInterlocked = openNcrs.length > 0;
 
             return (
               <Card key={rc.id} className="border-border hover:border-primary/40 transition-[border-color] duration-150 ease-out">
@@ -186,6 +205,26 @@ export default function WorkOrdersHubPage() {
                 </CardHeader>
 
                 <CardContent className="pt-4 space-y-4">
+                  {/* Quality Interlock Gate Warning (ISO 13485 Cl 8.3) */}
+                  {isInterlocked && (
+                    <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs">
+                      <div className="flex items-center gap-2">
+                        <ShieldAlert className="h-4 w-4 shrink-0 text-amber-600 dark:text-amber-400" />
+                        <div>
+                          <span className="font-bold">Quality Interlock Active (ISO 13485 Cl 8.3):</span>{" "}
+                          <span>
+                            Runcard has {openNcrs.length} active quarantine defect ({openNcrs.map((n) => n.ncrNumber).join(", ")}). Advancement locked until MRB sign-off.
+                          </span>
+                        </div>
+                      </div>
+                      <Link href="/quality/ncr" className="shrink-0">
+                        <Button size="xs" variant="outline" className="border-amber-500/40 text-amber-600 dark:text-amber-400 hover:bg-amber-500/20 text-[11px] h-6 px-2">
+                          Resolve in MRB
+                        </Button>
+                      </Link>
+                    </div>
+                  )}
+
                   {/* Visual Stage Progress Rail */}
                   <div className="space-y-1.5">
                     <div className="flex justify-between items-center text-xs">
@@ -223,9 +262,13 @@ export default function WorkOrdersHubPage() {
                   {/* Actions & Station Link */}
                   <div className="flex items-center justify-between pt-2 border-t border-border text-xs">
                     <div className="text-muted-foreground">
-                      {rc.ncrCount > 0 ? (
+                      {isInterlocked ? (
                         <span className="text-amber-600 font-semibold flex items-center gap-1">
-                          <AlertTriangle className="h-3.5 w-3.5" /> {rc.ncrCount} Non-Conformance Logged
+                          <AlertTriangle className="h-3.5 w-3.5" /> {openNcrs.length} Open NCR (Quarantine Hold)
+                        </span>
+                      ) : rc.ncrCount > 0 ? (
+                        <span className="text-amber-600 font-semibold flex items-center gap-1">
+                          <AlertTriangle className="h-3.5 w-3.5" /> {rc.ncrCount} Non-Conformance (Resolved)
                         </span>
                       ) : (
                         <span className="text-emerald-600 font-medium flex items-center gap-1">
@@ -236,18 +279,31 @@ export default function WorkOrdersHubPage() {
 
                     <div className="flex items-center gap-2">
                       {canAdvance && (
-                        <Button
-                          variant="outline"
-                          size="xs"
-                          onClick={() => handleAdvanceStage(rc.id)}
-                          className="gap-1 text-xs hover:bg-primary hover:text-primary-foreground"
-                        >
-                          <span>Advance Stage</span>
-                          <ChevronRight className="h-3 w-3" />
-                        </Button>
+                        isInterlocked ? (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            disabled
+                            className="gap-1 text-xs opacity-60 cursor-not-allowed border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/5"
+                            title="Stage progression locked due to open quarantine NCR"
+                          >
+                            <Lock className="h-3 w-3" />
+                            <span>Locked (Open NCR)</span>
+                          </Button>
+                        ) : (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => handleAdvanceStage(rc.id)}
+                            className="gap-1 text-xs hover:bg-primary hover:text-primary-foreground active:scale-[0.97]"
+                          >
+                            <span>Advance Stage</span>
+                            <ChevronRight className="h-3 w-3" />
+                          </Button>
+                        )
                       )}
                       <Link href={allStages[Math.max(0, currentStageIndex)]?.href || "/production"}>
-                        <Button size="xs" className="gap-1 text-xs">
+                        <Button size="xs" className="gap-1 text-xs active:scale-[0.97]">
                           Go to Station ({allStages[Math.max(0, currentStageIndex)]?.label}) <ArrowRight className="h-3 w-3" />
                         </Button>
                       </Link>

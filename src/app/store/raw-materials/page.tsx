@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { initialMaterialLots } from "@/lib/mock-data";
 import { RawMaterialLot } from "@/types/mesh";
+import { MtcSpectrometryModal } from "@/components/store/mtc-spectrometry-modal";
 import {
   Warehouse,
   FileCheck2,
@@ -240,80 +241,14 @@ export default function RawMaterialsStorePage() {
           </CardContent>
         </Card>
 
-        {/* MTC Modal Preview */}
+        {/* MTC Spectrometry Modal */}
         {selectedMtcLot && (
-          <div className="fixed inset-0 bg-background/80 backdrop-blur-xs flex items-center justify-center p-4 z-50">
-            <Card className="max-w-xl w-full border-border shadow-xl">
-              <CardHeader className="border-b border-border">
-                <div className="flex items-center justify-between">
-                  <div>
-                    <CardTitle className="text-base flex items-center gap-2">
-                      <FileCheck2 className="h-4 w-4 text-emerald-600" />
-                      Mill Test Certificate (MTC)
-                    </CardTitle>
-                    <CardDescription className="text-xs font-mono mt-0.5">
-                      Heat No: {selectedMtcLot.heatNumber} | Lot: {selectedMtcLot.lotNumber}
-                    </CardDescription>
-                  </div>
-                  <Badge variant="success">ISO 13485 Verified</Badge>
-                </div>
-              </CardHeader>
-              <CardContent className="space-y-4 pt-4 text-xs">
-                <div className="grid grid-cols-2 gap-3 p-3 bg-muted/40 rounded-lg">
-                  <div>
-                    <span className="text-muted-foreground block text-[10px] uppercase font-bold">Material Grade</span>
-                    <span className="font-semibold">{selectedMtcLot.grade}</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block text-[10px] uppercase font-bold">Manufacturer / Mill</span>
-                    <span className="font-semibold">{selectedMtcLot.supplier}</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block text-[10px] uppercase font-bold">Standard Specification</span>
-                    <span className="font-semibold">ASTM F136 / ISO 5832-3 (Surgical Implants)</span>
-                  </div>
-                  <div>
-                    <span className="text-muted-foreground block text-[10px] uppercase font-bold">Tensile Strength (UTS)</span>
-                    <span className="font-semibold">935 MPa (Min Required: 860 MPa)</span>
-                  </div>
-                </div>
-
-                <div className="border border-border rounded-lg p-3 space-y-2">
-                  <div className="font-semibold text-[11px] uppercase text-muted-foreground">Chemical Composition Check (%)</div>
-                  <div className="grid grid-cols-4 gap-2 text-center">
-                    <div className="p-1.5 bg-background rounded border border-border">
-                      <div className="text-[10px] text-muted-foreground">Al</div>
-                      <div className="font-bold">6.12%</div>
-                    </div>
-                    <div className="p-1.5 bg-background rounded border border-border">
-                      <div className="text-[10px] text-muted-foreground">V</div>
-                      <div className="font-bold">4.02%</div>
-                    </div>
-                    <div className="p-1.5 bg-background rounded border border-border">
-                      <div className="text-[10px] text-muted-foreground">Fe</div>
-                      <div className="font-bold">0.14%</div>
-                    </div>
-                    <div className="p-1.5 bg-background rounded border border-border">
-                      <div className="text-[10px] text-muted-foreground">O (Oxygen)</div>
-                      <div className="font-bold">0.11% (ELI)</div>
-                    </div>
-                  </div>
-                </div>
-
-                <div className="text-muted-foreground text-[11px]">
-                  Verified by: <span className="font-semibold text-foreground">{selectedMtcLot.qcApprovedBy || "Pending Sign-off"}</span>
-                </div>
-              </CardContent>
-              <div className="p-3 border-t border-border flex justify-end gap-2 bg-muted/20">
-                <Button variant="outline" size="sm" onClick={() => setSelectedMtcLot(null)}>
-                  Close
-                </Button>
-                <Button size="sm" className="gap-1 text-xs">
-                  Download Full PDF Certificate <ArrowUpRight className="h-3.5 w-3.5" />
-                </Button>
-              </div>
-            </Card>
-          </div>
+          <MtcSpectrometryModal
+            lot={selectedMtcLot}
+            isOpen={!!selectedMtcLot}
+            onClose={() => setSelectedMtcLot(null)}
+            onReleaseQuarantine={handleReleaseQuarantine}
+          />
         )}
       </div>
     </MeshShell>

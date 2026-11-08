@@ -272,6 +272,26 @@ export class MeshStore {
     SyncEngine.enqueueOrPush("machines", "update", { machineId, status, operatorName });
   }
 
+  public static updateMachineTelemetry(
+    machineId: string,
+    data: { coolantBrix?: number; dielectricResistivity?: number }
+  ) {
+    const state = this.getState();
+    const updated = state.machines.map((m) => {
+      if (m.id === machineId) {
+        return {
+          ...m,
+          ...(data.coolantBrix !== undefined ? { lastCoolantRefractometerBrix: data.coolantBrix } : {}),
+          ...(data.dielectricResistivity !== undefined ? { lastDielectricResistivityMOhm: data.dielectricResistivity } : {}),
+        };
+      }
+      return m;
+    });
+
+    this.saveState({ ...state, machines: updated });
+    SyncEngine.enqueueOrPush("machines", "update", { machineId, ...data });
+  }
+
   public static flagMachineFault(
     machineId: string,
     machineCode: string,

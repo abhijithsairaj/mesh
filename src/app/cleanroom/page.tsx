@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { initialCleanroomEnvLogs } from "@/lib/mock-data";
 import { CleanroomEnvLog } from "@/types/mesh";
+import { CleanroomTrendChart } from "@/components/cleanroom/cleanroom-trend-chart";
 import {
   Wind,
   ShieldCheck,
@@ -18,6 +19,7 @@ import {
   Plus,
   CheckCircle2,
   AlertTriangle,
+  Fan,
 } from "lucide-react";
 
 export default function CleanroomEnvironmentalPage() {
@@ -115,6 +117,36 @@ export default function CleanroomEnvironmentalPage() {
               </p>
             </CardContent>
           </Card>
+        </div>
+
+        {/* 24-Hour Continuous Telemetry Trend */}
+        <CleanroomTrendChart />
+
+        {/* HEPA Fan Filter Units (FFU) Array Status */}
+        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
+          {[
+            { id: "FFU-01", zone: "Airlock & Gowning", velocity: "0.45 m/s", dropPa: 135, status: "optimal" },
+            { id: "FFU-02", zone: "Sterile Sealing Bench", velocity: "0.48 m/s", dropPa: 142, status: "optimal" },
+            { id: "FFU-03", zone: "Ultrasonic DI Tank", velocity: "0.44 m/s", dropPa: 138, status: "optimal" },
+            { id: "FFU-04", zone: "Tyvek Inspection Station", velocity: "0.46 m/s", dropPa: 140, status: "optimal" },
+          ].map((ffu) => (
+            <div key={ffu.id} className="p-3 rounded-xl bg-card border border-border space-y-1 text-xs">
+              <div className="flex items-center justify-between">
+                <div className="flex items-center gap-1.5 font-bold text-foreground">
+                  <Fan className="h-3.5 w-3.5 text-primary" />
+                  <span>{ffu.id}</span>
+                </div>
+                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
+                  99.995%
+                </span>
+              </div>
+              <p className="text-[11px] text-muted-foreground truncate">{ffu.zone}</p>
+              <div className="flex justify-between items-center text-[10px] text-muted-foreground pt-1 border-t border-border/60 font-mono">
+                <span>V: {ffu.velocity}</span>
+                <span>ΔP: {ffu.dropPa} Pa</span>
+              </div>
+            </div>
+          ))}
         </div>
 
         {/* Environmental Audit Sampling Table */}

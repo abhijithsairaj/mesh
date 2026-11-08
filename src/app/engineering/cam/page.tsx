@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { GcodePreviewModal } from "@/components/cam/gcode-preview-modal";
 import {
   FileCode,
   Download,
@@ -15,6 +16,7 @@ import {
   Layers,
   Settings,
   Plus,
+  Eye,
 } from "lucide-react";
 
 interface CamProgram {
@@ -113,6 +115,7 @@ const mockCamPrograms: CamProgram[] = [
 
 export default function CamProgrammingPage() {
   const [programs] = useState<CamProgram[]>(mockCamPrograms);
+  const [selectedProgram, setSelectedProgram] = useState<CamProgram | null>(null);
 
   return (
     <MeshShell>
@@ -131,7 +134,7 @@ export default function CamProgrammingPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button size="sm" className="gap-1.5 text-xs">
+            <Button size="sm" className="gap-1.5 text-xs active:scale-[0.97]">
               <Plus className="h-3.5 w-3.5" /> Release New CNC Program
             </Button>
           </div>
@@ -192,9 +195,24 @@ export default function CamProgrammingPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button variant="ghost" size="xs" className="gap-1 text-xs">
-                        <Download className="h-3.5 w-3.5" /> Download NC
-                      </Button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          variant="outline"
+                          size="xs"
+                          onClick={() => setSelectedProgram(prog)}
+                          className="gap-1 text-xs active:scale-[0.97]"
+                        >
+                          <Eye className="h-3 w-3" /> Inspect G-Code
+                        </Button>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          onClick={() => setSelectedProgram(prog)}
+                          className="gap-1 text-xs active:scale-[0.97]"
+                        >
+                          <Download className="h-3.5 w-3.5" /> NC
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -243,6 +261,15 @@ export default function CamProgrammingPage() {
           </Card>
         </div>
       </div>
+
+      {/* G-Code & WCS Setup Sheet Preview Modal */}
+      {selectedProgram && (
+        <GcodePreviewModal
+          program={selectedProgram}
+          isOpen={!!selectedProgram}
+          onClose={() => setSelectedProgram(null)}
+        />
+      )}
     </MeshShell>
   );
 }

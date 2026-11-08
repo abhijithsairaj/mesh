@@ -8,6 +8,8 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Machine, MachineCategory } from "@/types/mesh";
+import { CoolantBrixModal } from "@/components/production/coolant-brix-modal";
+import { MachineSetupSheetModal } from "@/components/production/machine-setup-sheet-modal";
 import {
   Cpu,
   Play,
@@ -22,12 +24,25 @@ import {
   Wrench,
   Search,
   AlertTriangle,
+  Timer,
+  Zap,
 } from "lucide-react";
 
 export default function MachineFleetPage() {
   const [machines, setMachines] = useState<Machine[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "manual" | "cnc_edm">("all");
   const [search, setSearch] = useState("");
+  const [selectedBrixMachine, setSelectedBrixMachine] = useState<Machine | null>(null);
+  const [selectedSetupSheetMachine, setSelectedSetupSheetMachine] = useState<Machine | null>(null);
+  const [secondsRemaining, setSecondsRemaining] = useState<number>(228);
+  const [spindleLoads, setSpindleLoads] = useState<Record<string, number>>({
+    "m-05": 74,
+    "m-06": 68,
+    "m-07": 88,
+    "m-08": 52,
+    "m-09": 62,
+    "m-10": 45,
+  });
 
   useEffect(() => {
     setMachines(MeshStore.getMachines());
@@ -35,6 +50,21 @@ export default function MachineFleetPage() {
       setMachines(MeshStore.getMachines());
     });
     return unsub;
+  }, []);
+
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setSecondsRemaining((prev) => (prev > 1 ? prev - 1 : 240));
+      setSpindleLoads((prev) => {
+        const next = { ...prev };
+        Object.keys(next).forEach((key) => {
+          const delta = (Math.random() - 0.5) * 3;
+          next[key] = Math.max(30, Math.min(95, Math.round(next[key] + delta)));
+        });
+        return next;
+      });
+    }, 2000);
+    return () => clearInterval(timer);
   }, []);
 
   const runningCount = machines.filter((m) => m.status === "running").length;
@@ -232,26 +262,81 @@ export default function MachineFleetPage() {
                     </div>
                   </div>
 
+                  {/* Dynamic Spindle Load & Cycle Remaining */}
+                  {machine.status === "running" && (
+                    <div className="p-2.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 space-y-2">
+                      <div className="flex items-center justify-between text-[11px]">
+                        <span className="flex items-center gap-1.5 font-medium text-emerald-700 dark:text-emerald-400">
+                          <span className="relative flex h-2 w-2">
+                            <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                            <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+                          </span>
+                          Cycle In-Cut
+                        </span>
+                        <span className="font-mono tabular-nums text-foreground font-semibold flex items-center gap-1">
+                          <Timer className="h-3 w-3 text-muted-foreground" />
+                          {Math.floor(secondsRemaining / 60)}m {String(secondsRemaining % 60).padStart(2, "0")}s left
+                        </span>
+                      </div>
+
+                      {/* Spindle Load % Gauge for CNC */}
+                      {!isManual && (
+                        <div className="space-y-1">
+                          <div className="flex justify-between items-center text-[10px]">
+                            <span className="text-muted-foreground flex items-center gap-1">
+                              <Zap className="h-2.5 w-2.5 text-amber-500" /> Spindle Load:
+                            </span>
+                            <span className={`font-mono font-bold tabular-nums ${
+                              (spindleLoads[machine.id] || 65) > 85 ? "text-destructive font-black" : "text-foreground"
+                            }`}>
+                              {spindleLoads[machine.id] || 65}%
+                              {(spindleLoads[machine.id] || 65) > 85 && " (High Load)"}
+                            </span>
+                          </div>
+                          <div className="h-1.5 w-full bg-muted rounded-full overflow-hidden">
+                            <div
+                              className={`h-full transition-all duration-300 rounded-full ${
+                                (spindleLoads[machine.id] || 65) > 85
+                                  ? "bg-destructive"
+                                  : (spindleLoads[machine.id] || 65) > 75
+                                  ? "bg-amber-500"
+                                  : "bg-emerald-500"
+                              }`}
+                              style={{ width: `${spindleLoads[machine.id] || 65}%` }}
+                            />
+                          </div>
+                        </div>
+                      )}
+                    </div>
+                  )}
+
                   {/* Machine Telemetry & Quality Metrics */}
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                     {machine.lastCoolantRefractometerBrix !== undefined && (
-                      <div className="p-2 bg-background border border-border rounded flex items-center gap-1.5">
-                        <Droplets className="h-3.5 w-3.5 text-blue-500" />
-                        <div>
-                          <div className="text-[10px] text-muted-foreground">Coolant Brix</div>
-                          <div className="font-bold text-foreground">
+                      <button
+                        type="button"
+                        onClick={() => setSelectedBrixMachine(machine)}
+                        className="p-2 bg-background hover:bg-muted/40 border border-border rounded flex items-center gap-1.5 text-left transition-colors cursor-pointer group"
+                      >
+                        <Droplets className="h-3.5 w-3.5 text-blue-500 group-hover:scale-110 transition-transform shrink-0" />
+                        <div className="flex-1 min-w-0">
+                          <div className="text-[10px] text-muted-foreground flex justify-between">
+                            <span>Coolant Brix</span>
+                            <span className="text-[9px] text-primary font-semibold">Log</span>
+                          </div>
+                          <div className="font-bold text-foreground font-mono">
                             {machine.lastCoolantRefractometerBrix}%
                           </div>
                         </div>
-                      </div>
+                      </button>
                     )}
 
                     {machine.lastDielectricResistivityMOhm !== undefined && (
                       <div className="p-2 bg-background border border-border rounded flex items-center gap-1.5">
-                        <Gauge className="h-3.5 w-3.5 text-indigo-500" />
-                        <div>
+                        <Gauge className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                        <div className="min-w-0">
                           <div className="text-[10px] text-muted-foreground">EDM Resistivity</div>
-                          <div className="font-bold text-foreground">
+                          <div className="font-bold text-foreground font-mono">
                             {machine.lastDielectricResistivityMOhm} MΩ·cm
                           </div>
                         </div>
@@ -259,7 +344,7 @@ export default function MachineFleetPage() {
                     )}
 
                     <div className="p-2 bg-background border border-border rounded flex items-center gap-1.5 col-span-2">
-                      <Calendar className="h-3.5 w-3.5 text-emerald-600" />
+                      <Calendar className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
                       <div>
                         <div className="text-[10px] text-muted-foreground">Calibration Due</div>
                         <div className="font-medium text-foreground">
@@ -276,7 +361,7 @@ export default function MachineFleetPage() {
                         variant="destructive"
                         size="sm"
                         onClick={() => handleClearMaintenance(machine.id)}
-                        className="flex-1 gap-1.5 text-xs h-7 font-bold shadow-xs"
+                        className="flex-1 gap-1.5 text-xs h-7 font-bold shadow-xs active:scale-[0.97]"
                       >
                         <AlertTriangle className="h-3 w-3" /> Clear Fault & Resume
                       </Button>
@@ -285,7 +370,7 @@ export default function MachineFleetPage() {
                         variant={machine.status === "running" ? "outline" : "default"}
                         size="sm"
                         onClick={() => toggleMachineState(machine.id)}
-                        className="flex-1 gap-1.5 text-xs h-7"
+                        className="flex-1 gap-1.5 text-xs h-7 active:scale-[0.97]"
                       >
                         {machine.status === "running" ? (
                           <>
@@ -298,7 +383,12 @@ export default function MachineFleetPage() {
                         )}
                       </Button>
                     )}
-                    <Button variant="secondary" size="sm" className="gap-1 text-xs h-7">
+                    <Button
+                      variant="secondary"
+                      size="sm"
+                      onClick={() => setSelectedSetupSheetMachine(machine)}
+                      className="gap-1 text-xs h-7 active:scale-[0.97]"
+                    >
                       <RotateCcw className="h-3 w-3" /> Setup Sheet
                     </Button>
                   </div>
@@ -308,6 +398,27 @@ export default function MachineFleetPage() {
           })}
         </div>
       </div>
+
+      {/* Coolant Brix Logger Modal */}
+      {selectedBrixMachine && (
+        <CoolantBrixModal
+          machineId={selectedBrixMachine.id}
+          machineCode={selectedBrixMachine.code}
+          machineName={selectedBrixMachine.name}
+          currentBrix={selectedBrixMachine.lastCoolantRefractometerBrix}
+          isOpen={!!selectedBrixMachine}
+          onClose={() => setSelectedBrixMachine(null)}
+        />
+      )}
+
+      {/* Machine G-Code Setup Sheet Modal */}
+      {selectedSetupSheetMachine && (
+        <MachineSetupSheetModal
+          machine={selectedSetupSheetMachine}
+          isOpen={!!selectedSetupSheetMachine}
+          onClose={() => setSelectedSetupSheetMachine(null)}
+        />
+      )}
     </MeshShell>
   );
 }
