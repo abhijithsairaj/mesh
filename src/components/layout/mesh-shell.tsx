@@ -9,6 +9,7 @@ import { KioskActionBar } from "@/components/kiosk/kiosk-action-bar";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { initialOperators } from "@/lib/terminal-mock-data";
 import { isRouteAllowed, getRouteTitle } from "@/lib/rbac";
+import { MeshStore } from "@/lib/mesh-store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -23,6 +24,8 @@ export function MeshShell({ children }: MeshShellProps) {
   const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
 
   useEffect(() => {
+    MeshStore.initRealtime();
+
     try {
       const saved = localStorage.getItem("mesh_active_operator");
       if (saved) {

@@ -48,6 +48,7 @@
 }
 
 :root {
+  --font-sans: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
   --background: oklch(0.985 0.002 240);
   --foreground: oklch(0.18 0.03 250);
   --card: oklch(1 0 0);

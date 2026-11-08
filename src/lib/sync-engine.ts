@@ -1,6 +1,7 @@
-// Offline-first sync engine: local-authoritative writes with enqueueOrPush
+// Offline-first sync engine: local-authoritative writes with Supabase cloud replication
 
 import { SyncQueueItem } from "@/types/mesh-terminal";
+import { supabase } from "./supabase";
 
 const QUEUE_STORAGE_KEY = "mesh_terminal_sync_queue";
 const IS_ONLINE_OVERRIDE_KEY = "mesh_terminal_is_online_mock";
@@ -15,6 +16,23 @@ function generateSecureId(prefix = "sync"): string {
 
 export class SyncEngine {
   private static listeners: ((queue: SyncQueueItem[]) => void)[] = [];
+  private static isInitialized = false;
+
+  public static init() {
+    if (this.isInitialized || typeof window === "undefined") return;
+    this.isInitialized = true;
+
+    window.addEventListener("online", () => {
+      console.log("[SyncEngine] Network online detected. Draining queue...");
+      window.dispatchEvent(new Event("mesh-connectivity-change"));
+      this.drainQueue().catch((err) => console.warn("[SyncEngine] Auto drain error:", err));
+    });
+
+    window.addEventListener("offline", () => {
+      console.log("[SyncEngine] Network offline detected.");
+      window.dispatchEvent(new Event("mesh-connectivity-change"));
+    });
+  }
 
   public static isOnline(): boolean {
     if (typeof window === "undefined") return true;
@@ -32,6 +50,9 @@ export class SyncEngine {
         console.warn("Storage quota warning on connectivity toggle:", err);
       }
       window.dispatchEvent(new Event("mesh-connectivity-change"));
+      if (next) {
+        this.drainQueue().catch((err) => console.warn("[SyncEngine] Drain error:", err));
+      }
     }
     return next;
   }
@@ -70,7 +91,7 @@ export class SyncEngine {
 
   /**
    * Core replication method:
-   * Local-authoritative write. If online: direct push; If offline: queue chronologically.
+   * Local-authoritative write. If online: attempt direct push to Supabase; If offline or error: queue chronologically.
    */
   public static async enqueueOrPush<T>(
     table: string,
@@ -88,23 +109,43 @@ export class SyncEngine {
     };
 
     if (this.isOnline()) {
-      // Simulate real-time fan-out
-      return {
-        success: true,
-        queued: false,
-        message: `Directly pushed to table '${table}' [${operation.toUpperCase()}].`,
-      };
-    } else {
-      // Offline fallback: enqueue
-      const queue = this.getQueue();
-      queue.push(item);
-      this.saveQueue(queue);
-      return {
-        success: true,
-        queued: true,
-        message: `Offline mode: Action enqueued to local sync queue (${queue.length} pending).`,
-      };
+      try {
+        // Attempt live cloud push to Supabase table
+        let error: any = null;
+        if (operation === "insert") {
+          const res = await supabase.from(table).insert([payload as any]);
+          error = res.error;
+        } else if (operation === "update") {
+          const res = await supabase.from(table).upsert([payload as any]);
+          error = res.error;
+        } else if (operation === "delete") {
+          const res = await supabase.from(table).delete().match(payload as any);
+          error = res.error;
+        }
+
+        if (!error) {
+          return {
+            success: true,
+            queued: false,
+            message: `Pushed live to Supabase table '${table}' [${operation.toUpperCase()}].`,
+          };
+        } else {
+          console.warn(`[SyncEngine] Supabase push to '${table}' soft-failed (will queue locally):`, error.message);
+        }
+      } catch (err: any) {
+        console.warn(`[SyncEngine] Network exception writing to '${table}' (will queue locally):`, err?.message || err);
+      }
     }
+
+    // Offline or fallback: enqueue locally
+    const queue = this.getQueue();
+    queue.push(item);
+    this.saveQueue(queue);
+    return {
+      success: true,
+      queued: true,
+      message: `Offline mode: Action enqueued to local sync queue (${queue.length} pending).`,
+    };
   }
 
   /**
@@ -125,13 +166,24 @@ export class SyncEngine {
 
     for (const item of queue) {
       if (item.status === "failed") {
-        // Already failed permanently; skip re-trying in hot queue
         failed++;
         continue;
       }
 
       try {
-        // Simulated server RPC / Supabase push
+        let error: any = null;
+        if (item.operation === "insert") {
+          const res = await supabase.from(item.table).insert([item.payload as any]);
+          error = res.error;
+        } else if (item.operation === "update") {
+          const res = await supabase.from(item.table).upsert([item.payload as any]);
+          error = res.error;
+        } else if (item.operation === "delete") {
+          const res = await supabase.from(item.table).delete().match(item.payload as any);
+          error = res.error;
+        }
+
+        if (error) throw error;
         drained++;
       } catch (err) {
         item.retryCount += 1;

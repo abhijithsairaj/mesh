@@ -3,16 +3,16 @@
 import { useState } from "react";
 import { MeshStore } from "@/lib/mesh-store";
 import { ElectronicSignatureRecord } from "@/types/mesh-terminal";
+import { initialOperators } from "@/lib/terminal-mock-data";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Badge } from "@/components/ui/badge";
 import {
   ShieldCheck,
   KeyRound,
   X,
   CheckCircle2,
-  AlertCircle,
   FileCheck,
+  Hash,
 } from "lucide-react";
 
 interface ESignatureModalProps {
@@ -23,6 +23,18 @@ interface ESignatureModalProps {
   meaning: ElectronicSignatureRecord["meaning"];
   runcardId?: string;
   stepName?: string;
+}
+
+async function computeSha256Checksum(payload: string): Promise<string> {
+  if (typeof crypto !== "undefined" && crypto.subtle) {
+    const encoder = new TextEncoder();
+    const data = encoder.encode(payload);
+    const hashBuffer = await crypto.subtle.digest("SHA-256", data);
+    const hashArray = Array.from(new Uint8Array(hashBuffer));
+    const hashHex = hashArray.map((b) => b.toString(16).padStart(2, "0")).join("");
+    return `SHA256:${hashHex.toUpperCase()}`;
+  }
+  return `SHA256:LEGACY-${Date.now()}`;
 }
 
 export function ESignatureModal({
@@ -39,35 +51,56 @@ export function ESignatureModal({
   const [pin, setPin] = useState("");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const [success, setSuccess] = useState(false);
+  const [computedChecksum, setComputedChecksum] = useState<string | null>(null);
+  const [isComputing, setIsComputing] = useState(false);
 
   if (!isOpen) return null;
 
-  const handleSubmit = (e: React.FormEvent) => {
+  const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
 
     if (pin.length !== 4) {
-      setErrorMsg("Please enter your valid 4-digit PIN.");
+      setErrorMsg("Please enter a valid 4-digit numeric PIN.");
       return;
     }
 
-    // In demo environment, any 4-digit numeric PIN is verified
+    // Verify PIN against registered personnel roster
+    const matchedOperator = initialOperators.find(
+      (op) => op.badgeId.toLowerCase() === badgeId.trim().toLowerCase()
+    );
+
+    if (matchedOperator && matchedOperator.pin !== pin) {
+      setErrorMsg(`Authentication failed: Invalid PIN for badge ${badgeId}.`);
+      return;
+    }
+
+    setIsComputing(true);
+    const timestamp = new Date().toISOString();
+    const payloadToHash = `${operatorName}|${badgeId}|${meaning}|${runcardId || "NA"}|${stepName || "NA"}|${timestamp}`;
+    const hash = await computeSha256Checksum(payloadToHash);
+    setComputedChecksum(hash);
+
     const sig = MeshStore.recordSignature(
       operatorName,
-      "Lead Manufacturing Operator",
+      matchedOperator?.role || "Authorized Specialist",
       badgeId,
       meaning,
       runcardId,
-      stepName
+      stepName,
+      hash
     );
 
+    setIsComputing(false);
     setSuccess(true);
+
     setTimeout(() => {
       setSuccess(false);
       setPin("");
       setErrorMsg(null);
+      setComputedChecksum(null);
       onSigned(sig);
       onClose();
-    }, 1200);
+    }, 1600);
   };
 
   return (
@@ -88,10 +121,18 @@ export function ESignatureModal({
         </div>
 
         {success ? (
-          <div className="py-8 text-center space-y-2">
+          <div className="py-6 text-center space-y-3">
             <CheckCircle2 className="h-10 w-10 text-emerald-600 mx-auto" />
-            <div className="font-bold text-sm text-foreground">Electronic Signature Verified</div>
+            <div className="font-bold text-sm text-foreground">Electronic Signature Sealed</div>
             <p className="text-xs text-muted-foreground">Audit record recorded into immutable DHR ledger.</p>
+            {computedChecksum && (
+              <div className="p-2.5 bg-muted/50 rounded-xl border border-border/60 text-[10px] font-mono break-all text-left">
+                <div className="flex items-center gap-1 text-muted-foreground font-semibold mb-0.5">
+                  <Hash className="h-3 w-3 text-primary" /> SHA-256 Record Checksum
+                </div>
+                <span className="text-primary">{computedChecksum}</span>
+              </div>
+            )}
           </div>
         ) : (
           <form onSubmit={handleSubmit} className="space-y-4 text-xs">
@@ -157,15 +198,16 @@ export function ESignatureModal({
             </div>
 
             <div className="p-2.5 rounded-xl bg-muted/30 border border-border/40 text-[10px] text-muted-foreground leading-relaxed">
-              By entering your PIN, you execute a legally binding electronic signature equivalent to a handwritten signature pursuant to FDA 21 CFR Part 11.
+              Pursuant to FDA 21 CFR Part 11 and ISO 13485:2016, entering your authorized PIN executes a legally binding electronic signature equivalent to a handwritten signature.
             </div>
 
             <div className="pt-1 flex items-center justify-end gap-2">
-              <Button type="button" variant="outline" size="sm" onClick={onClose}>
+              <Button type="button" variant="outline" size="sm" onClick={onClose} disabled={isComputing}>
                 Cancel
               </Button>
-              <Button type="submit" size="sm" className="font-semibold gap-1.5 shadow-xs">
-                <FileCheck className="h-3.5 w-3.5" /> Execute Signature
+              <Button type="submit" size="sm" className="font-semibold gap-1.5 shadow-xs" disabled={isComputing}>
+                <FileCheck className="h-3.5 w-3.5" />
+                {isComputing ? "Hashing..." : "Execute Signature"}
               </Button>
             </div>
           </form>

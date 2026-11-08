@@ -25,9 +25,6 @@ import {
 export default function SettingsPage() {
   const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>([
     "manufacturing",
-    "events",
-    "apparel",
-    "hospitality",
   ]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 

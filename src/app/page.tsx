@@ -401,9 +401,6 @@ export default function MeshLandingPage() {
   const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
   const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>([
     "manufacturing",
-    "events",
-    "apparel",
-    "hospitality",
   ]);
 
   useEffect(() => {

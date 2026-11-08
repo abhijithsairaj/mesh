@@ -5,6 +5,7 @@ import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CranialMeshViewer3D } from "@/components/cad/cranial-mesh-viewer-3d";
 import {
   Compass,
   FileCheck,
@@ -105,55 +106,8 @@ export default function BioDesignReviewPage() {
                 </Badge>
               </div>
             </CardHeader>
-            <CardContent className="p-0 flex-1 relative bg-gradient-to-b from-slate-900 to-slate-950 flex flex-col items-center justify-center min-h-[380px] text-white">
-              {/* Simulated 3D Surgical Mesh Wireframe SVG */}
-              <div className="relative w-72 h-72 flex items-center justify-center">
-                <svg
-                  viewBox="0 0 200 200"
-                  className="w-full h-full text-cyan-400 opacity-90 drop-shadow-[0_0_15px_rgba(6,182,212,0.4)] animate-pulse"
-                >
-                  {/* Skull Defect Outer Boundary */}
-                  <path
-                    d="M 40,70 Q 30,120 70,160 Q 130,170 160,130 Q 170,70 120,40 Q 70,30 40,70 Z"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="2.5"
-                  />
-                  {/* Lattice Mesh Ribs */}
-                  <path
-                    d="M 50,80 L 150,120 M 60,60 L 140,140 M 80,45 L 120,155 M 100,40 L 90,165"
-                    stroke="#38bdf8"
-                    strokeWidth="1.2"
-                    strokeDasharray="4 2"
-                  />
-                  {/* Micro-porous Hexagonal Scaffold */}
-                  <circle cx="85" cy="85" r="12" fill="none" stroke="#22d3ee" strokeWidth="1" />
-                  <circle cx="115" cy="90" r="12" fill="none" stroke="#22d3ee" strokeWidth="1" />
-                  <circle cx="100" cy="115" r="12" fill="none" stroke="#22d3ee" strokeWidth="1" />
-                  <circle cx="75" cy="115" r="12" fill="none" stroke="#22d3ee" strokeWidth="1" />
-                  <circle cx="130" cy="115" r="12" fill="none" stroke="#22d3ee" strokeWidth="1" />
-
-                  {/* Fixation Screw Holes */}
-                  <circle cx="50" cy="72" r="4" fill="#f43f5e" stroke="#fff" strokeWidth="1" />
-                  <circle cx="65" cy="150" r="4" fill="#f43f5e" stroke="#fff" strokeWidth="1" />
-                  <circle cx="150" cy="135" r="4" fill="#f43f5e" stroke="#fff" strokeWidth="1" />
-                  <circle cx="155" cy="75" r="4" fill="#f43f5e" stroke="#fff" strokeWidth="1" />
-                  <circle cx="110" cy="42" r="4" fill="#f43f5e" stroke="#fff" strokeWidth="1" />
-                </svg>
-              </div>
-
-              {/* Viewport Overlay Controls */}
-              <div className="absolute bottom-3 left-3 bg-black/60 backdrop-blur-xs p-2 rounded-lg text-[10px] text-slate-300 space-y-0.5 border border-white/10">
-                <div>Thickness: <strong>1.2mm Perimeter / 0.6mm Lattice</strong></div>
-                <div>Volume: <strong>4.82 cm³ Titanium Ti-6Al-4V ELI</strong></div>
-                <div>Fixation: <strong>5 x 1.5mm Self-Tapping Screws</strong></div>
-              </div>
-
-              <div className="absolute top-3 right-3 flex items-center gap-2">
-                <Badge variant="outline" className="bg-black/60 text-cyan-400 border-cyan-400/40 text-[10px]">
-                  Curvature Match: 99.4%
-                </Badge>
-              </div>
+            <CardContent className="p-3 flex-1 relative bg-muted/10 flex flex-col items-center justify-center">
+              <CranialMeshViewer3D />
             </CardContent>
           </Card>
 

@@ -10,6 +10,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InspectionLog } from "@/types/mesh";
+import { SpcControlChart } from "@/components/qc/spc-control-chart";
 import {
   CheckCircle2,
   AlertCircle,
@@ -20,6 +21,8 @@ import {
   ShieldCheck,
   AlertTriangle,
   ArrowRight,
+  Bluetooth,
+  Radio,
 } from "lucide-react";
 
 export default function QualityControlPage() {
@@ -70,6 +73,13 @@ export default function QualityControlPage() {
     } else {
       setNcrNotice(null);
     }
+  };
+
+  const handleReadBluetoothGauge = () => {
+    // Simulates Mitutoyo U-WAVE Bluetooth wireless caliper/micrometer input
+    const jitter = Math.random() * 0.035 - 0.015;
+    const reading = Number((targetNominal + jitter).toFixed(3));
+    setActualMeasured(reading);
   };
 
   return (
@@ -241,6 +251,15 @@ export default function QualityControlPage() {
                   </div>
                 )}
 
+                <Button
+                  type="button"
+                  variant="outline"
+                  onClick={handleReadBluetoothGauge}
+                  className="w-full text-xs h-8 gap-1.5 border-dashed border-primary/50 text-primary hover:bg-primary/5"
+                >
+                  <Bluetooth className="h-3.5 w-3.5" /> Capture Wireless Gauge (Mitutoyo U-WAVE)
+                </Button>
+
                 <Button type="submit" className="w-full text-xs h-8">
                   Record Inspection Log
                 </Button>
@@ -248,61 +267,66 @@ export default function QualityControlPage() {
             </CardContent>
           </Card>
 
-          {/* Inspection History & FAI Records */}
-          <Card className="lg:col-span-2 border-border">
-            <CardHeader className="pb-3 border-b border-border">
-              <CardTitle className="text-sm font-semibold">
-                Recorded Inspection Logs & Metrology Sign-offs
-              </CardTitle>
-              <CardDescription className="text-xs">
-                All measurements automatically bind to the Device History Record (DHR).
-              </CardDescription>
-            </CardHeader>
-            <CardContent className="p-0">
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Runcard</TableHead>
-                    <TableHead>Dimension / Feature</TableHead>
-                    <TableHead>Nominal & Limits</TableHead>
-                    <TableHead>Actual Recorded</TableHead>
-                    <TableHead>Instrument</TableHead>
-                    <TableHead>Result</TableHead>
-                    <TableHead>Inspector</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {logs.map((log) => (
-                    <TableRow key={log.id}>
-                      <TableCell className="font-mono text-xs font-bold text-primary">
-                        {log.runcardId}
-                      </TableCell>
-                      <TableCell className="text-xs font-medium">
-                        {log.dimensionName}
-                      </TableCell>
-                      <TableCell className="text-xs font-mono text-muted-foreground">
-                        {log.targetNominal.toFixed(2)} ±{log.upperTolerance}mm
-                      </TableCell>
-                      <TableCell className="text-xs font-mono font-bold">
-                        {log.actualMeasured.toFixed(3)} mm
-                      </TableCell>
-                      <TableCell className="text-[11px] text-muted-foreground truncate max-w-xs">
-                        {log.instrumentUsed}
-                      </TableCell>
-                      <TableCell>
-                        <Badge variant={log.isPass ? "success" : "destructive"} className="text-[10px]">
-                          {log.isPass ? "PASS" : "FAIL"}
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">
-                        {log.inspectorName}
-                      </TableCell>
+          {/* Right Column: Live SPC Control Chart & Inspection Logs */}
+          <div className="lg:col-span-2 space-y-6">
+            <SpcControlChart logs={logs} selectedRuncardId={runcardId} />
+
+            {/* Inspection History & FAI Records */}
+            <Card className="border-border">
+              <CardHeader className="pb-3 border-b border-border">
+                <CardTitle className="text-sm font-semibold">
+                  Recorded Inspection Logs & Metrology Sign-offs
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  All measurements automatically bind to the Device History Record (DHR).
+                </CardDescription>
+              </CardHeader>
+              <CardContent className="p-0">
+                <Table>
+                  <TableHeader>
+                    <TableRow>
+                      <TableHead>Runcard</TableHead>
+                      <TableHead>Dimension / Feature</TableHead>
+                      <TableHead>Nominal & Limits</TableHead>
+                      <TableHead>Actual Recorded</TableHead>
+                      <TableHead>Instrument</TableHead>
+                      <TableHead>Result</TableHead>
+                      <TableHead>Inspector</TableHead>
                     </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
+                  </TableHeader>
+                  <TableBody>
+                    {logs.map((log) => (
+                      <TableRow key={log.id}>
+                        <TableCell className="font-mono text-xs font-bold text-primary">
+                          {log.runcardId}
+                        </TableCell>
+                        <TableCell className="text-xs font-medium">
+                          {log.dimensionName}
+                        </TableCell>
+                        <TableCell className="text-xs font-mono text-muted-foreground">
+                          {log.targetNominal.toFixed(2)} ±{log.upperTolerance}mm
+                        </TableCell>
+                        <TableCell className="text-xs font-mono font-bold">
+                          {log.actualMeasured.toFixed(3)} mm
+                        </TableCell>
+                        <TableCell className="text-[11px] text-muted-foreground truncate max-w-xs">
+                          {log.instrumentUsed}
+                        </TableCell>
+                        <TableCell>
+                          <Badge variant={log.isPass ? "success" : "destructive"} className="text-[10px]">
+                            {log.isPass ? "PASS" : "FAIL"}
+                          </Badge>
+                        </TableCell>
+                        <TableCell className="text-xs text-muted-foreground">
+                          {log.inspectorName}
+                        </TableCell>
+                      </TableRow>
+                    ))}
+                  </TableBody>
+                </Table>
+              </CardContent>
+            </Card>
+          </div>
         </div>
       </div>
     </MeshShell>

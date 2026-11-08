@@ -18,8 +18,9 @@ import {
   initialNCRRecords,
 } from "./mock-data";
 import { SyncEngine } from "./sync-engine";
+import { supabase } from "./supabase";
 
-interface MeshStoreState {
+export interface MeshStoreState {
   machines: Machine[];
   runcards: Runcard[];
   ncrs: NCRRecord[];
@@ -80,6 +81,8 @@ const initialMachineFaults: MachineFault[] = [
 export class MeshStore {
   private static listeners: Set<() => void> = new Set();
   private static cachedState: MeshStoreState | null = null;
+  private static realtimeChannel: any = null;
+  private static isRealtimeInitialized = false;
 
   private static getInitialState(): MeshStoreState {
     return {
@@ -91,6 +94,110 @@ export class MeshStore {
       machineFaults: initialMachineFaults,
       auditSignatures: [],
     };
+  }
+
+  /**
+   * Initializes Supabase Realtime subscriptions to listen to floor changes across tablets.
+   */
+  public static initRealtime() {
+    if (this.isRealtimeInitialized || typeof window === "undefined") return;
+    this.isRealtimeInitialized = true;
+    SyncEngine.init();
+
+    try {
+      this.realtimeChannel = supabase
+        .channel("mesh_floor_realtime")
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "machine_telemetry" },
+          (payload) => {
+            console.log("[MeshRealtime] machine_telemetry change:", payload);
+            if (payload.new && (payload.new as any).machine_id) {
+              const p = payload.new as any;
+              this.applyRemoteMachineUpdate(p.machine_id, p.event_type);
+            }
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "ncr_records" },
+          (payload) => {
+            console.log("[MeshRealtime] ncr_records change:", payload);
+            if (payload.new) {
+              this.applyRemoteNcrInsert(payload.new as any);
+            }
+          }
+        )
+        .on(
+          "postgres_changes",
+          { event: "*", schema: "public", table: "inspection_logs" },
+          (payload) => {
+            console.log("[MeshRealtime] inspection_logs change:", payload);
+            if (payload.new) {
+              this.applyRemoteInspectionInsert(payload.new as any);
+            }
+          }
+        )
+        .subscribe((status) => {
+          console.log(`[MeshRealtime] Channel status: ${status}`);
+        });
+    } catch (e) {
+      console.warn("[MeshRealtime] Could not subscribe to Supabase Realtime:", e);
+    }
+  }
+
+  private static applyRemoteMachineUpdate(machineId: string, eventType: string) {
+    const state = this.getState();
+    const updated = state.machines.map((m) => {
+      if (m.id === machineId || m.code === machineId) {
+        if (eventType === "fault") {
+          return { ...m, status: "maintenance" as const };
+        } else if (eventType === "end_of_cycle") {
+          return { ...m, status: "idle" as const };
+        }
+      }
+      return m;
+    });
+    this.saveState({ ...state, machines: updated });
+  }
+
+  private static applyRemoteNcrInsert(remoteNcr: any) {
+    const state = this.getState();
+    if (state.ncrs.some((n) => n.id === remoteNcr.id)) return;
+    const ncr: NCRRecord = {
+      id: remoteNcr.id,
+      ncrNumber: remoteNcr.ncrNumber || remoteNcr.id,
+      runcardId: remoteNcr.runcard_id || remoteNcr.runcardId || "RC-2026-001",
+      productName: remoteNcr.productName || "Precision Surgical Implant",
+      stageDetected: remoteNcr.stageDetected || "in_process_qc",
+      defectCategory: remoteNcr.defect_code || remoteNcr.defectCategory || "dimensional",
+      description: remoteNcr.note || remoteNcr.description || "Reported via shopfloor",
+      affectedQty: remoteNcr.quantity_scrapped || remoteNcr.affectedQty || 1,
+      disposition: remoteNcr.status || remoteNcr.disposition || "quarantine",
+      inspectorName: remoteNcr.inspector_id || remoteNcr.inspectorName || "Floor Inspector",
+      createdAt: remoteNcr.created_at?.slice(0, 10) || new Date().toISOString().slice(0, 10),
+    };
+    this.saveState({ ...state, ncrs: [ncr, ...state.ncrs] });
+  }
+
+  private static applyRemoteInspectionInsert(remoteLog: any) {
+    const state = this.getState();
+    if (state.inspectionLogs.some((l) => l.id === remoteLog.id)) return;
+    const log: InspectionLog = {
+      id: remoteLog.id,
+      runcardId: remoteLog.runcard_id || remoteLog.runcardId,
+      stepName: remoteLog.step_id || remoteLog.stepName || "Dimensional Check",
+      dimensionName: remoteLog.note || remoteLog.dimensionName || "Critical Dimension",
+      targetNominal: remoteLog.target_dimension || remoteLog.targetNominal || 0,
+      upperTolerance: remoteLog.upper_limit || remoteLog.upperTolerance || 0.05,
+      lowerTolerance: remoteLog.lower_limit || remoteLog.lowerTolerance || -0.05,
+      actualMeasured: remoteLog.actual_recorded_value || remoteLog.actualMeasured || 0,
+      instrumentUsed: remoteLog.unit || remoteLog.instrumentUsed || "Calibrated Instrument",
+      isPass: remoteLog.is_pass !== undefined ? remoteLog.is_pass : true,
+      inspectorName: remoteLog.inspector_id || remoteLog.inspectorName || "QC Lead",
+      recordedAt: remoteLog.recorded_at?.slice(0, 16) || new Date().toISOString().slice(0, 16),
+    };
+    this.saveState({ ...state, inspectionLogs: [log, ...state.inspectionLogs] });
   }
 
   public static getState(): MeshStoreState {
@@ -115,7 +222,7 @@ export class MeshStore {
     return initial;
   }
 
-  private static saveState(state: MeshStoreState) {
+  public static saveState(state: MeshStoreState) {
     this.cachedState = state;
     if (typeof window === "undefined") return;
 
@@ -332,7 +439,15 @@ export class MeshStore {
       ncrs: [ncr, ...state.ncrs],
     });
 
-    SyncEngine.enqueueOrPush("ncr_records", "insert", ncr);
+    SyncEngine.enqueueOrPush("ncr_records", "insert", {
+      id: ncr.id,
+      runcard_id: ncr.runcardId,
+      defect_code: ncr.defectCategory,
+      quantity_scrapped: ncr.affectedQty,
+      status: ncr.disposition,
+      inspector_id: ncr.inspectorName,
+      note: ncr.description,
+    });
     return ncr;
   }
 
@@ -340,7 +455,6 @@ export class MeshStore {
     log: InspectionLog,
     autoLaunchNcr: boolean = false
   ): { log: InspectionLog; autoCreatedNcr?: NCRRecord } {
-    const state = this.getState();
     let autoCreatedNcr: NCRRecord | undefined;
 
     if (!log.isPass && autoLaunchNcr) {
@@ -360,7 +474,19 @@ export class MeshStore {
       inspectionLogs: [log, ...updatedState.inspectionLogs],
     });
 
-    SyncEngine.enqueueOrPush("inspection_logs", "insert", log);
+    SyncEngine.enqueueOrPush("inspection_logs", "insert", {
+      id: log.id,
+      runcard_id: log.runcardId,
+      step_id: log.stepName,
+      inspector_id: log.inspectorName,
+      target_dimension: log.targetNominal,
+      upper_limit: log.upperTolerance,
+      lower_limit: log.lowerTolerance,
+      actual_recorded_value: log.actualMeasured,
+      is_pass: log.isPass,
+      unit: log.instrumentUsed,
+      note: log.dimensionName,
+    });
     return { log, autoCreatedNcr };
   }
 
@@ -374,10 +500,12 @@ export class MeshStore {
     badgeId: string,
     meaning: ElectronicSignatureRecord["meaning"],
     runcardId?: string,
-    stepName?: string
+    stepName?: string,
+    computedHash?: string
   ): ElectronicSignatureRecord {
-    const payload = `${signerName}:${badgeId}:${meaning}:${Date.now()}`;
-    const hash = `SHA256-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
+    const hash =
+      computedHash ||
+      `SHA256-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
 
     const record: ElectronicSignatureRecord = {
       id: `sig-${Date.now()}`,
@@ -397,7 +525,14 @@ export class MeshStore {
       auditSignatures: [record, ...state.auditSignatures],
     });
 
-    SyncEngine.enqueueOrPush("audit_log", "insert", record);
+    SyncEngine.enqueueOrPush("audit_logs", "insert", {
+      record_id: record.id,
+      table_name: runcardId ? "runcards" : "electronic_signatures",
+      action: "INSERT",
+      new_data: record,
+      user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "Mesh Kiosk",
+    });
+
     return record;
   }
 }
