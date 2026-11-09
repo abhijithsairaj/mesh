@@ -86,11 +86,11 @@ export default function QualityControlPage() {
     <MeshShell>
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-border/70">
           <div>
             <div className="flex items-center gap-2">
               <CheckCircle2 className="h-5 w-5 text-primary" />
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="text-xl font-bold tracking-tight text-foreground">
                 Quality Control (QC) & Metrology Lab
               </h1>
             </div>
@@ -99,7 +99,7 @@ export default function QualityControlPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="success" className="px-3 py-1 text-xs">
+            <Badge variant="success" className="px-2.5 py-0.5 text-xs font-semibold">
               Metrology Calibration: 100% Current
             </Badge>
           </div>
@@ -107,23 +107,23 @@ export default function QualityControlPage() {
 
         {/* Input Form & Real-time Tolerance Calculator */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-          <Card className="border-border bg-card">
-            <CardHeader className="pb-3 border-b border-border">
-              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+          <Card className="border-border/70 bg-card shadow-xs">
+            <CardHeader className="pb-3 border-b border-border/70">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2 text-foreground">
                 <Microscope className="h-4 w-4 text-primary" />
                 Log Dimensional Inspection
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4">
-              <form onSubmit={handleAddLog} className="space-y-3 text-xs">
-                <div>
-                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+              <form onSubmit={handleAddLog} className="space-y-3.5 text-xs">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold text-muted-foreground block">
                     Runcard Number
                   </label>
                   <select
                     value={runcardId}
                     onChange={(e) => setRuncardId(e.target.value)}
-                    className="w-full bg-muted border border-border rounded-lg p-2 font-mono text-xs text-foreground outline-none"
+                    className="w-full bg-muted/40 border border-border/80 rounded-lg p-2 font-mono text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
                   >
                     <option value="RC-2026-001">RC-2026-001: Cranial Mesh Ti (PSI)</option>
                     <option value="RC-2026-002">RC-2026-002: Cervical Cage Pro (PEEK)</option>
@@ -132,20 +132,20 @@ export default function QualityControlPage() {
                   </select>
                 </div>
 
-                <div>
-                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold text-muted-foreground block">
                     Dimension / Feature Name
                   </label>
                   <Input
                     value={dimensionName}
                     onChange={(e) => setDimensionName(e.target.value)}
-                    className="text-xs h-8"
+                    className="text-xs h-8 bg-background border-border/80"
                   />
                 </div>
 
                 <div className="grid grid-cols-3 gap-2">
-                  <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground block mb-1">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-semibold text-muted-foreground block">
                       Nominal (mm)
                     </label>
                     <Input
@@ -153,11 +153,11 @@ export default function QualityControlPage() {
                       step="0.001"
                       value={targetNominal}
                       onChange={(e) => setTargetNominal(Number(e.target.value))}
-                      className="text-xs h-8 font-mono"
+                      className="text-xs h-8 font-mono tabular-nums bg-background border-border/80"
                     />
                   </div>
-                  <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground block mb-1">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-semibold text-muted-foreground block">
                       Tol (± mm)
                     </label>
                     <Input
@@ -165,11 +165,11 @@ export default function QualityControlPage() {
                       step="0.001"
                       value={tolerance}
                       onChange={(e) => setTolerance(Number(e.target.value))}
-                      className="text-xs h-8 font-mono"
+                      className="text-xs h-8 font-mono tabular-nums bg-background border-border/80"
                     />
                   </div>
-                  <div>
-                    <label className="text-[10px] font-semibold text-muted-foreground block mb-1">
+                  <div className="space-y-1.5">
+                    <label className="text-[10px] font-semibold text-muted-foreground block">
                       Actual (mm)
                     </label>
                     <Input
@@ -177,19 +177,19 @@ export default function QualityControlPage() {
                       step="0.001"
                       value={actualMeasured}
                       onChange={(e) => setActualMeasured(Number(e.target.value))}
-                      className="text-xs h-8 font-mono font-bold"
+                      className="text-xs h-8 font-mono font-bold tabular-nums bg-background border-primary/50 text-foreground"
                     />
                   </div>
                 </div>
 
-                <div>
-                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                <div className="space-y-1.5">
+                  <label className="text-[11px] font-semibold text-muted-foreground block">
                     Measuring Instrument
                   </label>
                   <select
                     value={instrument}
                     onChange={(e) => setInstrument(e.target.value)}
-                    className="w-full bg-muted border border-border rounded-lg p-2 text-xs text-foreground outline-none"
+                    className="w-full bg-muted/40 border border-border/80 rounded-lg p-2 text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
                   >
                     <option value="Mitutoyo Digimatic Micrometer 0-25mm (CAL-004)">
                       Mitutoyo Digimatic Micrometer (CAL-004)
@@ -206,37 +206,37 @@ export default function QualityControlPage() {
                   </select>
                 </div>
 
-                {/* Instant Live Tolerance Evaluation */}
+                {/* Instant Live Tolerance Evaluation with Concentric Radius */}
                 <div
-                  className={`p-3 rounded-lg border flex items-center justify-between ${
+                  className={`p-2.5 rounded-lg border flex items-center justify-between ${
                     isPass
-                      ? "bg-emerald-500/10 border-emerald-500/20 text-emerald-600 dark:text-emerald-400"
-                      : "bg-destructive/10 border-destructive/20 text-destructive"
+                      ? "bg-emerald-500/10 border-emerald-500/25 text-emerald-600 dark:text-emerald-400"
+                      : "bg-destructive/10 border-destructive/25 text-destructive"
                   }`}
                 >
                   <div className="flex items-center gap-2">
                     {isPass ? <CheckCircle2 className="h-4 w-4" /> : <AlertCircle className="h-4 w-4" />}
-                    <span className="font-bold">{isPass ? "WITHIN SPECIFICATION (PASS)" : "OUT OF TOLERANCE (FAIL)"}</span>
+                    <span className="font-semibold">{isPass ? "WITHIN SPECIFICATION" : "OUT OF TOLERANCE"}</span>
                   </div>
-                  <span className="font-mono text-xs">
-                    Deviation: {(actualMeasured - targetNominal).toFixed(3)} mm
+                  <span className="font-mono text-xs tabular-nums">
+                    Δ {(actualMeasured - targetNominal).toFixed(3)} mm
                   </span>
                 </div>
 
                 {!isPass && (
-                  <label className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/20 text-xs text-amber-600 dark:text-amber-400 cursor-pointer">
+                  <label className="flex items-center gap-2 p-2.5 rounded-lg bg-amber-500/10 border border-amber-500/25 text-xs text-amber-600 dark:text-amber-400 cursor-pointer">
                     <input
                       type="checkbox"
                       checked={autoLaunchNcr}
                       onChange={(e) => setAutoLaunchNcr(e.target.checked)}
-                      className="rounded text-primary"
+                      className="rounded text-primary focus:ring-0"
                     />
                     <span className="font-semibold">Auto-Launch NCR & Flag Material for Quarantine</span>
                   </label>
                 )}
 
                 {ncrNotice && (
-                  <div className="p-3 rounded-xl bg-destructive/10 border border-destructive/20 text-destructive text-xs space-y-1">
+                  <div className="p-3 rounded-lg bg-destructive/10 border border-destructive/20 text-destructive text-xs space-y-1">
                     <div className="font-bold flex items-center gap-1.5">
                       <AlertTriangle className="h-3.5 w-3.5" /> Quarantine Triggered
                     </div>
@@ -251,16 +251,18 @@ export default function QualityControlPage() {
                   </div>
                 )}
 
+                {/* Wireless Gauge Secondary Action */}
                 <Button
                   type="button"
                   variant="outline"
                   onClick={handleReadBluetoothGauge}
-                  className="w-full text-xs h-8 gap-1.5 border-dashed border-primary/50 text-primary hover:bg-primary/5"
+                  className="w-full text-xs h-8 gap-1.5 border-border/80 hover:bg-muted/50 text-muted-foreground hover:text-foreground active:scale-[0.97]"
                 >
-                  <Bluetooth className="h-3.5 w-3.5" /> Capture Wireless Gauge (Mitutoyo U-WAVE)
+                  <Bluetooth className="h-3.5 w-3.5 text-primary" /> Capture Wireless Gauge (Mitutoyo U-WAVE)
                 </Button>
 
-                <Button type="submit" className="w-full text-xs h-8">
+                {/* Primary High-Intent CTA */}
+                <Button type="submit" className="w-full text-xs h-9 font-semibold shadow-xs active:scale-[0.97]">
                   Record Inspection Log
                 </Button>
               </form>
@@ -272,12 +274,12 @@ export default function QualityControlPage() {
             <SpcControlChart logs={logs} selectedRuncardId={runcardId} />
 
             {/* Inspection History & FAI Records */}
-            <Card className="border-border">
-              <CardHeader className="pb-3 border-b border-border">
-                <CardTitle className="text-sm font-semibold">
+            <Card className="border-border/70 shadow-xs">
+              <CardHeader className="pb-3 border-b border-border/70">
+                <CardTitle className="text-sm font-semibold text-foreground">
                   Recorded Inspection Logs & Metrology Sign-offs
                 </CardTitle>
-                <CardDescription className="text-xs">
+                <CardDescription className="text-xs text-muted-foreground">
                   All measurements automatically bind to the Device History Record (DHR).
                 </CardDescription>
               </CardHeader>
@@ -297,23 +299,23 @@ export default function QualityControlPage() {
                   <TableBody>
                     {logs.map((log) => (
                       <TableRow key={log.id}>
-                        <TableCell className="font-mono text-xs font-bold text-primary">
+                        <TableCell className="font-mono text-xs font-bold text-primary tabular-nums">
                           {log.runcardId}
                         </TableCell>
                         <TableCell className="text-xs font-medium">
                           {log.dimensionName}
                         </TableCell>
-                        <TableCell className="text-xs font-mono text-muted-foreground">
+                        <TableCell className="text-xs font-mono text-muted-foreground tabular-nums">
                           {log.targetNominal.toFixed(2)} ±{log.upperTolerance}mm
                         </TableCell>
-                        <TableCell className="text-xs font-mono font-bold">
+                        <TableCell className="text-xs font-mono font-bold tabular-nums">
                           {log.actualMeasured.toFixed(3)} mm
                         </TableCell>
                         <TableCell className="text-[11px] text-muted-foreground truncate max-w-xs">
                           {log.instrumentUsed}
                         </TableCell>
                         <TableCell>
-                          <Badge variant={log.isPass ? "success" : "destructive"} className="text-[10px]">
+                          <Badge variant={log.isPass ? "success" : "destructive"} className="text-[10px] font-semibold">
                             {log.isPass ? "PASS" : "FAIL"}
                           </Badge>
                         </TableCell>

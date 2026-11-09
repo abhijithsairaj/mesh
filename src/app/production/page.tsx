@@ -110,11 +110,11 @@ export default function MachineFleetPage() {
     <MeshShell>
       <div className="space-y-6 max-w-7xl mx-auto">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-border/70">
           <div>
             <div className="flex items-center gap-2">
               <Cpu className="h-5 w-5 text-primary" />
-              <h1 className="text-2xl font-bold tracking-tight text-foreground">
+              <h1 className="text-xl font-bold tracking-tight text-foreground">
                 Machine Fleet Production Kiosk
               </h1>
             </div>
@@ -123,14 +123,14 @@ export default function MachineFleetPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="success" className="px-3 py-1 text-xs">
+            <Badge variant="success" className="px-2.5 py-0.5 text-xs font-semibold">
               {runningCount} Running
             </Badge>
-            <Badge variant="outline" className="px-3 py-1 text-xs">
+            <Badge variant="outline" className="px-2.5 py-0.5 text-xs font-semibold">
               {idleCount} Idle / Setup
             </Badge>
             {maintenanceCount > 0 && (
-              <Badge variant="destructive" className="px-3 py-1 text-xs animate-pulse">
+              <Badge variant="destructive" className="px-2.5 py-0.5 text-xs font-semibold animate-pulse">
                 {maintenanceCount} Halted / Fault
               </Badge>
             )}
@@ -138,7 +138,7 @@ export default function MachineFleetPage() {
         </div>
 
         {/* Filter Navigation */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-card p-3 rounded-xl border border-border">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-3 bg-card p-2.5 rounded-xl border border-border/70 shadow-2xs">
           <div className="flex items-center gap-2">
             <div className="relative w-64">
               <Search className="absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
@@ -146,38 +146,38 @@ export default function MachineFleetPage() {
                 placeholder="Search machine, code, or operator..."
                 value={search}
                 onChange={(e) => setSearch(e.target.value)}
-                className="pl-8 text-xs h-8"
+                className="pl-8 text-xs h-8 bg-background border-border/80"
               />
             </div>
-            <div className="flex items-center gap-1 bg-muted p-0.5 rounded-lg text-xs">
+            <div className="flex items-center gap-1 bg-muted/50 p-1 rounded-lg text-xs border border-border/40">
               <button
                 onClick={() => setActiveTab("all")}
-                className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                  activeTab === "all" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
+                className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors active:scale-[0.97] ${
+                  activeTab === "all" ? "bg-background text-foreground shadow-xs font-semibold" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
                 All Fleet (10)
               </button>
               <button
                 onClick={() => setActiveTab("manual")}
-                className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                  activeTab === "manual" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
+                className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors active:scale-[0.97] ${
+                  activeTab === "manual" ? "bg-background text-foreground shadow-xs font-semibold" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                Manual Machines (4)
+                Manual (4)
               </button>
               <button
                 onClick={() => setActiveTab("cnc_edm")}
-                className={`px-3 py-1 rounded-md font-medium transition-colors ${
-                  activeTab === "cnc_edm" ? "bg-background text-foreground shadow-xs" : "text-muted-foreground"
+                className={`px-2.5 py-1 rounded-md font-medium text-xs transition-colors active:scale-[0.97] ${
+                  activeTab === "cnc_edm" ? "bg-background text-foreground shadow-xs font-semibold" : "text-muted-foreground hover:text-foreground"
                 }`}
               >
-                CNC & EDM Lines (6)
+                CNC & EDM (6)
               </button>
             </div>
           </div>
-          <span className="text-xs text-muted-foreground">
-            Refractometer Brix & Dielectric Resistivity Monitored Daily
+          <span className="text-xs text-muted-foreground font-mono">
+            Optical Brix & Dielectric Resistivity Monitored Daily
           </span>
         </div>
 
@@ -310,21 +310,21 @@ export default function MachineFleetPage() {
                     </div>
                   )}
 
-                  {/* Machine Telemetry & Quality Metrics */}
+                  {/* Machine Telemetry & Quality Metrics with Concentric Radius */}
                   <div className="grid grid-cols-2 gap-2 text-[11px]">
                     {machine.lastCoolantRefractometerBrix !== undefined && (
                       <button
                         type="button"
                         onClick={() => setSelectedBrixMachine(machine)}
-                        className="p-2 bg-background hover:bg-muted/40 border border-border rounded flex items-center gap-1.5 text-left transition-colors cursor-pointer group"
+                        className="p-2.5 bg-muted/30 hover:bg-muted/50 border border-border/60 rounded-lg flex items-center gap-2 text-left transition-colors cursor-pointer group active:scale-[0.98]"
                       >
-                        <Droplets className="h-3.5 w-3.5 text-blue-500 group-hover:scale-110 transition-transform shrink-0" />
+                        <Droplets className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-colors shrink-0" />
                         <div className="flex-1 min-w-0">
                           <div className="text-[10px] text-muted-foreground flex justify-between">
                             <span>Coolant Brix</span>
                             <span className="text-[9px] text-primary font-semibold">Log</span>
                           </div>
-                          <div className="font-bold text-foreground font-mono">
+                          <div className="font-bold text-foreground font-mono tabular-nums">
                             {machine.lastCoolantRefractometerBrix}%
                           </div>
                         </div>
@@ -332,19 +332,19 @@ export default function MachineFleetPage() {
                     )}
 
                     {machine.lastDielectricResistivityMOhm !== undefined && (
-                      <div className="p-2 bg-background border border-border rounded flex items-center gap-1.5">
-                        <Gauge className="h-3.5 w-3.5 text-indigo-500 shrink-0" />
+                      <div className="p-2.5 bg-muted/30 border border-border/60 rounded-lg flex items-center gap-2">
+                        <Gauge className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                         <div className="min-w-0">
                           <div className="text-[10px] text-muted-foreground">EDM Resistivity</div>
-                          <div className="font-bold text-foreground font-mono">
+                          <div className="font-bold text-foreground font-mono tabular-nums">
                             {machine.lastDielectricResistivityMOhm} MΩ·cm
                           </div>
                         </div>
                       </div>
                     )}
 
-                    <div className="p-2 bg-background border border-border rounded flex items-center gap-1.5 col-span-2">
-                      <Calendar className="h-3.5 w-3.5 text-emerald-600 shrink-0" />
+                    <div className="p-2.5 bg-muted/30 border border-border/60 rounded-lg flex items-center gap-2 col-span-2">
+                      <Calendar className="h-3.5 w-3.5 text-muted-foreground shrink-0" />
                       <div>
                         <div className="text-[10px] text-muted-foreground">Calibration Due</div>
                         <div className="font-medium text-foreground">
@@ -354,14 +354,14 @@ export default function MachineFleetPage() {
                     </div>
                   </div>
 
-                  {/* Control Action Buttons */}
-                  <div className="flex items-center gap-2 pt-1 border-t border-border">
+                  {/* Control Action Buttons: Inverted CTA Fixed */}
+                  <div className="flex items-center gap-2 pt-1 border-t border-border/70">
                     {machine.status === "maintenance" ? (
                       <Button
                         variant="destructive"
                         size="sm"
                         onClick={() => handleClearMaintenance(machine.id)}
-                        className="flex-1 gap-1.5 text-xs h-7 font-bold shadow-xs active:scale-[0.97]"
+                        className="flex-1 gap-1.5 text-xs h-7.5 font-semibold shadow-xs active:scale-[0.97]"
                       >
                         <AlertTriangle className="h-3 w-3" /> Clear Fault & Resume
                       </Button>
@@ -370,7 +370,9 @@ export default function MachineFleetPage() {
                         variant={machine.status === "running" ? "outline" : "default"}
                         size="sm"
                         onClick={() => toggleMachineState(machine.id)}
-                        className="flex-1 gap-1.5 text-xs h-7 active:scale-[0.97]"
+                        className={`flex-1 gap-1.5 text-xs h-7.5 font-semibold active:scale-[0.97] ${
+                          machine.status === "running" ? "border-border/80 hover:bg-muted" : "shadow-xs"
+                        }`}
                       >
                         {machine.status === "running" ? (
                           <>
@@ -384,10 +386,10 @@ export default function MachineFleetPage() {
                       </Button>
                     )}
                     <Button
-                      variant="secondary"
+                      variant="ghost"
                       size="sm"
                       onClick={() => setSelectedSetupSheetMachine(machine)}
-                      className="gap-1 text-xs h-7 active:scale-[0.97]"
+                      className="gap-1 text-xs h-7.5 text-muted-foreground hover:text-foreground active:scale-[0.97]"
                     >
                       <RotateCcw className="h-3 w-3" /> Setup Sheet
                     </Button>

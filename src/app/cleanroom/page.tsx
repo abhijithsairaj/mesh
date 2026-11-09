@@ -27,17 +27,17 @@ export default function CleanroomEnvironmentalPage() {
 
   return (
     <MeshShell>
-      <div className="space-y-8 max-w-7xl mx-auto">
+      <div className="space-y-6 max-w-7xl mx-auto">
         {/* Header */}
-        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/80">
+        <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-border/70">
           <div>
             <div className="flex items-center gap-2 mb-1">
               <Wind className="h-5 w-5 text-primary" />
-              <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
+              <h1 className="text-2xl font-bold tracking-tight text-foreground">
                 Cleanroom Environmental Monitoring (ISO Class 7)
               </h1>
             </div>
-            <p className="text-sm text-muted-foreground">
+            <p className="text-xs text-muted-foreground">
               Continuous airborne particulate counter logging, differential pressure, temperature, and relative humidity for ISO 13485 / ISO 14644-1 audits.
             </p>
           </div>
@@ -49,72 +49,64 @@ export default function CleanroomEnvironmentalPage() {
         </div>
 
         {/* Live Ambient Environment Telemetry Cards */}
-        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-6">
-          <Card className="bg-card/80 border-border/80 shadow-xs">
-            <CardHeader className="pb-2">
+        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+          <Card className="bg-card border-border/70 shadow-xs">
+            <CardHeader className="pb-1.5">
               <CardDescription className="text-xs font-medium flex items-center justify-between">
                 <span>0.5 µm Particle Count</span>
                 <Wind className="h-4 w-4 text-emerald-600" />
               </CardDescription>
-              <CardTitle className="text-3xl font-extrabold tracking-tight text-emerald-600 pt-1">
+              <CardTitle className="text-2xl font-bold font-mono tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums pt-1">
                 84,200 / m³
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Spec Limit: <strong>&lt; 352,000 / m³</strong> (76% headroom)
-              </p>
+            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+              <span>Spec Limit: <strong className="text-foreground font-mono">&lt; 352,000 / m³</strong> (76% margin)</span>
             </CardContent>
           </Card>
 
-          <Card className="bg-card/80 border-border/80 shadow-xs">
-            <CardHeader className="pb-2">
+          <Card className="bg-card border-border/70 shadow-xs">
+            <CardHeader className="pb-1.5">
               <CardDescription className="text-xs font-medium flex items-center justify-between">
-                <span>Differential Air Pressure (ΔP)</span>
+                <span>Differential Pressure (ΔP)</span>
                 <Gauge className="h-4 w-4 text-primary" />
               </CardDescription>
-              <CardTitle className="text-3xl font-extrabold tracking-tight text-foreground pt-1">
+              <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
                 +18.5 Pa
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="text-xs text-emerald-600 font-medium">
-                Positive Outflow Spec: <strong>&ge; 15.0 Pa</strong>
-              </p>
+            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
+              <span>Positive Outflow: <strong className="font-mono">&ge; 15.0 Pa (Pass)</strong></span>
             </CardContent>
           </Card>
 
-          <Card className="bg-card/80 border-border/80 shadow-xs">
-            <CardHeader className="pb-2">
+          <Card className="bg-card border-border/70 shadow-xs">
+            <CardHeader className="pb-1.5">
               <CardDescription className="text-xs font-medium flex items-center justify-between">
                 <span>Cleanroom Temperature</span>
                 <Thermometer className="h-4 w-4 text-primary" />
               </CardDescription>
-              <CardTitle className="text-3xl font-extrabold tracking-tight text-foreground pt-1">
+              <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
                 21.2°C
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Spec: <strong>20.0°C – 22.0°C</strong>
-              </p>
+            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+              <span>Spec Band: <strong className="text-foreground font-mono">20.0°C – 22.0°C</strong></span>
             </CardContent>
           </Card>
 
-          <Card className="bg-card/80 border-border/80 shadow-xs">
-            <CardHeader className="pb-2">
+          <Card className="bg-card border-border/70 shadow-xs">
+            <CardHeader className="pb-1.5">
               <CardDescription className="text-xs font-medium flex items-center justify-between">
                 <span>Relative Humidity (RH)</span>
                 <Droplets className="h-4 w-4 text-blue-500" />
               </CardDescription>
-              <CardTitle className="text-3xl font-extrabold tracking-tight text-foreground pt-1">
+              <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
                 43.8% RH
               </CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="text-xs text-muted-foreground">
-                Spec: <strong>40.0% – 50.0% RH</strong>
-              </p>
+            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+              <span>Spec Band: <strong className="text-foreground font-mono">40.0% – 50.0% RH</strong></span>
             </CardContent>
           </Card>
         </div>

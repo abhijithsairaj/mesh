@@ -236,7 +236,7 @@ export default function WorkOrdersHubPage() {
                       </span>
                     </div>
 
-                    <div className="grid grid-cols-11 gap-1">
+                    <div className="grid grid-cols-11 gap-1 p-1 rounded-xl bg-muted/30 border border-border/40">
                       {allStages.map((stage, idx) => {
                         const isPast = idx < currentStageIndex;
                         const isCurrent = idx === currentStageIndex;
@@ -244,15 +244,15 @@ export default function WorkOrdersHubPage() {
                           <Link
                             key={stage.key}
                             href={stage.href}
-                            className={`p-1.5 rounded text-center transition-[background-color,color,transform] duration-100 ease-out ${
+                            className={`p-1.5 rounded-lg text-center transition-[background-color,color,transform] duration-100 ease-out active:scale-[0.96] ${
                               isCurrent
-                                ? "bg-primary text-primary-foreground font-bold shadow-xs scale-105"
+                                ? "bg-primary text-primary-foreground font-bold shadow-xs scale-[1.02]"
                                 : isPast
-                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium"
-                                : "bg-muted/40 text-muted-foreground hover:bg-muted"
+                                ? "bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-medium hover:bg-emerald-500/15"
+                                : "text-muted-foreground hover:bg-muted/60"
                             }`}
                           >
-                            <div className="text-[10px] truncate">{stage.label}</div>
+                            <div className="text-[10px] font-medium truncate">{stage.label}</div>
                           </Link>
                         );
                       })}
@@ -278,13 +278,23 @@ export default function WorkOrdersHubPage() {
                     </div>
 
                     <div className="flex items-center gap-2">
+                      <Link href={allStages[Math.max(0, currentStageIndex)]?.href || "/production"}>
+                        <Button
+                          variant="ghost"
+                          size="xs"
+                          className="gap-1 text-xs text-muted-foreground hover:text-foreground active:scale-[0.97]"
+                        >
+                          <span>Station: {allStages[Math.max(0, currentStageIndex)]?.label}</span>
+                          <ArrowRight className="h-3 w-3" />
+                        </Button>
+                      </Link>
                       {canAdvance && (
                         isInterlocked ? (
                           <Button
                             variant="outline"
                             size="xs"
                             disabled
-                            className="gap-1 text-xs opacity-60 cursor-not-allowed border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/5"
+                            className="gap-1.5 text-xs opacity-60 cursor-not-allowed border-amber-500/40 text-amber-600 dark:text-amber-400 bg-amber-500/5 font-semibold"
                             title="Stage progression locked due to open quarantine NCR"
                           >
                             <Lock className="h-3 w-3" />
@@ -292,21 +302,15 @@ export default function WorkOrdersHubPage() {
                           </Button>
                         ) : (
                           <Button
-                            variant="outline"
                             size="xs"
                             onClick={() => handleAdvanceStage(rc.id)}
-                            className="gap-1 text-xs hover:bg-primary hover:text-primary-foreground active:scale-[0.97]"
+                            className="gap-1.5 text-xs font-semibold shadow-xs active:scale-[0.97]"
                           >
                             <span>Advance Stage</span>
                             <ChevronRight className="h-3 w-3" />
                           </Button>
                         )
                       )}
-                      <Link href={allStages[Math.max(0, currentStageIndex)]?.href || "/production"}>
-                        <Button size="xs" className="gap-1 text-xs active:scale-[0.97]">
-                          Go to Station ({allStages[Math.max(0, currentStageIndex)]?.label}) <ArrowRight className="h-3 w-3" />
-                        </Button>
-                      </Link>
                     </div>
                   </div>
                 </CardContent>

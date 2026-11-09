@@ -74,29 +74,23 @@ export function MeshHeader() {
 
       {/* Active Kiosk Operator Context & Fast PIN Lock */}
       <div className="flex items-center gap-3">
-        <div className="flex items-center gap-2.5 bg-muted/40 px-3 py-1.5 rounded-xl border border-border/80 text-xs shadow-2xs">
-          <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0">
+        <div className="flex items-center gap-2.5 bg-muted/40 px-3 py-1.5 rounded-xl border border-border/70 text-xs shadow-2xs">
+          <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
             <UserCheck className="h-3.5 w-3.5" />
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="font-bold text-foreground text-xs leading-none">
+              <span className="font-semibold text-foreground text-xs leading-none">
                 {operator.name}
               </span>
               <Badge
                 variant="outline"
-                className={`text-[9px] uppercase font-mono px-1 py-0 leading-tight ${
-                  operator.role === "admin"
-                    ? "bg-purple-500/10 text-purple-600 border-purple-500/30 font-bold"
-                    : operator.role === "supervisor"
-                    ? "bg-blue-500/10 text-blue-600 border-blue-500/30 font-bold"
-                    : "bg-muted text-muted-foreground"
-                }`}
+                className="text-[9px] uppercase font-mono px-1.5 py-0 leading-tight bg-muted/60 text-muted-foreground border-border/80 font-semibold"
               >
                 {operator.role}
               </Badge>
             </div>
-            <span className="text-[10px] text-muted-foreground font-mono mt-0.5">
+            <span className="text-[10px] text-muted-foreground font-mono mt-0.5 tabular-nums">
               Badge: {operator.badgeId}
             </span>
           </div>
@@ -106,7 +100,7 @@ export function MeshHeader() {
           variant="outline"
           size="sm"
           onClick={handleLockKiosk}
-          className="h-9 px-2.5 text-xs gap-1.5 border-border/80 hover:bg-muted/70 text-muted-foreground hover:text-foreground"
+          className="h-9 px-2.5 text-xs gap-1.5 border-border/80 hover:bg-muted/70 text-muted-foreground hover:text-foreground active:scale-[0.97]"
           title="Lock Kiosk or Switch Operator (PIN)"
         >
           <Lock className="h-3.5 w-3.5" />

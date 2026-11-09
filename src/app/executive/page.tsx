@@ -40,45 +40,73 @@ export default function ExecutiveCockpitPage() {
           </div>
         </div>
 
-        {/* Top KPI Cards */}
+        {/* Top KPI Cards - Focal Point Hierarchy */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
-          <Card className="bg-card">
-            <CardHeader className="pb-1">
-              <CardDescription className="text-xs">Overall Equipment Effectiveness (OEE)</CardDescription>
-              <CardTitle className="text-2xl font-black text-emerald-600">91.4%</CardTitle>
+          {/* Primary Hero Focal Point: OEE */}
+          <Card className="bg-card border-primary/30 shadow-xs md:col-span-1 ring-1 ring-primary/10">
+            <CardHeader className="pb-1.5">
+              <div className="flex items-center justify-between">
+                <CardDescription className="text-xs font-semibold text-foreground">
+                  Overall Equipment Effectiveness
+                </CardDescription>
+                <Badge variant="success" className="text-[10px] font-mono px-1.5 py-0">
+                  Target &gt; 85%
+                </Badge>
+              </div>
+              <CardTitle className="text-3xl font-bold font-mono tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums pt-1">
+                91.4%
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="text-[11px] text-muted-foreground">Target: &gt; 85% | Swiss CNC: 96%</p>
+            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground space-y-1 font-mono">
+              <div className="flex justify-between">
+                <span>Availability:</span>
+                <strong className="text-foreground">94.2%</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Performance:</span>
+                <strong className="text-foreground">97.8%</strong>
+              </div>
+              <div className="flex justify-between">
+                <span>Quality (Yield):</span>
+                <strong className="text-foreground">99.2%</strong>
+              </div>
             </CardContent>
           </Card>
 
-          <Card className="bg-card">
-            <CardHeader className="pb-1">
-              <CardDescription className="text-xs">WIP Valuation on Floor</CardDescription>
-              <CardTitle className="text-2xl font-black text-primary">₹34,80,000</CardTitle>
+          {/* Secondary KPIs: Restrained, Tinted Neutrals */}
+          <Card className="bg-card border-border/70 shadow-xs">
+            <CardHeader className="pb-1.5">
+              <CardDescription className="text-xs font-medium">Floor WIP Capital Valuation</CardDescription>
+              <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
+                ₹34,80,000
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="text-[11px] text-muted-foreground">Titanium, PEEK & Implants in processing</p>
+            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+              <span>Titanium & PEEK active lots (4 Runcards)</span>
             </CardContent>
           </Card>
 
-          <Card className="bg-card">
-            <CardHeader className="pb-1">
-              <CardDescription className="text-xs">On-Time Hospital Delivery (OTD)</CardDescription>
-              <CardTitle className="text-2xl font-black text-emerald-600">98.2%</CardTitle>
+          <Card className="bg-card border-border/70 shadow-xs">
+            <CardHeader className="pb-1.5">
+              <CardDescription className="text-xs font-medium">On-Time Hospital Delivery (OTD)</CardDescription>
+              <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
+                98.2%
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="text-[11px] text-muted-foreground">Average PSI turnaround: 4.2 days</p>
+            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+              <span>Avg PSI turnaround: <strong className="text-foreground font-mono">4.2 days</strong></span>
             </CardContent>
           </Card>
 
-          <Card className="bg-card">
-            <CardHeader className="pb-1">
-              <CardDescription className="text-xs">First-Pass Yield (FPY)</CardDescription>
-              <CardTitle className="text-2xl font-black text-blue-600">99.2%</CardTitle>
+          <Card className="bg-card border-border/70 shadow-xs">
+            <CardHeader className="pb-1.5">
+              <CardDescription className="text-xs font-medium">First-Pass Quality Yield (FPY)</CardDescription>
+              <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
+                99.2%
+              </CardTitle>
             </CardHeader>
-            <CardContent>
-              <p className="text-[11px] text-muted-foreground">Scrap cost: 0.8% of gross output</p>
+            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+              <span>Scrap rate: <strong className="text-foreground font-mono">0.8%</strong> of gross output</span>
             </CardContent>
           </Card>
         </div>
