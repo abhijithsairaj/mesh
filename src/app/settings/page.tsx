@@ -6,6 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Archetype } from "@/types/mesh-terminal";
+import { CommunicationModulesCard } from "@/components/settings/communication-modules-card";
 import {
   Settings,
   ShieldCheck,
@@ -272,6 +273,9 @@ export default function SettingsPage() {
               </div>
             </CardContent>
           </Card>
+
+          {/* Communication & Collaboration Modules (Chatto + MailCraft) */}
+          <CommunicationModulesCard />
 
           {/* Facility & Regulatory Profile */}
           <Card className="border-border/80">
