@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { MeshStore } from "@/lib/mesh-store";
 import { Machine } from "@/types/mesh";
 import { ItemRequestCategory, MachineFault } from "@/types/mesh-terminal";
@@ -19,6 +20,7 @@ import {
   Layers,
   Copy,
   Check,
+  MessageSquare,
 } from "lucide-react";
 
 export function KioskActionBar() {
@@ -170,6 +172,18 @@ export function KioskActionBar() {
           <Printer className="h-3.5 w-3.5 text-muted-foreground" />
           <span className="hidden sm:inline">Print Label</span>
         </Button>
+
+        <Link href="/chat">
+          <Button
+            variant="ghost"
+            size="sm"
+            className="h-9 px-3.5 rounded-full text-xs font-semibold gap-1.5 hover:bg-muted/80 text-foreground"
+            title="Open Team Chat & Agent Actions"
+          >
+            <MessageSquare className="h-3.5 w-3.5 text-primary" />
+            <span className="hidden md:inline">Team Chat</span>
+          </Button>
+        </Link>
 
         <div className="h-4 w-px bg-border/60 mx-0.5" />
 

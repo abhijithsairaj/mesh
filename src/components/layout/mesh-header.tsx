@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect } from "react";
+import Link from "next/link";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { initialOperators } from "@/lib/terminal-mock-data";
 import { Badge } from "@/components/ui/badge";
@@ -12,6 +13,7 @@ import {
   Clock,
   ShieldCheck,
   Lock,
+  MessageSquare,
 } from "lucide-react";
 
 export function MeshHeader() {
@@ -70,6 +72,16 @@ export function MeshHeader() {
         <Badge variant="outline" className="text-xs bg-background/70 px-2.5 py-0.5 rounded-full font-medium">
           Unit 1: Implants & CNC
         </Badge>
+        <div className="h-4 w-px bg-border/80" />
+        <Link
+          href="/chat"
+          className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg border border-border/80 hover:bg-muted/70 text-xs text-muted-foreground hover:text-foreground transition-colors active:scale-[0.97]"
+          title="Team Chat & Agent Actions"
+        >
+          <MessageSquare className="h-3.5 w-3.5 text-primary" />
+          <span className="font-semibold text-foreground">Chat</span>
+          <span className="h-1.5 w-1.5 rounded-full bg-cyan-500 animate-pulse" />
+        </Link>
       </div>
 
       {/* Active Kiosk Operator Context & Fast PIN Lock */}

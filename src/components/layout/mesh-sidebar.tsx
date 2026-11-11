@@ -38,6 +38,8 @@ import {
   ShieldAlert,
   GitPullRequest,
   Lock,
+  MessageSquare,
+  Mail,
 } from "lucide-react";
 
 interface NavItem {
@@ -151,7 +153,27 @@ const allNavGroups: NavGroup[] = [
     ],
   },
 
-  // ── UNIVERSAL PEOPLE & PLATFORM ──
+  // ── UNIVERSAL COMMUNICATIONS & PLATFORM ──
+  {
+    label: "Communications & Mail Hub",
+    archetype: "universal",
+    items: [
+      {
+        title: "Team Chat & Channels",
+        href: "/chat",
+        icon: MessageSquare,
+        badge: "Live",
+        roles: ["operator", "supervisor", "admin", "maintenance"],
+      },
+      {
+        title: "Company Mail & Inboxes",
+        href: "/mail",
+        icon: Mail,
+        badge: "2 New",
+        roles: ["operator", "supervisor", "admin"],
+      },
+    ],
+  },
   {
     label: "Administration & Roster",
     archetype: "universal",
