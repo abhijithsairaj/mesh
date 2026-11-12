@@ -93,6 +93,14 @@ class ProjectStoreClass {
     return this.state;
   }
 
+  public getTasks(): ProjectTask[] {
+    return this.state.tasks;
+  }
+
+  public getProjects(): ProjectItem[] {
+    return this.state.projects;
+  }
+
   public setSelectedProject(projectId: string | null) {
     this.state.selectedProjectId = projectId;
     this.notify();

@@ -23,6 +23,8 @@ import {
   Sparkles,
   Briefcase,
   Stethoscope,
+  Keyboard,
+  Download,
 } from "lucide-react";
 
 export default function SettingsPage() {
@@ -359,6 +361,44 @@ export default function SettingsPage() {
               <p className="text-xs text-muted-foreground leading-relaxed">
                 Mesh is configured to be pushed to its standalone repository at <code>https://github.com/abhijithsairaj/mesh.git</code> once the local builds and factory validations pass. Cloudflare deployment will follow subsequent operational acceptance.
               </p>
+            </CardContent>
+          </Card>
+
+          {/* Platform Hotkeys Cheatsheet */}
+          <Card className="border-border/80">
+            <CardHeader className="pb-3 border-b border-border/70 flex flex-row items-center justify-between">
+              <div>
+                <CardTitle className="text-base font-semibold flex items-center gap-2">
+                  <Keyboard className="h-4 w-4 text-primary" />
+                  Platform Keyboard Hotkeys & Shortcuts
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Global keystrokes for rapid workstation navigation and timer control.
+                </CardDescription>
+              </div>
+              <Button
+                size="sm"
+                variant="outline"
+                onClick={() => window.dispatchEvent(new Event("mesh-open-shortcuts-dialog"))}
+                className="h-7 text-xs"
+              >
+                Open Cheatsheet
+              </Button>
+            </CardHeader>
+            <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+              {[
+                { k: "Ctrl + K / ⌘K", a: "Universal Spotlight Command Palette & Jump" },
+                { k: "Ctrl + B / ⌘B", a: "Toggle Navigation Sidebar to Compact Rail" },
+                { k: "Ctrl + T / ⌘T", a: "Play / Pause Active Shift Punch Timer" },
+                { k: "? / Shift + /", a: "Open Interactive Keyboard Shortcuts Modal" },
+              ].map((item) => (
+                <div key={item.k} className="p-2.5 rounded-xl border border-border/60 bg-muted/20 flex items-center justify-between">
+                  <span className="text-muted-foreground font-medium">{item.a}</span>
+                  <kbd className="font-mono text-[10px] font-bold px-1.5 py-0.5 rounded bg-muted text-foreground border border-border/60">
+                    {item.k}
+                  </kbd>
+                </div>
+              ))}
             </CardContent>
           </Card>
         </div>

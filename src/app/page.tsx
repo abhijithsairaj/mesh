@@ -106,10 +106,15 @@ export default function MeshLandingPage() {
           </div>
 
           <div className="flex flex-wrap items-center gap-2.5 shrink-0">
+            <Link href="/dashboard">
+              <Button size="lg" className="gap-2 text-xs font-semibold px-4 h-10 shadow-xs active:scale-[0.97]">
+                <LayoutDashboard className="h-4 w-4" /> Open User Dashboard
+              </Button>
+            </Link>
             {userRole === "operator" ? (
               <>
                 <Link href="/production">
-                  <Button size="lg" className="gap-2 text-xs font-semibold px-4 h-10 shadow-xs active:scale-[0.97]">
+                  <Button size="lg" variant="outline" className="gap-2 text-xs font-semibold px-4 h-10 border-border/80 active:scale-[0.97]">
                     <Cpu className="h-4 w-4" /> Open Floor Kiosk
                   </Button>
                 </Link>
@@ -122,7 +127,7 @@ export default function MeshLandingPage() {
             ) : userRole === "supervisor" ? (
               <>
                 <Link href="/projects">
-                  <Button size="lg" className="gap-2 text-xs font-semibold px-4 h-10 shadow-xs active:scale-[0.97]">
+                  <Button size="lg" variant="outline" className="gap-2 text-xs font-semibold px-4 h-10 border-border/80 active:scale-[0.97]">
                     <FolderKanban className="h-4 w-4" /> Projects & To-Dos
                   </Button>
                 </Link>
@@ -135,7 +140,7 @@ export default function MeshLandingPage() {
             ) : (
               <>
                 <Link href="/projects">
-                  <Button size="lg" className="gap-2 text-xs font-semibold px-4 h-10 shadow-xs active:scale-[0.97]">
+                  <Button size="lg" variant="outline" className="gap-2 text-xs font-semibold px-4 h-10 border-border/80 active:scale-[0.97]">
                     <FolderKanban className="h-4 w-4" /> Projects & Tasks
                   </Button>
                 </Link>

@@ -5,6 +5,8 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { MeshSidebar } from "./mesh-sidebar";
 import { MeshHeader } from "./mesh-header";
+import { MeshCommandPalette } from "./mesh-command-palette";
+import { MeshShortcutsDialog } from "./mesh-shortcuts-dialog";
 import { KioskActionBar } from "@/components/kiosk/kiosk-action-bar";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { initialOperators } from "@/lib/terminal-mock-data";
@@ -97,6 +99,10 @@ export function MeshShell({ children }: MeshShellProps) {
         {/* Unified Bottom Action Bar for Kiosk & Floor Drawers */}
         <KioskActionBar />
       </div>
+
+      {/* Global Hotkey Overlays */}
+      <MeshCommandPalette />
+      <MeshShortcutsDialog />
     </div>
   );
 }

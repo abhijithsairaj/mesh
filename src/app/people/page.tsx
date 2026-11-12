@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
@@ -8,6 +8,7 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { initialOperators } from "@/lib/terminal-mock-data";
 import { TerminalOperator } from "@/types/mesh-terminal";
+import { OnboardUserModal } from "@/components/people/onboard-user-modal";
 import {
   Users,
   UserCheck,
@@ -17,11 +18,24 @@ import {
   Cpu,
   Layers,
   Sparkles,
+  UserPlus,
 } from "lucide-react";
 
 export default function PeopleDirectoryPage() {
-  const [operators] = useState<TerminalOperator[]>(initialOperators);
+  const [operators, setOperators] = useState<TerminalOperator[]>(initialOperators);
+  const [isOnboardModalOpen, setIsOnboardModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    try {
+      const saved = localStorage.getItem("mesh_operators_roster");
+      if (saved) {
+        setOperators(JSON.parse(saved));
+      }
+    } catch (e) {
+      // ignore
+    }
+  }, []);
 
   const handleSimulateSwitch = (op: TerminalOperator) => {
     localStorage.setItem("mesh_active_operator", JSON.stringify(op));
@@ -30,9 +44,21 @@ export default function PeopleDirectoryPage() {
     setTimeout(() => setToastMessage(null), 3000);
   };
 
+  const handleAddOperator = (newOp: TerminalOperator) => {
+    const updated = [newOp, ...operators];
+    setOperators(updated);
+    try {
+      localStorage.setItem("mesh_operators_roster", JSON.stringify(updated));
+    } catch (e) {
+      // ignore
+    }
+    setToastMessage(`New operator ${newOp.name} (${newOp.badgeId}) onboarded successfully.`);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
   return (
     <MeshShell>
-      <div className="space-y-8 max-w-7xl mx-auto">
+      <div className="space-y-8 max-w-7xl mx-auto pb-12">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/80">
           <div>
@@ -47,6 +73,13 @@ export default function PeopleDirectoryPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => setIsOnboardModalOpen(true)}
+              className="gap-1.5 h-8 text-xs font-bold bg-primary text-primary-foreground shadow-xs active:scale-[0.97]"
+            >
+              <UserPlus className="h-3.5 w-3.5" /> Onboard New Operator
+            </Button>
             <Badge variant="outline" className="px-3 py-1 font-mono text-xs bg-muted/30">
               Active Roster: {operators.length} Personnel
             </Badge>
@@ -220,6 +253,12 @@ export default function PeopleDirectoryPage() {
           </CardContent>
         </Card>
       </div>
+
+      <OnboardUserModal
+        isOpen={isOnboardModalOpen}
+        onClose={() => setIsOnboardModalOpen(false)}
+        onAddUser={handleAddOperator}
+      />
     </MeshShell>
   );
 }

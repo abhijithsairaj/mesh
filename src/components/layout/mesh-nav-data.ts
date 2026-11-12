@@ -52,13 +52,22 @@ export interface NavGroup {
 }
 
 export const allNavGroups: NavGroup[] = [
+  // ── UNIVERSAL CORE OVERVIEW ──
+  {
+    label: "Main Dashboard",
+    archetype: "universal",
+    items: [
+      { title: "User Dashboard", href: "/dashboard", icon: LayoutDashboard, badge: "Live", roles: ["operator", "supervisor", "admin", "maintenance"] },
+      { title: "Projects & Tasks / To-Do", href: "/projects", icon: FolderKanban, badge: "4 Active", roles: ["operator", "supervisor", "admin", "maintenance"] },
+    ],
+  },
+
   // ── MANUFACTURING POD ──
   {
     label: "Executive & Planning",
     archetype: "manufacturing",
     items: [
       { title: "Executive Cockpit", href: "/executive", icon: LayoutDashboard, roles: ["admin"] },
-      { title: "Projects & Tasks / To-Do", href: "/projects", icon: FolderKanban, badge: "4 Active", roles: ["operator", "supervisor", "admin", "maintenance"] },
       { title: "Work Orders & Runcards", href: "/orders", icon: Box, badge: "4 Active", roles: ["supervisor", "admin"] },
       { title: "Job Costing & Valuation", href: "/costing", icon: Coins, roles: ["admin"] },
     ],

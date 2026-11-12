@@ -18,6 +18,7 @@ import {
   Play,
   Pause,
   Timer,
+  HelpCircle,
 } from "lucide-react";
 
 export function MeshHeader() {
@@ -91,8 +92,8 @@ export function MeshHeader() {
 
   return (
     <header className="h-16 border-b border-border/80 bg-card/60 backdrop-blur-md px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 transition-colors select-none">
-      {/* Sidebar Toggle & Barcode Quick Scan */}
-      <div className="flex items-center gap-3 w-96">
+      {/* Sidebar Toggle & Spotlight Command Palette Search */}
+      <div className="flex items-center gap-2 w-96">
         <button
           onClick={handleToggleSidebar}
           className="h-9 w-9 rounded-lg border border-border/70 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors active:scale-[0.95] shrink-0"
@@ -101,15 +102,27 @@ export function MeshHeader() {
           <PanelLeft className="h-4 w-4" />
         </button>
 
-        <div className="relative w-full">
-          <Scan className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-          <Input
-            value={searchBarcode}
-            onChange={(e) => setSearchBarcode(e.target.value)}
-            placeholder="Scan Runcard / Material Lot / Tool Barcode..."
-            className="pl-9 text-xs h-9 bg-background/90 border-border/80 rounded-lg focus-visible:ring-1"
-          />
-        </div>
+        <button
+          onClick={() => window.dispatchEvent(new Event("mesh-open-command-palette"))}
+          className="relative w-full h-9 px-3 rounded-lg border border-border/80 bg-background/90 hover:bg-muted/40 transition-colors flex items-center justify-between text-xs text-muted-foreground"
+          title="Search or Jump Anywhere (Ctrl+K)"
+        >
+          <div className="flex items-center gap-2 truncate">
+            <Scan className="h-3.5 w-3.5 text-primary shrink-0" />
+            <span className="truncate">Search commands or scan...</span>
+          </div>
+          <kbd className="hidden sm:inline-flex text-[10px] font-mono px-1.5 py-0.5 rounded bg-muted/80 text-muted-foreground border border-border/60">
+            ⌘K
+          </kbd>
+        </button>
+
+        <button
+          onClick={() => window.dispatchEvent(new Event("mesh-open-shortcuts-dialog"))}
+          className="h-9 w-9 rounded-lg border border-border/70 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors active:scale-[0.95] shrink-0"
+          title="Keyboard Hotkeys (?)"
+        >
+          <HelpCircle className="h-4 w-4" />
+        </button>
       </div>
 
       {/* Middle Status Indicators */}

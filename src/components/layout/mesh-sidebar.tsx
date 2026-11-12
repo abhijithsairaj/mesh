@@ -27,7 +27,6 @@ export function MeshSidebar() {
     "apparel",
     "hospitality",
   ]);
-  const [focusedArchetype, setFocusedArchetype] = useState<Archetype | "all">("all");
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const activeItemRef = useRef<HTMLAnchorElement | null>(null);
@@ -109,14 +108,9 @@ export function MeshSidebar() {
 
   const userRole = operator.role || "operator";
 
-  // Filter groups by user role, provisioned archetypes, and quick focus filter
+  // Filter groups by user role and company-provisioned archetypes
   const visibleGroups = allNavGroups
-    .filter((g) => {
-      if (g.archetype === "universal") return true;
-      if (!activeArchetypes.includes(g.archetype as Archetype)) return false;
-      if (focusedArchetype !== "all" && g.archetype !== focusedArchetype) return false;
-      return true;
-    })
+    .filter((g) => g.archetype === "universal" || activeArchetypes.includes(g.archetype as Archetype))
     .map((g) => ({
       ...g,
       items: g.items.filter((item) => item.roles.includes(userRole)),
@@ -157,44 +151,6 @@ export function MeshSidebar() {
           {isCollapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
         </button>
       </div>
-
-      {/* Quick Archetype Workspace Switcher (Gauzy Multi-Tenant Workspace Selector) */}
-      {!isCollapsed && (
-        <div className="px-3.5 py-2.5 border-b border-border/70 bg-muted/20">
-          <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground mb-1.5">
-            <span className="flex items-center gap-1">
-              <Layers className="h-3 w-3 text-primary" /> Workspace Pod
-            </span>
-            <span className="text-[10px] font-mono text-primary uppercase font-bold">
-              {focusedArchetype === "all" ? "All" : focusedArchetype}
-            </span>
-          </div>
-          <div className="grid grid-cols-3 gap-1">
-            {[
-              { id: "all", label: "All" },
-              { id: "manufacturing", label: "Mfg" },
-              { id: "services", label: "Services" },
-              { id: "healthcare", label: "Clinical" },
-              { id: "events", label: "Events" },
-              { id: "apparel", label: "Apparel" },
-            ].map((arch) => (
-              <button
-                key={arch.id}
-                onClick={() => setFocusedArchetype(arch.id as any)}
-                className={cn(
-                  "h-6 px-1 rounded-md text-[10px] font-medium transition-all text-center truncate active:scale-[0.97]",
-                  focusedArchetype === arch.id
-                    ? "bg-primary text-primary-foreground font-bold shadow-xs"
-                    : "bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground border border-border/60"
-                )}
-                title={`Filter workspace to ${arch.label}`}
-              >
-                {arch.label}
-              </button>
-            ))}
-          </div>
-        </div>
-      )}
 
       {/* Nav Groups filtered by Role & Active Archetypes (Auto-scrolled to Center) */}
       <div
