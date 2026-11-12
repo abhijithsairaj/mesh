@@ -389,7 +389,7 @@ export default function SettingsPage() {
               {[
                 { k: "Ctrl + K / ⌘K", a: "Universal Spotlight Command Palette & Jump" },
                 { k: "Ctrl + B / ⌘B", a: "Toggle Navigation Sidebar to Compact Rail" },
-                { k: "Ctrl + T / ⌘T", a: "Play / Pause Active Shift Punch Timer" },
+                { k: "Alt + T", a: "Play / Pause Active Shift Punch Timer" },
                 { k: "? / Shift + /", a: "Open Interactive Keyboard Shortcuts Modal" },
               ].map((item) => (
                 <div key={item.k} className="p-2.5 rounded-xl border border-border/60 bg-muted/20 flex items-center justify-between">

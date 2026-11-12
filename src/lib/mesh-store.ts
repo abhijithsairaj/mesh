@@ -22,7 +22,8 @@ import {
   initialMachineFaults,
 } from "./mesh-store-initial";
 import { SyncEngine } from "./sync-engine";
-import { supabase } from "./supabase";
+import { MeshRealtime } from "./mesh-realtime";
+import { createElectronicSignature } from "./audit-signature";
 
 export interface MeshStoreState {
   machines: Machine[];
@@ -39,8 +40,7 @@ const STORAGE_KEY = "mesh_terminal_store_v1";
 export class MeshStore {
   private static listeners: Set<() => void> = new Set();
   private static cachedState: MeshStoreState | null = null;
-  private static realtimeChannel: any = null;
-  private static isRealtimeInitialized = false;
+  private static hasStorageListener = false;
 
   private static getInitialState(): MeshStoreState {
     return {
@@ -58,104 +58,31 @@ export class MeshStore {
    * Initializes Supabase Realtime subscriptions to listen to floor changes across tablets.
    */
   public static initRealtime() {
-    if (this.isRealtimeInitialized || typeof window === "undefined") return;
-    this.isRealtimeInitialized = true;
-    SyncEngine.init();
-
-    try {
-      this.realtimeChannel = supabase
-        .channel("mesh_floor_realtime")
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "machine_telemetry" },
-          (payload) => {
-            console.log("[MeshRealtime] machine_telemetry change:", payload);
-            if (payload.new && (payload.new as any).machine_id) {
-              const p = payload.new as any;
-              this.applyRemoteMachineUpdate(p.machine_id, p.event_type);
-            }
+    MeshRealtime.init({
+      applyRemoteMachineUpdate: (machineId, eventType) => {
+        const state = this.getState();
+        const updated = state.machines.map((m) => {
+          if (m.id === machineId || m.code === machineId) {
+            return {
+              ...m,
+              status: eventType === "fault" ? ("maintenance" as const) : eventType === "end_of_cycle" ? ("idle" as const) : m.status,
+            };
           }
-        )
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "ncr_records" },
-          (payload) => {
-            console.log("[MeshRealtime] ncr_records change:", payload);
-            if (payload.new) {
-              this.applyRemoteNcrInsert(payload.new as any);
-            }
-          }
-        )
-        .on(
-          "postgres_changes",
-          { event: "*", schema: "public", table: "inspection_logs" },
-          (payload) => {
-            console.log("[MeshRealtime] inspection_logs change:", payload);
-            if (payload.new) {
-              this.applyRemoteInspectionInsert(payload.new as any);
-            }
-          }
-        )
-        .subscribe((status) => {
-          console.log(`[MeshRealtime] Channel status: ${status}`);
+          return m;
         });
-    } catch (e) {
-      console.warn("[MeshRealtime] Could not subscribe to Supabase Realtime:", e);
-    }
-  }
-
-  private static applyRemoteMachineUpdate(machineId: string, eventType: string) {
-    const state = this.getState();
-    const updated = state.machines.map((m) => {
-      if (m.id === machineId || m.code === machineId) {
-        if (eventType === "fault") {
-          return { ...m, status: "maintenance" as const };
-        } else if (eventType === "end_of_cycle") {
-          return { ...m, status: "idle" as const };
-        }
-      }
-      return m;
+        this.saveState({ ...state, machines: updated });
+      },
+      applyRemoteNcrInsert: (ncr) => {
+        const state = this.getState();
+        if (state.ncrs.some((n) => n.id === ncr.id)) return;
+        this.saveState({ ...state, ncrs: [ncr, ...state.ncrs] });
+      },
+      applyRemoteInspectionInsert: (log) => {
+        const state = this.getState();
+        if (state.inspectionLogs.some((l) => l.id === log.id)) return;
+        this.saveState({ ...state, inspectionLogs: [log, ...state.inspectionLogs] });
+      },
     });
-    this.saveState({ ...state, machines: updated });
-  }
-
-  private static applyRemoteNcrInsert(remoteNcr: any) {
-    const state = this.getState();
-    if (state.ncrs.some((n) => n.id === remoteNcr.id)) return;
-    const ncr: NCRRecord = {
-      id: remoteNcr.id,
-      ncrNumber: remoteNcr.ncrNumber || remoteNcr.id,
-      runcardId: remoteNcr.runcard_id || remoteNcr.runcardId || "RC-2026-001",
-      productName: remoteNcr.productName || "Precision Surgical Implant",
-      stageDetected: remoteNcr.stageDetected || "in_process_qc",
-      defectCategory: remoteNcr.defect_code || remoteNcr.defectCategory || "dimensional",
-      description: remoteNcr.note || remoteNcr.description || "Reported via shopfloor",
-      affectedQty: remoteNcr.quantity_scrapped || remoteNcr.affectedQty || 1,
-      disposition: remoteNcr.status || remoteNcr.disposition || "quarantine",
-      inspectorName: remoteNcr.inspector_id || remoteNcr.inspectorName || "Floor Inspector",
-      createdAt: remoteNcr.created_at?.slice(0, 10) || new Date().toISOString().slice(0, 10),
-    };
-    this.saveState({ ...state, ncrs: [ncr, ...state.ncrs] });
-  }
-
-  private static applyRemoteInspectionInsert(remoteLog: any) {
-    const state = this.getState();
-    if (state.inspectionLogs.some((l) => l.id === remoteLog.id)) return;
-    const log: InspectionLog = {
-      id: remoteLog.id,
-      runcardId: remoteLog.runcard_id || remoteLog.runcardId,
-      stepName: remoteLog.step_id || remoteLog.stepName || "Dimensional Check",
-      dimensionName: remoteLog.note || remoteLog.dimensionName || "Critical Dimension",
-      targetNominal: remoteLog.target_dimension || remoteLog.targetNominal || 0,
-      upperTolerance: remoteLog.upper_limit || remoteLog.upperTolerance || 0.05,
-      lowerTolerance: remoteLog.lower_limit || remoteLog.lowerTolerance || -0.05,
-      actualMeasured: remoteLog.actual_recorded_value || remoteLog.actualMeasured || 0,
-      instrumentUsed: remoteLog.unit || remoteLog.instrumentUsed || "Calibrated Instrument",
-      isPass: remoteLog.is_pass !== undefined ? remoteLog.is_pass : true,
-      inspectorName: remoteLog.inspector_id || remoteLog.inspectorName || "QC Lead",
-      recordedAt: remoteLog.recorded_at?.slice(0, 16) || new Date().toISOString().slice(0, 16),
-    };
-    this.saveState({ ...state, inspectionLogs: [log, ...state.inspectionLogs] });
   }
 
   public static getState(): MeshStoreState {
@@ -163,6 +90,20 @@ export class MeshStore {
 
     if (typeof window === "undefined") {
       return this.getInitialState();
+    }
+
+    if (!this.hasStorageListener) {
+      this.hasStorageListener = true;
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY && e.newValue) {
+          try {
+            this.cachedState = JSON.parse(e.newValue);
+            this.listeners.forEach((fn) => fn());
+          } catch {
+            // ignore
+          }
+        }
+      });
     }
 
     try {
@@ -510,21 +451,15 @@ export class MeshStore {
     stepName?: string,
     computedHash?: string
   ): ElectronicSignatureRecord {
-    const hash =
-      computedHash ||
-      `SHA256-${Math.random().toString(36).substring(2, 10).toUpperCase()}`;
-
-    const record: ElectronicSignatureRecord = {
-      id: `sig-${Date.now()}`,
+    const record = createElectronicSignature(
       signerName,
       signerRole,
       badgeId,
       meaning,
       runcardId,
       stepName,
-      timestamp: new Date().toISOString(),
-      hash,
-    };
+      computedHash
+    );
 
     const state = this.getState();
     this.saveState({

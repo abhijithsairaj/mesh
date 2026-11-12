@@ -37,7 +37,7 @@ export function MeshShortcutsDialog() {
   const shortcuts = [
     { key: "Ctrl + K / ⌘K", desc: "Universal Command Palette & Spotlight Search" },
     { key: "Ctrl + B / ⌘B", desc: "Toggle Navigation Sidebar (Rail Icon Mode)" },
-    { key: "Ctrl + T / ⌘T", desc: "Start / Pause Shift Work Timer" },
+    { key: "Alt + T", desc: "Start / Pause Shift Work Timer" },
     { key: "? / Shift + /", desc: "Open Keyboard Hotkeys Cheatsheet" },
     { key: "Esc", desc: "Close any open modal, dialog, or drawer" },
   ];

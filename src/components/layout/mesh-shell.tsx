@@ -12,6 +12,7 @@ import { TerminalOperator } from "@/types/mesh-terminal";
 import { initialOperators } from "@/lib/terminal-mock-data";
 import { isRouteAllowed, getRouteTitle } from "@/lib/rbac";
 import { MeshStore } from "@/lib/mesh-store";
+import { ShiftTimerStore } from "@/lib/timer-store";
 import { Card } from "@/components/ui/card";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
@@ -41,8 +42,19 @@ export function MeshShell({ children }: MeshShellProps) {
       if (e.detail) setOperator(e.detail);
     };
 
+    const keyHandler = (e: KeyboardEvent) => {
+      if (e.altKey && e.key.toLowerCase() === "t") {
+        e.preventDefault();
+        ShiftTimerStore.toggleTimer();
+      }
+    };
+
     window.addEventListener("mesh-operator-changed", handler);
-    return () => window.removeEventListener("mesh-operator-changed", handler);
+    window.addEventListener("keydown", keyHandler);
+    return () => {
+      window.removeEventListener("mesh-operator-changed", handler);
+      window.removeEventListener("keydown", keyHandler);
+    };
   }, []);
 
   const allowed = isRouteAllowed(pathname, operator.role);

@@ -7,6 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DashboardStore } from "@/lib/dashboard-store";
+import { ShiftTimerStore } from "@/lib/timer-store";
 import { DashboardWidgetConfig } from "@/types/mesh-dashboard";
 import { CustomizeWidgetsModal } from "@/components/dashboard/customize-widgets-modal";
 import { ProjectStore } from "@/lib/project-store";
@@ -45,8 +46,7 @@ export default function UserDashboardPage() {
   const [widgets, setWidgets] = useState<DashboardWidgetConfig[]>([]);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
-  const [timerSeconds, setTimerSeconds] = useState(2580);
-  const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const [timerState, setTimerState] = useState(ShiftTimerStore.getState());
 
   // Data states
   const [tasks, setTasks] = useState<ProjectTask[]>(ProjectStore.getTasks());
@@ -58,6 +58,10 @@ export default function UserDashboardPage() {
     setWidgets(DashboardStore.getWidgets());
     const unsubDashboard = DashboardStore.subscribe(() => {
       setWidgets(DashboardStore.getWidgets());
+    });
+
+    const unsubTimer = ShiftTimerStore.subscribe(() => {
+      setTimerState({ ...ShiftTimerStore.getState() });
     });
 
     const unsubProjects = ProjectStore.subscribe(() => setTasks(ProjectStore.getTasks()));
@@ -74,27 +78,13 @@ export default function UserDashboardPage() {
 
     return () => {
       unsubDashboard();
+      unsubTimer();
       unsubProjects();
       unsubInvoices();
       unsubExpenses();
       unsubClinical();
     };
   }, []);
-
-  useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isTimerRunning) {
-      interval = setInterval(() => setTimerSeconds((prev) => prev + 1), 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isTimerRunning]);
-
-  const formatTimer = (total: number) => {
-    const hrs = Math.floor(total / 3600);
-    const mins = Math.floor((total % 3600) / 60);
-    const secs = total % 60;
-    return `${hrs.toString().padStart(2, "0")}:${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-  };
 
   const isWidgetEnabled = (id: string) => widgets.find((w) => w.id === id)?.enabled ?? true;
 
@@ -137,25 +127,25 @@ export default function UserDashboardPage() {
           <Card className="rounded-2xl border border-primary/30 bg-primary/5 shadow-2xs p-4 flex flex-col md:flex-row md:items-center justify-between gap-4">
             <div className="flex items-center gap-3">
               <button
-                onClick={() => setIsTimerRunning(!isTimerRunning)}
+                onClick={() => ShiftTimerStore.toggleTimer()}
                 className={`h-11 w-11 rounded-xl flex items-center justify-center transition-transform active:scale-[0.95] ${
-                  isTimerRunning ? "bg-amber-600 text-white shadow-xs" : "bg-emerald-600 text-white shadow-xs"
+                  timerState.isRunning ? "bg-amber-600 text-white shadow-xs" : "bg-emerald-600 text-white shadow-xs"
                 }`}
-                title={isTimerRunning ? "Pause Work Timer" : "Start Work Timer"}
+                title={timerState.isRunning ? "Pause Work Timer (Alt+T)" : "Start Work Timer (Alt+T)"}
               >
-                {isTimerRunning ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current ml-0.5" />}
+                {timerState.isRunning ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current ml-0.5" />}
               </button>
               <div>
                 <div className="flex items-center gap-2">
                   <span className="font-mono text-xl font-black text-foreground tabular-nums">
-                    {formatTimer(timerSeconds)}
+                    {ShiftTimerStore.formatTimer(timerState.elapsedSeconds)}
                   </span>
                   <Badge variant="outline" className="text-[10px] bg-background font-mono">
-                    {isTimerRunning ? "RECORDING" : "PAUSED"}
+                    {timerState.isRunning ? "RECORDING" : "PAUSED"}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Active Runcard: <span className="font-semibold text-foreground">RC-2026-001</span> (Titanium Cranial PSI Plate) · Station: <span className="font-semibold text-foreground">VMC-5AX-01</span>
+                  Active Runcard: <span className="font-semibold text-foreground">{timerState.currentRuncard}</span> (Titanium Cranial PSI Plate) · Station: <span className="font-semibold text-foreground">VMC-5AX-01</span>
                 </p>
               </div>
             </div>

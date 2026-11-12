@@ -4,6 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { initialOperators } from "@/lib/terminal-mock-data";
+import { ShiftTimerStore } from "@/lib/timer-store";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -25,25 +26,14 @@ export function MeshHeader() {
   const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
   const [searchBarcode, setSearchBarcode] = useState("");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [isTimerRunning, setIsTimerRunning] = useState(true);
-  const [timerSeconds, setTimerSeconds] = useState(2580); // 43m preloaded
+  const [timerState, setTimerState] = useState(ShiftTimerStore.getState());
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isTimerRunning) {
-      interval = setInterval(() => {
-        setTimerSeconds((prev) => prev + 1);
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isTimerRunning]);
-
-  const formatTimer = (total: number) => {
-    const hrs = Math.floor(total / 3600);
-    const mins = Math.floor((total % 3600) / 60);
-    const secs = total % 60;
-    return `${hrs.toString().padStart(2, "0")}:${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
-  };
+    const unsubTimer = ShiftTimerStore.subscribe(() => {
+      setTimerState({ ...ShiftTimerStore.getState() });
+    });
+    return () => unsubTimer();
+  }, []);
 
   useEffect(() => {
     try {
@@ -157,15 +147,15 @@ export function MeshHeader() {
         {/* Active Web Timer Widget (Gauzy HRM / Project Punch-Clock) */}
         <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-background/90 border border-border/80 shadow-2xs font-mono text-xs">
           <button
-            onClick={() => setIsTimerRunning(!isTimerRunning)}
-            className={`h-6 w-6 rounded-lg flex items-center justify-center transition-colors ${
-              isTimerRunning
+            onClick={() => ShiftTimerStore.toggleTimer()}
+            className={`relative h-7 w-7 rounded-lg flex items-center justify-center transition-colors after:absolute after:-inset-2 after:content-[''] ${
+              timerState.isRunning
                 ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
                 : "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
             }`}
-            title={isTimerRunning ? "Pause Active Timer" : "Start Active Timer"}
+            title={timerState.isRunning ? "Pause Active Timer (Alt+T)" : "Start Active Timer (Alt+T)"}
           >
-            {isTimerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3 fill-current" />}
+            {timerState.isRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3 fill-current" />}
           </button>
 
           <Link
@@ -173,10 +163,10 @@ export function MeshHeader() {
             className="flex items-center gap-1.5 hover:text-primary transition-colors"
             title="Open Operator Timesheets & Rate Cards"
           >
-            <span className={`h-2 w-2 rounded-full ${isTimerRunning ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
-            <span className="font-bold text-foreground tabular-nums text-xs">{formatTimer(timerSeconds)}</span>
+            <span className={`h-2 w-2 rounded-full ${timerState.isRunning ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
+            <span className="font-bold text-foreground tabular-nums text-xs">{ShiftTimerStore.formatTimer(timerState.elapsedSeconds)}</span>
             <span className="text-[10px] text-muted-foreground font-sans hidden md:inline truncate max-w-28">
-              RC-2026-001
+              {timerState.currentRuncard}
             </span>
           </Link>
         </div>

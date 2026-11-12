@@ -23,6 +23,25 @@ class ProjectStoreClass {
 
   constructor() {
     this.state = this.loadInitialState();
+    if (typeof window !== "undefined") {
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY && e.newValue) {
+          try {
+            const parsed = JSON.parse(e.newValue);
+            this.state = {
+              projects: parsed.projects || this.state.projects,
+              tasks: parsed.tasks || this.state.tasks,
+              selectedProjectId: parsed.selectedProjectId ?? this.state.selectedProjectId,
+              assigneeFilter: parsed.assigneeFilter || this.state.assigneeFilter,
+              statusFilter: parsed.statusFilter || this.state.statusFilter,
+            };
+            this.listeners.forEach((l) => l());
+          } catch {
+            // ignore
+          }
+        }
+      });
+    }
   }
 
   private loadInitialState(): ProjectStoreState {

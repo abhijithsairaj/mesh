@@ -15,6 +15,17 @@ export class ExpensesStore {
     this.isInitialized = true;
 
     if (typeof window !== "undefined") {
+      window.addEventListener("storage", (e) => {
+        if (e.key === STORAGE_KEY && e.newValue) {
+          try {
+            this.claims = JSON.parse(e.newValue);
+            this.notify();
+          } catch {
+            // ignore
+          }
+        }
+      });
+
       try {
         const saved = localStorage.getItem(STORAGE_KEY);
         if (saved) {

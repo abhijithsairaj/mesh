@@ -37,6 +37,7 @@ interface PaletteItem {
 export function MeshCommandPalette() {
   const [isOpen, setIsOpen] = useState(false);
   const [query, setQuery] = useState("");
+  const [selectedIndex, setSelectedIndex] = useState(0);
   const router = useRouter();
   const inputRef = useRef<HTMLInputElement | null>(null);
 
@@ -62,7 +63,19 @@ export function MeshCommandPalette() {
       title: "Toggle Navigation Sidebar",
       category: "Quick Action",
       action: () => {
-        window.dispatchEvent(new CustomEvent("mesh-sidebar-toggle", { detail: { isCollapsed: true } }));
+        let isCollapsed = false;
+        try {
+          isCollapsed = localStorage.getItem("mesh_sidebar_collapsed") === "true";
+        } catch {
+          // ignore
+        }
+        const next = !isCollapsed;
+        try {
+          localStorage.setItem("mesh_sidebar_collapsed", next ? "true" : "false");
+        } catch {
+          // ignore
+        }
+        window.dispatchEvent(new CustomEvent("mesh-sidebar-toggle", { detail: { isCollapsed: next } }));
       },
       icon: Command,
       shortcut: "Ctrl+B",
@@ -126,6 +139,21 @@ export function MeshCommandPalette() {
     item.category.toLowerCase().includes(query.toLowerCase())
   );
 
+  const handleInputKeyDown = (e: React.KeyboardEvent<HTMLInputElement>) => {
+    if (e.key === "ArrowDown") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (filtered.length > 0 ? (prev + 1) % filtered.length : 0));
+    } else if (e.key === "ArrowUp") {
+      e.preventDefault();
+      setSelectedIndex((prev) => (filtered.length > 0 ? (prev - 1 + filtered.length) % filtered.length : 0));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      if (filtered[selectedIndex]) {
+        handleSelect(filtered[selectedIndex]);
+      }
+    }
+  };
+
   const handleSelect = (item: PaletteItem) => {
     setIsOpen(false);
     if (item.href) {
@@ -144,7 +172,11 @@ export function MeshCommandPalette() {
           <input
             ref={inputRef}
             value={query}
-            onChange={(e) => setQuery(e.target.value)}
+            onChange={(e) => {
+              setQuery(e.target.value);
+              setSelectedIndex(0);
+            }}
+            onKeyDown={handleInputKeyDown}
             placeholder="Search commands, workstations, actions... (or press Esc to exit)"
             className="w-full bg-transparent text-xs text-foreground placeholder:text-muted-foreground outline-hidden font-medium"
           />
@@ -160,16 +192,22 @@ export function MeshCommandPalette() {
               No matching commands or navigation routes found.
             </div>
           ) : (
-            filtered.map((item) => {
+            filtered.map((item, idx) => {
               const Icon = item.icon;
+              const isSelected = idx === selectedIndex;
               return (
                 <button
                   key={item.id}
                   onClick={() => handleSelect(item)}
-                  className="w-full p-2.5 rounded-xl hover:bg-muted/60 transition-colors flex items-center justify-between gap-3 text-left group"
+                  onMouseEnter={() => setSelectedIndex(idx)}
+                  className={`w-full p-2.5 rounded-xl transition-colors flex items-center justify-between gap-3 text-left group cursor-pointer ${
+                    isSelected ? "bg-primary/10 border border-primary/20 text-foreground" : "hover:bg-muted/60 text-muted-foreground"
+                  }`}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <div className="h-7 w-7 rounded-lg bg-primary/10 text-primary flex items-center justify-center shrink-0 group-hover:scale-105 transition-transform">
+                    <div className={`h-7 w-7 rounded-lg flex items-center justify-center shrink-0 transition-transform ${
+                      isSelected ? "bg-primary text-primary-foreground scale-105" : "bg-primary/10 text-primary group-hover:scale-105"
+                    }`}>
                       <Icon className="h-3.5 w-3.5" />
                     </div>
                     <div className="min-w-0">
@@ -191,7 +229,7 @@ export function MeshCommandPalette() {
 
         {/* Footer */}
         <div className="p-2.5 border-t border-border/60 bg-muted/20 text-[11px] text-muted-foreground flex items-center justify-between">
-          <span>Navigate with mouse or hotkeys</span>
+          <span>Use <kbd className="font-mono text-[10px]">↑</kbd> <kbd className="font-mono text-[10px]">↓</kbd> to navigate, <kbd className="font-mono text-[10px]">↵ Enter</kbd> to select</span>
           <span className="font-mono text-[10px]">MESH Spotlight v0.09</span>
         </div>
       </div>
