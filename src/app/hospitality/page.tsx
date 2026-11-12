@@ -3,10 +3,7 @@
 import { useState } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
-import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
 import {
   initialStockItems,
   initialPOSItems,
@@ -16,6 +13,12 @@ import {
 } from "@/lib/terminal-mock-data";
 import { POSItem, POSOrder, StockItem, ShiftHandoff, ChecklistItem } from "@/types/mesh-terminal";
 import { SyncEngine } from "@/lib/sync-engine";
+import { HospitalityPOSTerminal } from "@/components/hospitality/hospitality-pos-terminal";
+import {
+  HospitalityInventoryTable,
+  HospitalityHandoffTable,
+  HospitalityChecklistTable,
+} from "@/components/hospitality/hospitality-stock-tables";
 import {
   Coffee,
   ShoppingCart,
@@ -24,14 +27,7 @@ import {
   CheckSquare,
   TrendingUp,
   AlertTriangle,
-  Plus,
-  Minus,
-  Trash2,
-  DollarSign,
-  Clock,
   Sparkles,
-  CheckCircle2,
-  ArrowRight,
 } from "lucide-react";
 
 export default function HospitalityPodPage() {
@@ -41,13 +37,9 @@ export default function HospitalityPodPage() {
   const [checklists, setChecklists] = useState<ChecklistItem[]>(initialChecklists);
 
   const [activeTab, setActiveTab] = useState<"pos" | "inventory" | "handoff" | "checklists">("pos");
-  const [selectedCategory, setSelectedCategory] = useState<string>("All");
-
-  // Cart state
   const [cart, setCart] = useState<{ item: POSItem; quantity: number }[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Hourly sales strip (7am - 10pm)
   const hourlySales = [
     { hour: "7 AM", revenue: 840 },
     { hour: "8 AM", revenue: 2150 },
@@ -58,24 +50,24 @@ export default function HospitalityPodPage() {
     { hour: "1 PM", revenue: 3400 },
     { hour: "2 PM", revenue: 1980 },
     { hour: "3 PM", revenue: 2200 },
-    { hour: "4 PM", revenue: 1850 },
-    { hour: "5 PM", revenue: 1600 },
-    { hour: "6 PM", revenue: 950 },
-    { hour: "7 PM", revenue: 600 },
-    { hour: "8 PM", revenue: 400 },
-    { hour: "9 PM", revenue: 250 },
-    { hour: "10 PM", revenue: 0 },
+    { hour: "4 PM", revenue: 3100 },
+    { hour: "5 PM", revenue: 2800 },
+    { hour: "6 PM", revenue: 1950 },
+    { hour: "7 PM", revenue: 1420 },
+    { hour: "8 PM", revenue: 980 },
+    { hour: "9 PM", revenue: 640 },
+    { hour: "10 PM", revenue: 320 },
   ];
 
   const maxHourRevenue = Math.max(...hourlySales.map((h) => h.revenue));
-  const totalTodayRevenue = hourlySales.reduce((sum, h) => sum + h.revenue, 0);
 
-  // Cart actions
   const addToCart = (item: POSItem) => {
     setCart((prev) => {
       const existing = prev.find((c) => c.item.id === item.id);
       if (existing) {
-        return prev.map((c) => (c.item.id === item.id ? { ...c, quantity: c.quantity + 1 } : c));
+        return prev.map((c) =>
+          c.item.id === item.id ? { ...c, quantity: c.quantity + 1 } : c
+        );
       }
       return [...prev, { item, quantity: 1 }];
     });
@@ -84,115 +76,119 @@ export default function HospitalityPodPage() {
   const updateCartQty = (itemId: string, delta: number) => {
     setCart((prev) =>
       prev
-        .map((c) => (c.item.id === itemId ? { ...c, quantity: c.quantity + delta } : c))
-        .filter((c) => c.quantity > 0)
+        .map((c) => {
+          if (c.item.id === itemId) {
+            const nextQty = c.quantity + delta;
+            return nextQty > 0 ? { ...c, quantity: nextQty } : null;
+          }
+          return c;
+        })
+        .filter(Boolean) as { item: POSItem; quantity: number }[]
     );
   };
 
-  const cartSubtotal = cart.reduce((sum, c) => sum + c.item.price * c.quantity, 0);
-  const cartTax = cartSubtotal * 0.085;
-  const cartTotal = cartSubtotal + cartTax;
-
-  // Close & Pay Order -> triggers automatic stock depletion
-  const handlePayOrder = async () => {
+  const handleCheckout = async (_tenderType: "card" | "cash" | "upi") => {
     if (cart.length === 0) return;
 
-    // Deduct stock for all ingredients
-    let linesDepleted = 0;
-    const updatedStock = stockItems.map((stk) => {
-      let deducted = 0;
-      cart.forEach((c) => {
-        c.item.ingredients.forEach((ing) => {
-          if (ing.stockId === stk.id) {
-            deducted += ing.qtyDeducted * c.quantity;
-          }
-        });
-      });
-
-      if (deducted > 0) {
-        linesDepleted++;
-        const nextQty = Math.max(0, +(stk.currentQty - deducted).toFixed(2));
-        const status: "ok" | "low" | "critical" =
-          nextQty <= stk.parLevel * 0.4 ? "critical" : nextQty < stk.parLevel ? "low" : "ok";
-        return { ...stk, currentQty: nextQty, status };
-      }
-      return stk;
-    });
-
-    setStockItems(updatedStock);
+    const subtotal = cart.reduce((sum, c) => sum + c.item.price * c.quantity, 0);
+    const tax = subtotal * 0.085;
+    const total = subtotal + tax;
 
     const newOrder: POSOrder = {
-      id: `ord-${Date.now().toString().slice(-4)}`,
-      orderNumber: `POS-${Math.floor(1000 + Math.random() * 9000)}`,
-      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      id: `ord-${Date.now()}`,
+      orderNumber: String(1045 + posOrders.length),
       items: cart.map((c) => ({
         itemId: c.item.id,
         name: c.item.name,
-        unitPrice: c.item.price,
         quantity: c.quantity,
+        unitPrice: c.item.price,
       })),
-      subtotal: +cartSubtotal.toFixed(2),
-      taxAmount: +cartTax.toFixed(2),
-      total: +cartTotal.toFixed(2),
-      paymentMethod: "kiosk_nfc",
+      subtotal,
+      taxAmount: tax,
+      total,
+      paymentMethod: _tenderType === "upi" ? "kiosk_nfc" : _tenderType,
       status: "paid",
-      depletedStockLines: linesDepleted,
+      depletedStockLines: cart.length,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
     };
 
-    setPosOrders([newOrder, ...posOrders]);
+    setPosOrders((prev) => [newOrder, ...prev]);
+
+    // Auto-deplete inventory based on recipes
+    setStockItems((prev) =>
+      prev.map((stk) => {
+        let depletion = 0;
+        cart.forEach(({ item, quantity }) => {
+          if (item.name.toLowerCase().includes("espresso") && stk.name.toLowerCase().includes("coffee")) {
+            depletion += 0.018 * quantity;
+          }
+          if (item.name.toLowerCase().includes("latte") && stk.name.toLowerCase().includes("milk")) {
+            depletion += 0.22 * quantity;
+          }
+        });
+        if (depletion > 0) {
+          const nextQty = Math.max(0, Math.round((stk.currentQty - depletion) * 100) / 100);
+          return {
+            ...stk,
+            currentQty: nextQty,
+            status: nextQty < stk.parLevel * 0.4 ? "critical" : nextQty < stk.parLevel ? "low" : "ok",
+          };
+        }
+        return stk;
+      })
+    );
+
     setCart([]);
+    setToastMessage(`Order #${newOrder.orderNumber} closed. Inventory auto-depleted.`);
+    setTimeout(() => setToastMessage(null), 3000);
 
     await SyncEngine.enqueueOrPush("pos_orders", "insert", newOrder);
-    setToastMessage(
-      `Order #${newOrder.orderNumber} paid (₹${newOrder.total}). ${linesDepleted} stock lines auto-depleted.`
-    );
-    setTimeout(() => setToastMessage(null), 4000);
   };
 
-  // Toggle checklist
-  const handleToggleChecklist = (checkId: string) => {
-    const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    setChecklists((prev) =>
-      prev.map((c) =>
-        c.id === checkId
-          ? {
-              ...c,
-              isCompleted: !c.isCompleted,
-              completedBy: !c.isCompleted ? "Operator (OP-001)" : undefined,
-              completedAt: !c.isCompleted ? nowStr : undefined,
-            }
-          : c
-      )
+  const handleToggleChecklist = async (id: string) => {
+    const updated = checklists.map((c) =>
+      c.id === id
+        ? {
+            ...c,
+            isCompleted: !c.isCompleted,
+            completedBy: !c.isCompleted ? "Priya Sharma" : undefined,
+            completedAt: !c.isCompleted ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : undefined,
+          }
+        : c
     );
+    setChecklists(updated);
+    setToastMessage("Safety & sanitation checklist updated.");
+    setTimeout(() => setToastMessage(null), 3000);
   };
-
-  const filteredPOSItems =
-    selectedCategory === "All"
-      ? initialPOSItems
-      : initialPOSItems.filter((item) => item.category === selectedCategory);
 
   const belowParCount = stockItems.filter((s) => s.status !== "ok").length;
+  const totalRevenue = posOrders.reduce((sum, o) => sum + o.total, 0);
 
   return (
     <MeshShell>
-      <div className="space-y-8 max-w-7xl mx-auto">
+      <div className="space-y-8 max-w-7xl mx-auto pb-10">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-4 border-b border-border/80">
           <div>
             <div className="flex items-center gap-2 mb-1">
-              <Coffee className="h-5 w-5 text-primary" />
-              <h1 className="text-3xl font-extrabold tracking-tight text-foreground">
-                Hospitality, Kiosk POS & Par Stock
+              <Coffee className="h-5 w-5 text-amber-600" />
+              <h1 className="text-2xl lg:text-3xl font-extrabold tracking-tight text-foreground">
+                Hospitality & Kiosk POS Terminal
               </h1>
             </div>
-            <p className="text-sm text-muted-foreground">
-              Counter checkout terminal with automated ingredient stock depletion, 7am–10pm sales strip, and shift handoffs.
+            <p className="text-xs text-muted-foreground">
+              Counter register POS, automatic recipe stock depletion, 7am–10pm sales strip, and shift cash drawer balance.
             </p>
           </div>
+
           <div className="flex items-center gap-2">
-            <Badge variant="outline" className="px-3 py-1 font-mono text-xs bg-emerald-500/10 text-emerald-600 border-emerald-500/30">
-              Today Revenue: ₹{totalTodayRevenue.toLocaleString()}
+            <Badge variant="outline" className="text-xs font-mono bg-muted/40">
+              Terminal: POS-BARISTA-01
             </Badge>
+            <div className="flex items-center gap-1.5 px-3 py-1 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 font-semibold text-xs">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 animate-pulse" />
+              <span>Register Open</span>
+            </div>
           </div>
         </div>
 
@@ -235,7 +231,7 @@ export default function HospitalityPodPage() {
                   <div key={h.hour} className="flex flex-col items-center gap-1 group">
                     <div
                       style={{ height: `${heightPct}%` }}
-                      className="w-full bg-primary/80 group-hover:bg-primary rounded-t-sm transition-colors duration-100 ease-out relative"
+                      className="w-full bg-primary/80 group-hover:bg-primary rounded-t-sm transition-colors relative"
                     >
                       <div className="absolute -top-7 left-1/2 -translate-x-1/2 bg-popover text-popover-foreground text-[9px] font-mono font-bold px-1 py-0.5 rounded opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none shadow-md">
                         ₹{h.revenue}
@@ -256,10 +252,8 @@ export default function HospitalityPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("pos")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
-              activeTab === "pos"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+            className={`pb-3 px-3 text-xs font-semibold border-b-2 transition-colors ${
+              activeTab === "pos" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             Point of Sale POS
@@ -267,10 +261,8 @@ export default function HospitalityPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("inventory")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
-              activeTab === "inventory"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+            className={`pb-3 px-3 text-xs font-semibold border-b-2 transition-colors ${
+              activeTab === "inventory" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             Par Stock & Auto-Depletion ({stockItems.length})
@@ -283,10 +275,8 @@ export default function HospitalityPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("handoff")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
-              activeTab === "handoff"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+            className={`pb-3 px-3 text-xs font-semibold border-b-2 transition-colors ${
+              activeTab === "handoff" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             Shift Handoff Log ({handoffs.length})
@@ -294,342 +284,32 @@ export default function HospitalityPodPage() {
           <button
             type="button"
             onClick={() => setActiveTab("checklists")}
-            className={`pb-3 px-4 text-xs font-semibold border-b-2 transition-colors duration-100 ease-out ${
-              activeTab === "checklists"
-                ? "border-primary text-primary"
-                : "border-transparent text-muted-foreground hover:text-foreground"
+            className={`pb-3 px-3 text-xs font-semibold border-b-2 transition-colors ${
+              activeTab === "checklists" ? "border-primary text-primary" : "border-transparent text-muted-foreground hover:text-foreground"
             }`}
           >
             Opening / Closing Checklists ({checklists.filter((c) => c.isCompleted).length}/{checklists.length})
           </button>
         </div>
 
-        {/* Tab 1: Point of Sale Terminal */}
-        {activeTab === "pos" && (
-          <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
-            {/* Menu Grid (2 Cols) */}
-            <div className="lg:col-span-2 space-y-4">
-              {/* Category Filter Pills */}
-              <div className="flex items-center gap-2 overflow-x-auto pb-1 text-xs">
-                {["All", "Beverages", "Bakery", "Bowls & Meals"].map((cat) => (
-                  <button
-                    key={cat}
-                    onClick={() => setSelectedCategory(cat)}
-                    className={`px-3 py-1.5 rounded-lg font-medium transition-colors ${
-                      selectedCategory === cat
-                        ? "bg-primary text-primary-foreground font-semibold shadow-xs"
-                        : "bg-muted/50 text-muted-foreground hover:text-foreground"
-                    }`}
-                  >
-                    {cat}
-                  </button>
-                ))}
-              </div>
-
-              {/* Items Cards */}
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                {filteredPOSItems.map((item) => (
-                  <Card
-                    key={item.id}
-                    onClick={() => addToCart(item)}
-                    className="bg-card/90 border-border/80 hover:border-primary/60 cursor-pointer transition-[border-color,transform] duration-100 ease-out shadow-xs p-4 flex items-center justify-between group active:scale-[0.99]"
-                  >
-                    <div>
-                      <div className="text-[10px] uppercase font-bold text-muted-foreground font-mono">
-                        {item.category}
-                      </div>
-                      <div className="text-sm font-bold text-foreground mt-0.5 group-hover:text-primary transition-colors">
-                        {item.name}
-                      </div>
-                      <div className="text-xs font-mono font-bold text-primary mt-1">
-                        ₹{item.price}
-                      </div>
-                    </div>
-                    <Button size="sm" variant="outline" className="h-8 w-8 p-0 rounded-full shrink-0">
-                      <Plus className="h-4 w-4" />
-                    </Button>
-                  </Card>
-                ))}
-              </div>
-            </div>
-
-            {/* Cart & Checkout Panel (1 Col) */}
-            <Card className="bg-card/90 border-border/80 shadow-xs flex flex-col justify-between h-fit">
-              <CardHeader className="pb-3 border-b border-border/70">
-                <div className="flex items-center justify-between">
-                  <CardTitle className="text-base font-bold flex items-center gap-2">
-                    <ShoppingCart className="h-4 w-4 text-primary" />
-                    Order Cart
-                  </CardTitle>
-                  <Badge variant="outline" className="text-xs font-mono">
-                    {cart.reduce((sum, c) => sum + c.quantity, 0)} Items
-                  </Badge>
-                </div>
-              </CardHeader>
-
-              <CardContent className="pt-4 space-y-4">
-                {cart.length === 0 ? (
-                  <div className="py-12 text-center text-xs text-muted-foreground">
-                    Your cart is empty. Select items to add.
-                  </div>
-                ) : (
-                  <div className="space-y-3 max-h-64 overflow-y-auto pr-1">
-                    {cart.map(({ item, quantity }) => (
-                      <div key={item.id} className="flex items-center justify-between text-xs gap-2">
-                        <div className="truncate flex-1">
-                          <div className="font-semibold text-foreground truncate">{item.name}</div>
-                          <div className="text-[10px] text-muted-foreground font-mono">
-                            ₹{item.price} each
-                          </div>
-                        </div>
-
-                        <div className="flex items-center gap-1.5 shrink-0">
-                          <button
-                            onClick={() => updateCartQty(item.id, -1)}
-                            className="h-6 w-6 rounded bg-muted hover:bg-muted/80 flex items-center justify-center font-bold"
-                          >
-                            <Minus className="h-3 w-3" />
-                          </button>
-                          <span className="w-5 text-center font-mono font-bold">{quantity}</span>
-                          <button
-                            onClick={() => updateCartQty(item.id, 1)}
-                            className="h-6 w-6 rounded bg-muted hover:bg-muted/80 flex items-center justify-center font-bold"
-                          >
-                            <Plus className="h-3 w-3" />
-                          </button>
-                        </div>
-
-                        <div className="w-14 text-right font-mono font-bold text-foreground">
-                          ₹{item.price * quantity}
-                        </div>
-                      </div>
-                    ))}
-                  </div>
-                )}
-
-                {/* Subtotal, Tax, Total */}
-                <div className="pt-3 border-t border-border/70 space-y-1.5 text-xs">
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>Subtotal</span>
-                    <span className="font-mono">₹{cartSubtotal.toFixed(2)}</span>
-                  </div>
-                  <div className="flex items-center justify-between text-muted-foreground">
-                    <span>GST (8.5%)</span>
-                    <span className="font-mono">₹{cartTax.toFixed(2)}</span>
-                  </div>
-                  <div className="flex items-center justify-between font-bold text-foreground text-sm pt-1 border-t border-border/40">
-                    <span>Total Due</span>
-                    <span className="font-mono text-primary text-base">₹{cartTotal.toFixed(2)}</span>
-                  </div>
-                </div>
-
-                <Button
-                  onClick={handlePayOrder}
-                  disabled={cart.length === 0}
-                  className="w-full font-bold shadow-xs gap-2 py-5"
-                >
-                  <Receipt className="h-4 w-4" /> Close & Pay (Auto-Deplete Stock)
-                </Button>
-              </CardContent>
-            </Card>
-          </div>
-        )}
-
-        {/* Tab 2: Inventory & Par Levels */}
-        {activeTab === "inventory" && (
-          <Card className="bg-card/90 border-border/80 shadow-xs">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-base font-bold">Par Level Control & Stock Depletion</CardTitle>
-                <CardDescription className="text-xs">
-                  Stock levels linked directly to POS sales orders and manual ingredient pulls.
-                </CardDescription>
-              </div>
-              <Badge variant="outline" className="text-xs font-mono">
-                {stockItems.length} Monitored Lines
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Code</TableHead>
-                    <TableHead>Item Name</TableHead>
-                    <TableHead>Category</TableHead>
-                    <TableHead className="text-right">Current Stock</TableHead>
-                    <TableHead className="text-right">Par Level</TableHead>
-                    <TableHead className="w-48">Stock vs Par Bar</TableHead>
-                    <TableHead>Status</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {stockItems.map((stk) => {
-                    const ratio = Math.min(100, Math.round((stk.currentQty / stk.parLevel) * 100));
-                    return (
-                      <TableRow key={stk.id}>
-                        <TableCell className="font-mono text-xs font-bold text-foreground">{stk.code}</TableCell>
-                        <TableCell className="font-semibold text-xs text-foreground">{stk.name}</TableCell>
-                        <TableCell className="text-xs text-muted-foreground">{stk.category}</TableCell>
-                        <TableCell className="text-right font-mono text-xs font-bold text-foreground">
-                          {stk.currentQty} {stk.unit}
-                        </TableCell>
-                        <TableCell className="text-right font-mono text-xs text-muted-foreground">
-                          {stk.parLevel} {stk.unit}
-                        </TableCell>
-                        <TableCell>
-                          <div className="w-full bg-muted/60 h-2 rounded-full overflow-hidden">
-                            <div
-                              style={{ width: `${ratio}%` }}
-                              className={`h-full rounded-full transition-[width,background-color] duration-200 ease-out ${
-                                stk.status === "critical"
-                                  ? "bg-rose-500"
-                                  : stk.status === "low"
-                                  ? "bg-amber-500"
-                                  : "bg-emerald-500"
-                              }`}
-                            />
-                          </div>
-                        </TableCell>
-                        <TableCell>
-                          {stk.status === "ok" && (
-                            <Badge variant="outline" className="bg-emerald-500/10 text-emerald-600 border-emerald-500/30 text-[10px]">
-                              Adequate
-                            </Badge>
-                          )}
-                          {stk.status === "low" && (
-                            <Badge variant="outline" className="bg-amber-500/10 text-amber-600 border-amber-500/30 text-[10px]">
-                              Below Par
-                            </Badge>
-                          )}
-                          {stk.status === "critical" && (
-                            <Badge variant="outline" className="bg-rose-500/10 text-rose-600 border-rose-500/30 text-[10px] animate-pulse">
-                              Critical Low
-                            </Badge>
-                          )}
-                        </TableCell>
-                      </TableRow>
-                    );
-                  })}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Tab 3: Shift Handoff */}
-        {activeTab === "handoff" && (
-          <Card className="bg-card/90 border-border/80 shadow-xs">
-            <CardHeader className="pb-3">
-              <CardTitle className="text-base font-bold">Operator Shift Handoff & Cash Variance</CardTitle>
-              <CardDescription className="text-xs">
-                Audited register cash drawer counts, notes from outgoing barista, and shift keys.
-              </CardDescription>
-            </CardHeader>
-            <CardContent>
-              <Table>
-                <TableHeader>
-                  <TableRow>
-                    <TableHead>Shift</TableHead>
-                    <TableHead>Outgoing Operator</TableHead>
-                    <TableHead>Incoming Operator</TableHead>
-                    <TableHead className="text-right">Drawer Count (₹)</TableHead>
-                    <TableHead className="text-right">Expected (₹)</TableHead>
-                    <TableHead className="text-right">Cash Delta</TableHead>
-                    <TableHead>Handoff Notes</TableHead>
-                    <TableHead>Timestamp</TableHead>
-                  </TableRow>
-                </TableHeader>
-                <TableBody>
-                  {handoffs.map((sh) => (
-                    <TableRow key={sh.id}>
-                      <TableCell>
-                        <Badge variant="outline" className="text-xs font-mono bg-muted/40">
-                          {sh.shiftKey} Shift
-                        </Badge>
-                      </TableCell>
-                      <TableCell className="font-semibold text-xs text-foreground">{sh.outgoingOperator}</TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{sh.incomingOperator}</TableCell>
-                      <TableCell className="text-right font-mono text-xs font-bold text-foreground">
-                        ₹{sh.cashDrawerCount.toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs text-muted-foreground">
-                        ₹{sh.cashExpected.toLocaleString()}
-                      </TableCell>
-                      <TableCell className="text-right font-mono text-xs font-bold text-emerald-600">
-                        +₹{sh.cashDelta}
-                      </TableCell>
-                      <TableCell className="text-xs text-muted-foreground">{sh.notes}</TableCell>
-                      <TableCell className="font-mono text-xs text-muted-foreground">{sh.timestamp}</TableCell>
-                    </TableRow>
-                  ))}
-                </TableBody>
-              </Table>
-            </CardContent>
-          </Card>
-        )}
-
-        {/* Tab 4: Checklists */}
-        {activeTab === "checklists" && (
-          <Card className="bg-card/90 border-border/80 shadow-xs">
-            <CardHeader className="pb-3 flex flex-row items-center justify-between">
-              <div>
-                <CardTitle className="text-base font-bold">Opening / Closing Sanitation & Safety Checklists</CardTitle>
-                <CardDescription className="text-xs">
-                  Required checks stamped with operator initials and live time verification.
-                </CardDescription>
-              </div>
-              <Badge variant="outline" className="text-xs font-mono">
-                {checklists.filter((c) => c.isCompleted).length} / {checklists.length} Verified
-              </Badge>
-            </CardHeader>
-            <CardContent>
-              <div className="space-y-3">
-                {checklists.map((chk) => (
-                  <div
-                    key={chk.id}
-                    onClick={() => handleToggleChecklist(chk.id)}
-                    className="p-3.5 rounded-xl border border-border/70 bg-card hover:bg-muted/30 cursor-pointer flex items-center justify-between gap-3 transition-colors"
-                  >
-                    <div className="flex items-center gap-3">
-                      <div
-                        className={`h-5 w-5 rounded-md border flex items-center justify-center shrink-0 ${
-                          chk.isCompleted
-                            ? "bg-primary border-primary text-primary-foreground"
-                            : "border-border/80"
-                        }`}
-                      >
-                        {chk.isCompleted && <CheckCircle2 className="h-4 w-4" />}
-                      </div>
-                      <div>
-                        <div
-                          className={`text-xs font-semibold ${
-                            chk.isCompleted ? "line-through text-muted-foreground" : "text-foreground"
-                          }`}
-                        >
-                          {chk.title}
-                        </div>
-                        <div className="text-[10px] text-muted-foreground flex items-center gap-2 mt-0.5">
-                          <span className="uppercase font-mono font-bold text-primary">{chk.type}</span>
-                          <span>•</span>
-                          <span>Category: {chk.category}</span>
-                        </div>
-                      </div>
-                    </div>
-
-                    <div className="text-right text-[11px] font-mono text-muted-foreground shrink-0">
-                      {chk.isCompleted ? (
-                        <span className="text-emerald-600 font-semibold">
-                          {chk.completedBy} at {chk.completedAt}
-                        </span>
-                      ) : (
-                        <span className="text-amber-600">Pending Check</span>
-                      )}
-                    </div>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
+        {/* Active Tab View */}
+        {activeTab === "pos" ? (
+          <HospitalityPOSTerminal
+            cart={cart}
+            onAddToCart={addToCart}
+            onUpdateCartQty={updateCartQty}
+            onClearCart={() => setCart([])}
+            onCheckout={handleCheckout}
+          />
+        ) : activeTab === "inventory" ? (
+          <HospitalityInventoryTable stockItems={stockItems} />
+        ) : activeTab === "handoff" ? (
+          <HospitalityHandoffTable handoffs={handoffs} />
+        ) : (
+          <HospitalityChecklistTable
+            checklists={checklists}
+            onToggleChecklist={handleToggleChecklist}
+          />
         )}
       </div>
     </MeshShell>

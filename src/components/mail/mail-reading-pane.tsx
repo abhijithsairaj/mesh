@@ -131,7 +131,7 @@ export function MailReadingPane({
         </div>
       </div>
 
-      {/* Privacy Shield Banner (MailCraft Feature) */}
+      {/* Privacy Shield Banner (Enterprise Patient Privacy) */}
       <div className="px-4 py-1.5 bg-muted/30 border-b border-border/60 flex items-center justify-between text-[11px] text-muted-foreground">
         <div className="flex items-center gap-1.5">
           <ShieldCheck className="h-3.5 w-3.5 text-emerald-600" />

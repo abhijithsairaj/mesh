@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { ContactEntry, ContactCategory } from "@/types/mesh-mailcraft";
+import { ContactEntry, ContactCategory } from "@/types/mesh-mail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";

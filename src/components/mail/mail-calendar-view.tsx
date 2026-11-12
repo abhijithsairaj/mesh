@@ -1,6 +1,6 @@
 "use client";
 
-import { CalendarEvent, CalendarEventCategory } from "@/types/mesh-mailcraft";
+import { CalendarEvent, CalendarEventCategory } from "@/types/mesh-mail";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import {

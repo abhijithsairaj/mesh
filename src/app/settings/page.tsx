@@ -274,7 +274,7 @@ export default function SettingsPage() {
             </CardContent>
           </Card>
 
-          {/* Communication & Collaboration Modules (Chatto + MailCraft) */}
+          {/* Communication & Collaboration Modules (Chat & Company Mail) */}
           <CommunicationModulesCard />
 
           {/* Facility & Regulatory Profile */}

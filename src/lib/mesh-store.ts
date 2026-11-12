@@ -17,6 +17,10 @@ import {
   initialInspectionLogs,
   initialNCRRecords,
 } from "./mock-data";
+import {
+  initialItemRequests,
+  initialMachineFaults,
+} from "./mesh-store-initial";
 import { SyncEngine } from "./sync-engine";
 import { supabase } from "./supabase";
 
@@ -31,52 +35,6 @@ export interface MeshStoreState {
 }
 
 const STORAGE_KEY = "mesh_terminal_store_v1";
-
-const initialItemRequests: ItemRequest[] = [
-  {
-    id: "req-101",
-    category: "tool",
-    itemName: "Thread Whirling Insert (M2.0 x 0.4)",
-    quantity: 2,
-    unit: "inserts",
-    runcardId: "RC-2026-005",
-    stationCode: "STAR-SWISS-01",
-    requestedBy: "K. Anand",
-    urgency: "urgent",
-    status: "in_pull",
-    requestedAt: "2026-11-07 09:30",
-    notes: "Flank wear detected on cortical screw batch",
-  },
-  {
-    id: "req-102",
-    category: "material",
-    itemName: "Titanium Ti-6Al-4V ELI Dia 16mm x 3000mm",
-    quantity: 1,
-    unit: "bars",
-    runcardId: "RC-2026-001",
-    stationCode: "LATHE-02",
-    requestedBy: "S. Murugan",
-    urgency: "routine",
-    status: "fulfilled",
-    requestedAt: "2026-11-07 08:15",
-    fulfilledAt: "2026-11-07 08:45",
-  },
-];
-
-const initialMachineFaults: MachineFault[] = [
-  {
-    id: "flt-501",
-    machineId: "m-05",
-    machineCode: "DOOSAN-CNC-01",
-    category: "coolant",
-    severity: "minor_warning",
-    description: "Coolant level sensor low alarm; top-up required before next roughing pass.",
-    flaggedBy: "Arun Nair",
-    timestamp: "2026-11-07 10:15",
-    haltTriggered: false,
-    status: "open",
-  },
-];
 
 export class MeshStore {
   private static listeners: Set<() => void> = new Set();

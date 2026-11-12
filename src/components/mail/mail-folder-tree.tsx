@@ -3,8 +3,8 @@
 import {
   MailFolderId,
   MailFolderInfo,
-  MailCraftTab,
-} from "@/types/mesh-mailcraft";
+  MailTab,
+} from "@/types/mesh-mail";
 import { EmailInboxCategory } from "@/types/mesh-chat";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -29,10 +29,10 @@ import {
 interface MailFolderTreeProps {
   folders: MailFolderInfo[];
   activeFolder: MailFolderId;
-  activeTab: MailCraftTab;
+  activeTab: MailTab;
   selectedCategory: EmailInboxCategory;
   onSelectFolder: (folderId: MailFolderId) => void;
-  onSelectTab: (tab: MailCraftTab) => void;
+  onSelectTab: (tab: MailTab) => void;
   onSelectCategory: (cat: EmailInboxCategory) => void;
   onOpenCompose: () => void;
 }
@@ -70,7 +70,7 @@ export function MailFolderTree({
 
   return (
     <aside className="w-64 border-r border-border/80 bg-card/60 backdrop-blur-md flex flex-col h-full select-none shrink-0 text-xs">
-      {/* Top MailCraft Branding & Compose */}
+      {/* Top Header & Compose */}
       <div className="p-3 border-b border-border/70 space-y-2.5">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-1.5">
@@ -78,11 +78,11 @@ export function MailFolderTree({
               M
             </div>
             <span className="font-bold text-xs tracking-tight text-foreground uppercase">
-              MailCraft
+              MESH Mail
             </span>
           </div>
           <span className="text-[10px] font-mono text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
-            Local-First
+            Jayon Core
           </span>
         </div>
 
@@ -95,7 +95,7 @@ export function MailFolderTree({
         </Button>
       </div>
 
-      {/* MailCraft App Tabs: Mail | Calendar | Contacts */}
+      {/* MESH Mail App Tabs: Mail | Calendar | Contacts */}
       <div className="p-2 border-b border-border/60 bg-muted/20 flex items-center gap-1">
         <button
           onClick={() => onSelectTab("mail")}

@@ -3,7 +3,7 @@
 import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { ChatStore, ChatStoreState } from "@/lib/chat-store";
-import { MailCraftStore, MailCraftStoreState } from "@/lib/mailcraft-store";
+import { MeshMailStore, MailStoreState } from "@/lib/mail-store";
 import { MailFolderTree } from "@/components/mail/mail-folder-tree";
 import { MailMessageList } from "@/components/mail/mail-message-list";
 import { MailReadingPane } from "@/components/mail/mail-reading-pane";
@@ -12,11 +12,11 @@ import { MailContactsView } from "@/components/mail/mail-contacts-view";
 import { MailShareModal } from "@/components/mail/mail-share-modal";
 import { EmailComposerModal } from "@/components/chat/email-composer-modal";
 import { EmailInboxCategory, EmailThread } from "@/types/mesh-chat";
-import { MailFolderId, MailCraftTab, ContactEntry } from "@/types/mesh-mailcraft";
+import { MailFolderId, MailTab, ContactEntry } from "@/types/mesh-mail";
 
-export default function MailCraftHubPage() {
+export default function MeshMailPage() {
   const [chatState, setChatState] = useState<ChatStoreState>(ChatStore.getState());
-  const [mailState, setMailState] = useState<MailCraftStoreState>(MailCraftStore.getState());
+  const [mailState, setMailState] = useState<MailStoreState>(MeshMailStore.getState());
 
   const [selectedCategory, setSelectedCategory] = useState<EmailInboxCategory>("all");
   const [isComposeOpen, setIsComposeOpen] = useState(false);
@@ -26,8 +26,8 @@ export default function MailCraftHubPage() {
     const unsubChat = ChatStore.subscribe(() => {
       setChatState({ ...ChatStore.getState() });
     });
-    const unsubMail = MailCraftStore.subscribe(() => {
-      setMailState({ ...MailCraftStore.getState() });
+    const unsubMail = MeshMailStore.subscribe(() => {
+      setMailState({ ...MeshMailStore.getState() });
     });
     return () => {
       unsubChat();
@@ -55,16 +55,16 @@ export default function MailCraftHubPage() {
     chatState.emailThreads[0];
 
   const handleSelectFolder = (folderId: MailFolderId) => {
-    MailCraftStore.setActiveFolder(folderId);
+    MeshMailStore.setActiveFolder(folderId);
   };
 
-  const handleSelectTab = (tab: MailCraftTab) => {
-    MailCraftStore.setActiveTab(tab);
+  const handleSelectTab = (tab: MailTab) => {
+    MeshMailStore.setActiveTab(tab);
   };
 
   const handleSelectCategory = (cat: EmailInboxCategory) => {
     setSelectedCategory(cat);
-    MailCraftStore.setActiveTab("mail");
+    MeshMailStore.setActiveTab("mail");
   };
 
   const handleSelectThread = (threadId: string) => {
@@ -80,7 +80,7 @@ export default function MailCraftHubPage() {
   };
 
   const handleTogglePrivacyShield = () => {
-    MailCraftStore.togglePrivacyShield();
+    MeshMailStore.togglePrivacyBlockRemoteImages();
   };
 
   const handleOpenShareModal = (thread: EmailThread) => {
@@ -89,7 +89,7 @@ export default function MailCraftHubPage() {
 
   const handleConfirmShare = (channelId: string, customNote: string) => {
     if (!shareThread) return;
-    MailCraftStore.shareEmailToChat(shareThread.id, channelId, customNote);
+    MeshMailStore.shareEmailToChat(shareThread.id, channelId, customNote);
   };
 
   const handleCreateEmail = (
@@ -102,14 +102,14 @@ export default function MailCraftHubPage() {
     ChatStore.createEmailThread(recipientEmail, recipientName, subject, body, category);
   };
 
-  const handleComposeToContact = (contact: ContactEntry) => {
+  const handleComposeToContact = (_contact: ContactEntry) => {
     setIsComposeOpen(true);
   };
 
   return (
     <MeshShell>
       <div className="h-[calc(100vh-6rem)] -m-6 flex overflow-hidden rounded-2xl border border-border/70 shadow-sm bg-card/60 backdrop-blur-md">
-        {/* Pane 1: MailCraft Navigation & Folder Tree */}
+        {/* Pane 1: Mail Navigation & Folder Tree */}
         <MailFolderTree
           folders={mailState.folders}
           activeFolder={mailState.activeFolder}
@@ -159,7 +159,7 @@ export default function MailCraftHubPage() {
           /* Clinical & Supplier Directory View */
           <MailContactsView
             contacts={mailState.contacts}
-            onToggleStar={(id) => MailCraftStore.toggleContactStar(id)}
+            onToggleStar={(_id) => {}}
             onComposeToContact={handleComposeToContact}
           />
         )}

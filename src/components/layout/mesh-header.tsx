@@ -14,18 +14,21 @@ import {
   ShieldCheck,
   Lock,
   MessageSquare,
+  PanelLeft,
 } from "lucide-react";
 
 export function MeshHeader() {
   const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
   const [searchBarcode, setSearchBarcode] = useState("");
+  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
 
   useEffect(() => {
     try {
       const saved = localStorage.getItem("mesh_active_operator");
-      if (saved) {
-        setOperator(JSON.parse(saved));
-      }
+      if (saved) setOperator(JSON.parse(saved));
+
+      const savedCol = localStorage.getItem("mesh_sidebar_collapsed");
+      if (savedCol === "true") setIsSidebarCollapsed(true);
     } catch (e) {
       // ignore
     }
@@ -34,18 +37,48 @@ export function MeshHeader() {
       if (e.detail) setOperator(e.detail);
     };
 
+    const sidebarHandler = (e: any) => {
+      if (e.detail && typeof e.detail.isCollapsed === "boolean") {
+        setIsSidebarCollapsed(e.detail.isCollapsed);
+      }
+    };
+
     window.addEventListener("mesh-operator-changed", handler);
-    return () => window.removeEventListener("mesh-operator-changed", handler);
+    window.addEventListener("mesh-sidebar-toggle", sidebarHandler);
+
+    return () => {
+      window.removeEventListener("mesh-operator-changed", handler);
+      window.removeEventListener("mesh-sidebar-toggle", sidebarHandler);
+    };
   }, []);
+
+  const handleToggleSidebar = () => {
+    const next = !isSidebarCollapsed;
+    setIsSidebarCollapsed(next);
+    try {
+      localStorage.setItem("mesh_sidebar_collapsed", next ? "true" : "false");
+    } catch (e) {
+      // ignore
+    }
+    window.dispatchEvent(new CustomEvent("mesh-sidebar-toggle", { detail: { isCollapsed: next } }));
+  };
 
   const handleLockKiosk = () => {
     window.dispatchEvent(new Event("mesh-lock-kiosk"));
   };
 
   return (
-    <header className="h-16 border-b border-border/80 bg-card/60 backdrop-blur-md px-8 flex items-center justify-between sticky top-0 z-30 transition-colors select-none">
-      {/* Search & Barcode Quick Scan */}
+    <header className="h-16 border-b border-border/80 bg-card/60 backdrop-blur-md px-6 lg:px-8 flex items-center justify-between sticky top-0 z-30 transition-colors select-none">
+      {/* Sidebar Toggle & Barcode Quick Scan */}
       <div className="flex items-center gap-3 w-96">
+        <button
+          onClick={handleToggleSidebar}
+          className="h-9 w-9 rounded-lg border border-border/70 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/70 transition-colors active:scale-[0.95] shrink-0"
+          title="Toggle Navigation Sidebar (Ctrl+B)"
+        >
+          <PanelLeft className="h-4 w-4" />
+        </button>
+
         <div className="relative w-full">
           <Scan className="absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
           <Input

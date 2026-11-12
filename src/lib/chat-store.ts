@@ -200,6 +200,25 @@ class ChatStoreClass {
     return newMsg;
   }
 
+  public postMessage(msg: ChatMessage): ChatMessage {
+    const targetChannel = msg.channelId;
+    const currentMsgs = this.state.messages[targetChannel] || [];
+    this.state.messages[targetChannel] = [...currentMsgs, msg];
+
+    this.state.channels = this.state.channels.map((c) =>
+      c.id === targetChannel
+        ? {
+            ...c,
+            lastMessageSnippet: msg.content.length > 50 ? msg.content.substring(0, 50) + "..." : msg.content,
+            lastMessageTimestamp: msg.timestamp,
+          }
+        : c
+    );
+
+    this.persist();
+    return msg;
+  }
+
   // ── BUZZ AGENTIC SLASH COMMAND ENGINE ──
 
   private handleSlashCommand(commandText: string, channelId: string): ChatMessage {

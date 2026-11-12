@@ -22,6 +22,9 @@ export const routePermissions: RoutePermission[] = [
   { pattern: /^\/settings/, allowedRoles: ["admin"], title: "Settings & System Config" },
 
   // Supervisor & Admin
+  { pattern: /^\/projects/, allowedRoles: ["operator", "supervisor", "admin", "maintenance"], title: "Projects & Tasks / To-Do" },
+  { pattern: /^\/chat/, allowedRoles: ["operator", "supervisor", "admin", "maintenance"], title: "Team Chat & Channels" },
+  { pattern: /^\/mail/, allowedRoles: ["operator", "supervisor", "admin"], title: "Company Mail & Inboxes" },
   { pattern: /^\/orders/, allowedRoles: ["supervisor", "admin"], title: "Work Orders & Runcards" },
   { pattern: /^\/supervisor/, allowedRoles: ["supervisor", "admin"], title: "Supervisor Dispatch" },
   { pattern: /^\/maintenance/, allowedRoles: ["supervisor", "admin", "maintenance"], title: "Preventative Maintenance" },

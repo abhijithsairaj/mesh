@@ -1,8 +1,8 @@
 "use client";
 
 import { useState, useEffect } from "react";
-import { MailCraftStore } from "@/lib/mailcraft-store";
-import { CommunicationModulesConfig } from "@/types/mesh-mailcraft";
+import { MeshMailStore } from "@/lib/mail-store";
+import { CommunicationModulesConfig } from "@/types/mesh-mail";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -19,27 +19,27 @@ import {
 
 export function CommunicationModulesCard() {
   const [config, setConfig] = useState<CommunicationModulesConfig>(
-    MailCraftStore.getState().modulesConfig
+    MeshMailStore.getState().modulesConfig
   );
   const [toast, setToast] = useState<string | null>(null);
 
   useEffect(() => {
-    const unsub = MailCraftStore.subscribe(() => {
-      setConfig({ ...MailCraftStore.getState().modulesConfig });
+    const unsub = MeshMailStore.subscribe(() => {
+      setConfig({ ...MeshMailStore.getState().modulesConfig });
     });
     return unsub;
   }, []);
 
   const handleToggle = (key: keyof CommunicationModulesConfig) => {
     const nextVal = !config[key];
-    MailCraftStore.updateModulesConfig({ [key]: nextVal });
+    MeshMailStore.updateModulesConfig({ [key]: nextVal });
     setToast(`Module configuration updated.`);
     setTimeout(() => setToast(null), 2500);
   };
 
   const handleApplyPreset = (preset: "shopfloor_kiosk" | "office_quality" | "executive_suite") => {
     if (preset === "shopfloor_kiosk") {
-      MailCraftStore.updateModulesConfig({
+      MeshMailStore.updateModulesConfig({
         chatEnabled: true,
         agenticActionsEnabled: true,
         mailEnabled: false,
@@ -49,7 +49,7 @@ export function CommunicationModulesCard() {
       });
       setToast("Preset applied: Shopfloor Kiosk (Chat-Only).");
     } else if (preset === "office_quality") {
-      MailCraftStore.updateModulesConfig({
+      MeshMailStore.updateModulesConfig({
         chatEnabled: true,
         agenticActionsEnabled: true,
         mailEnabled: true,
@@ -59,7 +59,7 @@ export function CommunicationModulesCard() {
       });
       setToast("Preset applied: Office & Quality (Full Suite).");
     } else {
-      MailCraftStore.updateModulesConfig({
+      MeshMailStore.updateModulesConfig({
         chatEnabled: true,
         agenticActionsEnabled: true,
         mailEnabled: true,
@@ -79,10 +79,10 @@ export function CommunicationModulesCard() {
           <div>
             <CardTitle className="text-base font-semibold flex items-center gap-2">
               <Sliders className="h-4 w-4 text-primary" />
-              Communication & Collaboration Modules (Chatto + MailCraft)
+              Communication & Collaboration Modules (Chat & Company Mail)
             </CardTitle>
             <CardDescription className="text-xs">
-              Configure real-time shopfloor chat, Outlook-grade email, calendar, and contacts per workstation profile.
+              Configure real-time shopfloor chat, enterprise 3-pane email, plant calendar, and contacts per workstation profile.
             </CardDescription>
           </div>
           {toast && (
@@ -178,15 +178,15 @@ export function CommunicationModulesCard() {
             </Button>
           </div>
 
-          {/* Module 3: MailCraft Email */}
+          {/* Module 3: MESH Company Email */}
           <div className="p-3 rounded-xl border border-border/70 bg-card flex items-center justify-between gap-3">
             <div className="flex items-center gap-2.5 min-w-0">
               <div className="h-8 w-8 rounded-lg bg-emerald-500/10 text-emerald-600 flex items-center justify-center shrink-0">
                 <Mail className="h-4 w-4" />
               </div>
               <div className="min-w-0">
-                <div className="font-semibold text-xs text-foreground truncate">MailCraft 3-Pane Email</div>
-                <div className="text-[11px] text-muted-foreground truncate">Outlook folders, drafts & dual view</div>
+                <div className="font-semibold text-xs text-foreground truncate">MESH Company Email (3-Pane)</div>
+                <div className="text-[11px] text-muted-foreground truncate">Standard folders, drafts & dual view</div>
               </div>
             </div>
             <Button

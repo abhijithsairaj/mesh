@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect } from "react";
+import { useState, useEffect, useCallback } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
@@ -37,9 +37,11 @@ import {
   Users,
   ShieldAlert,
   GitPullRequest,
-  Lock,
   MessageSquare,
   Mail,
+  FolderKanban,
+  PanelLeftClose,
+  PanelLeft,
 } from "lucide-react";
 
 interface NavItem {
@@ -63,6 +65,7 @@ const allNavGroups: NavGroup[] = [
     archetype: "manufacturing",
     items: [
       { title: "Executive Cockpit", href: "/executive", icon: LayoutDashboard, roles: ["admin"] },
+      { title: "Projects & Tasks / To-Do", href: "/projects", icon: FolderKanban, badge: "4 Active", roles: ["operator", "supervisor", "admin", "maintenance"] },
       { title: "Work Orders & Runcards", href: "/orders", icon: Box, badge: "4 Active", roles: ["supervisor", "admin"] },
       { title: "Job Costing & Valuation", href: "/costing", icon: Coins, roles: ["admin"] },
     ],
@@ -91,7 +94,7 @@ const allNavGroups: NavGroup[] = [
       { title: "Supervisor Dispatch", href: "/supervisor", icon: CalendarClock, roles: ["supervisor", "admin"] },
       { title: "Machine Fleet Kiosk", href: "/production", icon: Cpu, badge: "8 Running", roles: ["operator", "supervisor", "admin", "maintenance"] },
       { title: "Operator Timesheets", href: "/timesheets", icon: Timer, roles: ["operator", "supervisor", "admin"] },
-      { title: "Preventative Maintenance", href: "/maintenance", icon: Wrench, badge: "2 Due", roles: ["supervisor", "admin", "maintenance"] },
+      { title: "Preventative Maintenance", href: "/maintenance", icon: Wrench, badge: "2 Due", roles: ["operator", "supervisor", "admin", "maintenance"] },
     ],
   },
   {
@@ -186,6 +189,7 @@ const allNavGroups: NavGroup[] = [
 export function MeshSidebar() {
   const pathname = usePathname();
   const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
+  const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>([
     "manufacturing",
     "events",
@@ -193,16 +197,29 @@ export function MeshSidebar() {
     "hospitality",
   ]);
 
+  const toggleCollapse = useCallback(() => {
+    setIsCollapsed((prev) => {
+      const next = !prev;
+      try {
+        localStorage.setItem("mesh_sidebar_collapsed", next ? "true" : "false");
+      } catch (e) {
+        // ignore
+      }
+      window.dispatchEvent(new CustomEvent("mesh-sidebar-toggle", { detail: { isCollapsed: next } }));
+      return next;
+    });
+  }, []);
+
   useEffect(() => {
     try {
       const savedOp = localStorage.getItem("mesh_active_operator");
-      if (savedOp) {
-        setOperator(JSON.parse(savedOp));
-      }
+      if (savedOp) setOperator(JSON.parse(savedOp));
+
       const savedArch = localStorage.getItem("mesh_active_archetypes");
-      if (savedArch) {
-        setActiveArchetypes(JSON.parse(savedArch));
-      }
+      if (savedArch) setActiveArchetypes(JSON.parse(savedArch));
+
+      const savedCollapsed = localStorage.getItem("mesh_sidebar_collapsed");
+      if (savedCollapsed === "true") setIsCollapsed(true);
     } catch (e) {
       // ignore
     }
@@ -215,21 +232,34 @@ export function MeshSidebar() {
       if (e.detail) setActiveArchetypes(e.detail);
     };
 
+    const sidebarHandler = (e: any) => {
+      if (e.detail && typeof e.detail.isCollapsed === "boolean") {
+        setIsCollapsed(e.detail.isCollapsed);
+      }
+    };
+
+    const keyHandler = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
+        e.preventDefault();
+        toggleCollapse();
+      }
+    };
+
     window.addEventListener("mesh-operator-changed", opHandler);
     window.addEventListener("mesh-archetypes-changed", archHandler);
+    window.addEventListener("mesh-sidebar-toggle", sidebarHandler);
+    window.addEventListener("keydown", keyHandler);
 
     return () => {
       window.removeEventListener("mesh-operator-changed", opHandler);
       window.removeEventListener("mesh-archetypes-changed", archHandler);
+      window.removeEventListener("mesh-sidebar-toggle", sidebarHandler);
+      window.removeEventListener("keydown", keyHandler);
     };
-  }, []);
+  }, [toggleCollapse]);
 
   const userRole = operator.role || "operator";
 
-  // Filter groups:
-  // 1. Archetype must be active (or universal)
-  // 2. Filter items by user role
-  // 3. Drop empty groups
   const visibleGroups = allNavGroups
     .filter((g) => g.archetype === "universal" || activeArchetypes.includes(g.archetype as Archetype))
     .map((g) => ({
@@ -239,36 +269,56 @@ export function MeshSidebar() {
     .filter((g) => g.items.length > 0);
 
   return (
-    <aside className="w-72 border-r border-border/80 bg-card/75 backdrop-blur-md flex flex-col h-screen sticky top-0 select-none transition-colors">
+    <aside
+      className={cn(
+        "border-r border-border/80 bg-card/75 backdrop-blur-md flex flex-col h-screen sticky top-0 select-none transition-[width] duration-200 ease-in-out shrink-0 z-40",
+        isCollapsed ? "w-[68px]" : "w-72"
+      )}
+    >
       {/* Brand Header */}
-      <div className="p-5 border-b border-border/80 flex items-center justify-between">
-        <Link href="/" className="flex items-center gap-3 group">
-          <div className="h-10 w-10 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-black text-xl tracking-wider shadow-sm transition-transform group-hover:scale-105">
+      <div className={cn("border-b border-border/80 flex items-center justify-between", isCollapsed ? "p-3.5" : "p-4")}>
+        <Link href="/" className="flex items-center gap-2.5 group overflow-hidden" title="MESH Enterprise (Ctrl+B)">
+          <div className="h-9 w-9 rounded-xl bg-primary flex items-center justify-center text-primary-foreground font-black text-lg tracking-wider shadow-sm transition-transform group-hover:scale-105 shrink-0">
             M
           </div>
-          <div>
-            <div className="font-bold text-base tracking-tight text-foreground flex items-center gap-2">
-              <span>MESH</span>
+          {!isCollapsed && (
+            <div className="min-w-0">
+              <div className="font-bold text-sm tracking-tight text-foreground flex items-center gap-1.5">
+                <span>MESH</span>
+              </div>
+              <p className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium truncate">
+                <Building2 className="h-3 w-3 text-primary/70 shrink-0" /> Jayon Surgical
+              </p>
             </div>
-            <p className="text-xs text-muted-foreground flex items-center gap-1 font-medium mt-0.5">
-              <Building2 className="h-3.5 w-3.5 text-primary/70" /> Jayon Surgical MES
-            </p>
-          </div>
+          )}
         </Link>
+
+        {/* Toggle Button */}
+        <button
+          onClick={toggleCollapse}
+          className="h-7 w-7 rounded-lg flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/80 transition-colors active:scale-[0.95]"
+          title={isCollapsed ? "Expand Sidebar (Ctrl+B)" : "Collapse to Rail (Ctrl+B)"}
+        >
+          {isCollapsed ? <PanelLeft className="h-4 w-4" /> : <PanelLeftClose className="h-4 w-4" />}
+        </button>
       </div>
 
       {/* Nav Groups filtered by Role & Active Archetypes */}
-      <div className="flex-1 overflow-y-auto px-4 py-5 space-y-6">
+      <div className={cn("flex-1 overflow-y-auto space-y-5", isCollapsed ? "px-2 py-4" : "px-3.5 py-4")}>
         {visibleGroups.map((group) => (
-          <div key={group.label} className="space-y-1.5">
-            <div className="px-3 text-[10px] font-bold tracking-wider text-muted-foreground uppercase opacity-80 flex items-center justify-between">
-              <span>{group.label}</span>
-              {group.archetype !== "universal" && (
-                <span className="text-[9px] lowercase font-mono opacity-50">
-                  {group.archetype}
-                </span>
-              )}
-            </div>
+          <div key={group.label} className="space-y-1">
+            {!isCollapsed ? (
+              <div className="px-2.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase opacity-80 flex items-center justify-between">
+                <span>{group.label}</span>
+                {group.archetype !== "universal" && (
+                  <span className="text-[9px] lowercase font-mono opacity-50">
+                    {group.archetype}
+                  </span>
+                )}
+              </div>
+            ) : (
+              <div className="h-px bg-border/60 mx-1 my-1.5" />
+            )}
             <div className="space-y-1">
               {group.items.map((item) => {
                 const Icon = item.icon;
@@ -277,26 +327,29 @@ export function MeshSidebar() {
                   <Link
                     key={item.href}
                     href={item.href}
+                    title={isCollapsed ? `${item.title}${item.badge ? ` (${item.badge})` : ""}` : undefined}
                     className={cn(
-                      "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-[background-color,color,transform] duration-100 ease-out active:scale-[0.98]",
+                      "flex items-center rounded-lg text-xs font-medium transition-[background-color,color,transform] duration-100 ease-out active:scale-[0.97] relative group",
+                      isCollapsed ? "justify-center p-2.5" : "justify-between px-2.5 py-2",
                       isActive
                         ? "bg-primary text-primary-foreground shadow-xs font-semibold"
                         : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
                     )}
                   >
-                    <div className="flex items-center gap-3">
+                    <div className={cn("flex items-center", isCollapsed ? "justify-center" : "gap-2.5 min-w-0")}>
                       <Icon
                         className={cn(
                           "h-4 w-4 shrink-0",
                           isActive ? "text-primary-foreground" : "text-muted-foreground"
                         )}
                       />
-                      <span className="truncate">{item.title}</span>
+                      {!isCollapsed && <span className="truncate">{item.title}</span>}
                     </div>
-                    {item.badge && (
+
+                    {!isCollapsed && item.badge && (
                       <span
                         className={cn(
-                          "text-[10px] font-semibold px-2 py-0.5 rounded-full shrink-0",
+                          "text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 font-mono",
                           isActive
                             ? "bg-primary-foreground/20 text-primary-foreground"
                             : "bg-muted text-muted-foreground"
@@ -304,6 +357,10 @@ export function MeshSidebar() {
                       >
                         {item.badge}
                       </span>
+                    )}
+
+                    {isCollapsed && item.badge && (
+                      <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary" />
                     )}
                   </Link>
                 );
@@ -313,46 +370,58 @@ export function MeshSidebar() {
         ))}
       </div>
 
-      {/* Footer System Status & Settings Link (Admin Only) */}
-      <div className="p-4 border-t border-border/80 bg-muted/20 space-y-2">
+      {/* Footer System Status & Settings Link */}
+      <div className={cn("border-t border-border/80 bg-muted/20 space-y-2", isCollapsed ? "p-2 text-center" : "p-3")}>
         {userRole === "admin" ? (
           <Link
             href="/settings"
+            title="Settings & Archetypes"
             className={cn(
-              "flex items-center justify-between px-3 py-2 rounded-lg text-xs font-medium transition-colors",
+              "flex items-center rounded-lg text-xs font-medium transition-colors",
+              isCollapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5",
               pathname === "/settings"
                 ? "bg-primary text-primary-foreground font-semibold"
                 : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
             )}
           >
-            <div className="flex items-center gap-3">
-              <Settings className="h-4 w-4" />
-              <span>Settings & Archetypes</span>
+            <div className="flex items-center gap-2">
+              <Settings className="h-4 w-4 shrink-0" />
+              {!isCollapsed && <span>Settings</span>}
             </div>
-            <span className="text-[11px] font-mono opacity-80">v0.09</span>
+            {!isCollapsed && <span className="text-[10px] font-mono opacity-80">v0.09</span>}
           </Link>
         ) : (
-          <div className="px-3 py-2 rounded-lg bg-card border border-border/60 text-xs flex items-center justify-between">
-            <div className="flex items-center gap-2">
-              <span className="h-2 w-2 rounded-full bg-emerald-500"></span>
-              <span className="font-semibold text-foreground truncate">{operator.name}</span>
+          <div
+            className={cn(
+              "rounded-lg bg-card border border-border/60 text-xs flex items-center",
+              isCollapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
+            )}
+            title={`${operator.name} (${userRole})`}
+          >
+            <div className="flex items-center gap-1.5">
+              <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0"></span>
+              {!isCollapsed && <span className="font-semibold text-foreground truncate">{operator.name}</span>}
             </div>
-            <span className="text-[10px] uppercase font-mono font-bold text-muted-foreground">
-              {userRole}
-            </span>
+            {!isCollapsed && (
+              <span className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
+                {userRole}
+              </span>
+            )}
           </div>
         )}
 
-        <div className="px-3 pt-2 flex items-center justify-between text-[11px] text-muted-foreground border-t border-border/40">
-          <div className="flex items-center gap-2">
-            <span className="relative flex h-2 w-2">
-              <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
-              <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
-            </span>
-            <span className="font-medium text-foreground/80">Local Core Active</span>
+        {!isCollapsed && (
+          <div className="px-2 pt-1 flex items-center justify-between text-[10px] text-muted-foreground border-t border-border/40">
+            <div className="flex items-center gap-1.5">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-emerald-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-emerald-500"></span>
+              </span>
+              <span className="font-medium text-foreground/80">Local Core</span>
+            </div>
+            <span className="font-mono text-[9px]">Port 3001</span>
           </div>
-          <span className="font-mono text-[10px]">Port 3001</span>
-        </div>
+        )}
       </div>
     </aside>
   );
