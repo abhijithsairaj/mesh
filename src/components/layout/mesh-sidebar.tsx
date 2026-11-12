@@ -1,190 +1,19 @@
 "use client";
 
-import { useState, useEffect, useCallback } from "react";
+import { useState, useEffect, useCallback, useRef } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Archetype, TerminalRole, TerminalOperator } from "@/types/mesh-terminal";
 import { initialOperators } from "@/lib/terminal-mock-data";
+import { allNavGroups, NavGroup } from "./mesh-nav-data";
 import {
-  LayoutDashboard,
-  Box,
-  Compass,
-  FileCode,
-  Warehouse,
-  Wrench,
-  CalendarClock,
-  Cpu,
-  Scissors,
-  Droplets,
-  Sparkles,
-  QrCode,
-  CheckCircle2,
-  AlertTriangle,
-  FileBadge,
-  PackageCheck,
-  Truck,
   Building2,
   Settings,
-  Coins,
-  Wind,
-  FileSpreadsheet,
-  Timer,
-  Award,
-  Calendar,
-  Shirt,
-  Coffee,
-  Users,
-  ShieldAlert,
-  GitPullRequest,
-  MessageSquare,
-  Mail,
-  FolderKanban,
   PanelLeftClose,
   PanelLeft,
+  Layers,
 } from "lucide-react";
-
-interface NavItem {
-  title: string;
-  href: string;
-  icon: React.ComponentType<{ className?: string }>;
-  badge?: string;
-  roles: TerminalRole[];
-}
-
-interface NavGroup {
-  label: string;
-  archetype: Archetype | "universal";
-  items: NavItem[];
-}
-
-const allNavGroups: NavGroup[] = [
-  // ── MANUFACTURING POD ──
-  {
-    label: "Executive & Planning",
-    archetype: "manufacturing",
-    items: [
-      { title: "Executive Cockpit", href: "/executive", icon: LayoutDashboard, roles: ["admin"] },
-      { title: "Projects & Tasks / To-Do", href: "/projects", icon: FolderKanban, badge: "4 Active", roles: ["operator", "supervisor", "admin", "maintenance"] },
-      { title: "Work Orders & Runcards", href: "/orders", icon: Box, badge: "4 Active", roles: ["supervisor", "admin"] },
-      { title: "Job Costing & Valuation", href: "/costing", icon: Coins, roles: ["admin"] },
-    ],
-  },
-  {
-    label: "Engineering & CAD/CAM",
-    archetype: "manufacturing",
-    items: [
-      { title: "Bio-Design Review", href: "/engineering/design", icon: Compass, badge: "1 New", roles: ["admin"] },
-      { title: "CAM & Machine Setup", href: "/engineering/cam", icon: FileCode, roles: ["admin"] },
-      { title: "ECN Change Control", href: "/engineering/ecn", icon: GitPullRequest, badge: "2 ECN", roles: ["admin"] },
-    ],
-  },
-  {
-    label: "Inventory & Tool Crib",
-    archetype: "manufacturing",
-    items: [
-      { title: "Raw Material Store", href: "/store/raw-materials", icon: Warehouse, badge: "1 Q-Hold", roles: ["supervisor", "admin"] },
-      { title: "Tools & Accessories", href: "/store/tooling", icon: Wrench, roles: ["supervisor", "admin"] },
-    ],
-  },
-  {
-    label: "Shopfloor Operations",
-    archetype: "manufacturing",
-    items: [
-      { title: "Supervisor Dispatch", href: "/supervisor", icon: CalendarClock, roles: ["supervisor", "admin"] },
-      { title: "Machine Fleet Kiosk", href: "/production", icon: Cpu, badge: "8 Running", roles: ["operator", "supervisor", "admin", "maintenance"] },
-      { title: "Operator Timesheets", href: "/timesheets", icon: Timer, roles: ["operator", "supervisor", "admin"] },
-      { title: "Preventative Maintenance", href: "/maintenance", icon: Wrench, badge: "2 Due", roles: ["operator", "supervisor", "admin", "maintenance"] },
-    ],
-  },
-  {
-    label: "Finishing & Post-Processing",
-    archetype: "manufacturing",
-    items: [
-      { title: "Deburring Bench", href: "/operations/deburring", icon: Scissors, roles: ["operator", "supervisor", "admin"] },
-      { title: "Cleaning & Passivation", href: "/operations/cleaning", icon: Droplets, roles: ["operator", "supervisor", "admin"] },
-      { title: "Buffing & Surface Finishing", href: "/operations/buffing", icon: Sparkles, roles: ["operator", "supervisor", "admin"] },
-      { title: "Fiber Laser Marking & UDI", href: "/operations/laser-marking", icon: QrCode, roles: ["operator", "supervisor", "admin"] },
-    ],
-  },
-  {
-    label: "Quality & Safety Compliance",
-    archetype: "manufacturing",
-    items: [
-      { title: "QC Inspection (FAI / Final)", href: "/quality/qc", icon: CheckCircle2, roles: ["supervisor", "admin"] },
-      { title: "NCR Disposition Board", href: "/quality/ncr", icon: AlertTriangle, badge: "1 Logged", roles: ["supervisor", "admin"] },
-      { title: "QA eDHR Batch Release", href: "/quality/qa", icon: FileBadge, roles: ["admin"] },
-      { title: "LOTO Safety & Isolation PIN", href: "/safety/loto", icon: ShieldAlert, badge: "1 Active", roles: ["supervisor", "admin", "maintenance"] },
-      { title: "Competency & Certifications", href: "/compliance/competency", icon: Award, roles: ["admin"] },
-    ],
-  },
-  {
-    label: "Cleanroom, Delivery & ERP",
-    archetype: "manufacturing",
-    items: [
-      { title: "Cleanroom Environmental", href: "/cleanroom", icon: Wind, badge: "Class 7", roles: ["supervisor", "admin"] },
-      { title: "Cleanroom Packaging", href: "/packaging", icon: PackageCheck, roles: ["operator", "supervisor", "admin"] },
-      { title: "Dispatch & Logistics", href: "/dispatch", icon: Truck, roles: ["admin"] },
-      { title: "Accounting & ERP Bridge", href: "/accounting", icon: FileSpreadsheet, roles: ["admin"] },
-    ],
-  },
-
-  // ── EVENTS POD ──
-  {
-    label: "Events & Live Production",
-    archetype: "events",
-    items: [
-      { title: "Event Command Center", href: "/events", icon: Calendar, badge: "ON AIR", roles: ["operator", "supervisor", "admin"] },
-    ],
-  },
-
-  // ── APPAREL POD ──
-  {
-    label: "Apparel & Technical Garments",
-    archetype: "apparel",
-    items: [
-      { title: "Tech Packs & CMT Pipeline", href: "/apparel", icon: Shirt, badge: "2 Active", roles: ["operator", "supervisor", "admin"] },
-    ],
-  },
-
-  // ── HOSPITALITY POD ──
-  {
-    label: "Hospitality & Kiosk POS",
-    archetype: "hospitality",
-    items: [
-      { title: "POS & Stock Par Control", href: "/hospitality", icon: Coffee, badge: "Live POS", roles: ["operator", "supervisor", "admin"] },
-    ],
-  },
-
-  // ── UNIVERSAL COMMUNICATIONS & PLATFORM ──
-  {
-    label: "Communications & Mail Hub",
-    archetype: "universal",
-    items: [
-      {
-        title: "Team Chat & Channels",
-        href: "/chat",
-        icon: MessageSquare,
-        badge: "Live",
-        roles: ["operator", "supervisor", "admin", "maintenance"],
-      },
-      {
-        title: "Company Mail & Inboxes",
-        href: "/mail",
-        icon: Mail,
-        badge: "2 New",
-        roles: ["operator", "supervisor", "admin"],
-      },
-    ],
-  },
-  {
-    label: "Administration & Roster",
-    archetype: "universal",
-    items: [
-      { title: "Operators & Terminal Roster", href: "/people", icon: Users, badge: "4 Active", roles: ["admin"] },
-    ],
-  },
-];
 
 export function MeshSidebar() {
   const pathname = usePathname();
@@ -192,10 +21,16 @@ export function MeshSidebar() {
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>([
     "manufacturing",
+    "services",
+    "healthcare",
     "events",
     "apparel",
     "hospitality",
   ]);
+  const [focusedArchetype, setFocusedArchetype] = useState<Archetype | "all">("all");
+
+  const scrollContainerRef = useRef<HTMLDivElement | null>(null);
+  const activeItemRef = useRef<HTMLAnchorElement | null>(null);
 
   const toggleCollapse = useCallback(() => {
     setIsCollapsed((prev) => {
@@ -209,6 +44,20 @@ export function MeshSidebar() {
       return next;
     });
   }, []);
+
+  // Auto-scroll active section to vertical center of sidepanel
+  useEffect(() => {
+    if (activeItemRef.current && scrollContainerRef.current) {
+      const timer = setTimeout(() => {
+        activeItemRef.current?.scrollIntoView({
+          behavior: "smooth",
+          block: "center",
+          inline: "nearest",
+        });
+      }, 80);
+      return () => clearTimeout(timer);
+    }
+  }, [pathname, isCollapsed]);
 
   useEffect(() => {
     try {
@@ -260,8 +109,14 @@ export function MeshSidebar() {
 
   const userRole = operator.role || "operator";
 
+  // Filter groups by user role, provisioned archetypes, and quick focus filter
   const visibleGroups = allNavGroups
-    .filter((g) => g.archetype === "universal" || activeArchetypes.includes(g.archetype as Archetype))
+    .filter((g) => {
+      if (g.archetype === "universal") return true;
+      if (!activeArchetypes.includes(g.archetype as Archetype)) return false;
+      if (focusedArchetype !== "all" && g.archetype !== focusedArchetype) return false;
+      return true;
+    })
     .map((g) => ({
       ...g,
       items: g.items.filter((item) => item.roles.includes(userRole)),
@@ -303,71 +158,131 @@ export function MeshSidebar() {
         </button>
       </div>
 
-      {/* Nav Groups filtered by Role & Active Archetypes */}
-      <div className={cn("flex-1 overflow-y-auto space-y-5", isCollapsed ? "px-2 py-4" : "px-3.5 py-4")}>
-        {visibleGroups.map((group) => (
-          <div key={group.label} className="space-y-1">
-            {!isCollapsed ? (
-              <div className="px-2.5 text-[10px] font-bold tracking-wider text-muted-foreground uppercase opacity-80 flex items-center justify-between">
-                <span>{group.label}</span>
-                {group.archetype !== "universal" && (
-                  <span className="text-[9px] lowercase font-mono opacity-50">
-                    {group.archetype}
-                  </span>
-                )}
-              </div>
-            ) : (
-              <div className="h-px bg-border/60 mx-1 my-1.5" />
-            )}
-            <div className="space-y-1">
-              {group.items.map((item) => {
-                const Icon = item.icon;
-                const isActive = pathname === item.href;
-                return (
-                  <Link
-                    key={item.href}
-                    href={item.href}
-                    title={isCollapsed ? `${item.title}${item.badge ? ` (${item.badge})` : ""}` : undefined}
-                    className={cn(
-                      "flex items-center rounded-lg text-xs font-medium transition-[background-color,color,transform] duration-100 ease-out active:scale-[0.97] relative group",
-                      isCollapsed ? "justify-center p-2.5" : "justify-between px-2.5 py-2",
-                      isActive
-                        ? "bg-primary text-primary-foreground shadow-xs font-semibold"
-                        : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
-                    )}
-                  >
-                    <div className={cn("flex items-center", isCollapsed ? "justify-center" : "gap-2.5 min-w-0")}>
-                      <Icon
-                        className={cn(
-                          "h-4 w-4 shrink-0",
-                          isActive ? "text-primary-foreground" : "text-muted-foreground"
-                        )}
-                      />
-                      {!isCollapsed && <span className="truncate">{item.title}</span>}
-                    </div>
-
-                    {!isCollapsed && item.badge && (
-                      <span
-                        className={cn(
-                          "text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 font-mono",
-                          isActive
-                            ? "bg-primary-foreground/20 text-primary-foreground"
-                            : "bg-muted text-muted-foreground"
-                        )}
-                      >
-                        {item.badge}
-                      </span>
-                    )}
-
-                    {isCollapsed && item.badge && (
-                      <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary" />
-                    )}
-                  </Link>
-                );
-              })}
-            </div>
+      {/* Quick Archetype Workspace Switcher (Gauzy Multi-Tenant Workspace Selector) */}
+      {!isCollapsed && (
+        <div className="px-3.5 py-2.5 border-b border-border/70 bg-muted/20">
+          <div className="flex items-center justify-between text-[11px] font-semibold text-muted-foreground mb-1.5">
+            <span className="flex items-center gap-1">
+              <Layers className="h-3 w-3 text-primary" /> Workspace Pod
+            </span>
+            <span className="text-[10px] font-mono text-primary uppercase font-bold">
+              {focusedArchetype === "all" ? "All" : focusedArchetype}
+            </span>
           </div>
-        ))}
+          <div className="grid grid-cols-3 gap-1">
+            {[
+              { id: "all", label: "All" },
+              { id: "manufacturing", label: "Mfg" },
+              { id: "services", label: "Services" },
+              { id: "healthcare", label: "Clinical" },
+              { id: "events", label: "Events" },
+              { id: "apparel", label: "Apparel" },
+            ].map((arch) => (
+              <button
+                key={arch.id}
+                onClick={() => setFocusedArchetype(arch.id as any)}
+                className={cn(
+                  "h-6 px-1 rounded-md text-[10px] font-medium transition-all text-center truncate active:scale-[0.97]",
+                  focusedArchetype === arch.id
+                    ? "bg-primary text-primary-foreground font-bold shadow-xs"
+                    : "bg-background/80 text-muted-foreground hover:bg-muted hover:text-foreground border border-border/60"
+                )}
+                title={`Filter workspace to ${arch.label}`}
+              >
+                {arch.label}
+              </button>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Nav Groups filtered by Role & Active Archetypes (Auto-scrolled to Center) */}
+      <div
+        ref={scrollContainerRef}
+        className={cn("flex-1 overflow-y-auto space-y-5 scroll-smooth", isCollapsed ? "px-2 py-4" : "px-3.5 py-4")}
+      >
+        {visibleGroups.map((group) => {
+          const isGroupActive = group.items.some(
+            (item) => pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href))
+          );
+
+          return (
+            <div key={group.label} className="space-y-1">
+              {!isCollapsed ? (
+                <div
+                  className={cn(
+                    "px-2.5 text-[10px] font-bold tracking-wider uppercase flex items-center justify-between transition-colors",
+                    isGroupActive ? "text-primary font-extrabold" : "text-muted-foreground opacity-80"
+                  )}
+                >
+                  <div className="flex items-center gap-1.5">
+                    {isGroupActive && <span className="h-1.5 w-1.5 rounded-full bg-primary animate-pulse" />}
+                    <span>{group.label}</span>
+                  </div>
+                  {isGroupActive ? (
+                    <span className="text-[9px] px-1.5 py-0.2 rounded-full bg-primary/10 text-primary font-mono lowercase">
+                      active
+                    </span>
+                  ) : group.archetype !== "universal" ? (
+                    <span className="text-[9px] lowercase font-mono opacity-50">{group.archetype}</span>
+                  ) : null}
+                </div>
+              ) : (
+                <div className="h-px bg-border/60 mx-1 my-1.5" />
+              )}
+
+              <div className="space-y-1">
+                {group.items.map((item) => {
+                  const Icon = item.icon;
+                  const isActive = pathname === item.href || (item.href !== "/" && pathname.startsWith(item.href));
+
+                  return (
+                    <Link
+                      key={item.href}
+                      href={item.href}
+                      ref={isActive ? activeItemRef : undefined}
+                      title={isCollapsed ? `${item.title}${item.badge ? ` (${item.badge})` : ""}` : undefined}
+                      className={cn(
+                        "flex items-center rounded-lg text-xs font-medium transition-[background-color,color,transform] duration-150 ease-out active:scale-[0.97] relative group",
+                        isCollapsed ? "justify-center p-2.5" : "justify-between px-2.5 py-2",
+                        isActive
+                          ? "bg-primary text-primary-foreground shadow-xs font-semibold ring-1 ring-primary/40 ring-offset-1 ring-offset-background"
+                          : "text-muted-foreground hover:bg-muted/70 hover:text-foreground"
+                      )}
+                    >
+                      <div className={cn("flex items-center", isCollapsed ? "justify-center" : "gap-2.5 min-w-0")}>
+                        <Icon
+                          className={cn(
+                            "h-4 w-4 shrink-0 transition-transform group-hover:scale-105",
+                            isActive ? "text-primary-foreground" : "text-muted-foreground"
+                          )}
+                        />
+                        {!isCollapsed && <span className="truncate">{item.title}</span>}
+                      </div>
+
+                      {!isCollapsed && item.badge && (
+                        <span
+                          className={cn(
+                            "text-[9px] font-semibold px-1.5 py-0.5 rounded-full shrink-0 font-mono",
+                            isActive
+                              ? "bg-primary-foreground/20 text-primary-foreground"
+                              : "bg-muted text-muted-foreground"
+                          )}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+
+                      {isCollapsed && item.badge && (
+                        <span className="absolute top-1 right-1 h-2 w-2 rounded-full bg-primary ring-2 ring-background" />
+                      )}
+                    </Link>
+                  );
+                })}
+              </div>
+            </div>
+          );
+        })}
       </div>
 
       {/* Footer System Status & Settings Link */}

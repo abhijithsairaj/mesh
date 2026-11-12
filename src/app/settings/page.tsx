@@ -21,6 +21,8 @@ import {
   Coffee,
   Check,
   Sparkles,
+  Briefcase,
+  Stethoscope,
 } from "lucide-react";
 
 export default function SettingsPage() {
@@ -70,6 +72,18 @@ export default function SettingsPage() {
       description: "Precision CNC fleet (Swiss, 5-Axis VMC, Wire EDM), Raw Material Store, Cleanroom ISO Class 7, QC FAI, LOTO Safety & ECN.",
       isPrimary: true,
       icon: Building2,
+    },
+    {
+      id: "services",
+      title: "Professional Services & Contracting Pod (Gauzy ERP)",
+      description: "Client Invoicing & Billing, Expense Claims & Reimbursements, Client CRM Directory, Contractor Rate Cards, and Project Portfolios.",
+      icon: Briefcase,
+    },
+    {
+      id: "healthcare",
+      title: "Healthcare & Clinical Case Pod",
+      description: "Patient-Specific Implants (PSI) clearances, Doctor & Surgeon Consultations, Bio-Design Reviews, and Medical Regulatory Filings.",
+      icon: Stethoscope,
     },
     {
       id: "events",

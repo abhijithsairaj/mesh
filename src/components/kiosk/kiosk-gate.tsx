@@ -48,10 +48,13 @@ export function KioskGate({ children }: KioskGateProps) {
         localStorage.setItem("mesh_active_operator", JSON.stringify(safe));
       }
 
-      // Default primary archetype: manufacturing
+      // Default active archetypes: full enterprise suite
       const savedArch = localStorage.getItem("mesh_active_archetypes");
       if (!savedArch) {
-        localStorage.setItem("mesh_active_archetypes", JSON.stringify(["manufacturing"]));
+        localStorage.setItem(
+          "mesh_active_archetypes",
+          JSON.stringify(["manufacturing", "services", "healthcare", "events", "apparel", "hospitality"])
+        );
       }
     } catch (e) {
       setOperator(sanitizeOperator(initialOperators[0]));

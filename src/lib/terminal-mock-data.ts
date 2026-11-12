@@ -27,7 +27,7 @@ export const initialOperators: TerminalOperator[] = [
     pin: "1234",
     role: "operator",
     boundMachines: ["VMC-5AX-01", "LATHE-GD02"],
-    activeArchetypes: ["manufacturing", "events", "apparel", "hospitality"],
+    activeArchetypes: ["manufacturing", "services", "healthcare", "events", "apparel", "hospitality"],
   },
   {
     id: "op-2",
@@ -36,7 +36,7 @@ export const initialOperators: TerminalOperator[] = [
     pin: "0000",
     role: "operator",
     boundMachines: ["SWISS-01"],
-    activeArchetypes: ["manufacturing"],
+    activeArchetypes: ["manufacturing", "services"],
   },
   {
     id: "op-3",
@@ -45,7 +45,7 @@ export const initialOperators: TerminalOperator[] = [
     pin: "9999",
     role: "supervisor",
     boundMachines: ["WEDM-01", "SEDM-01"],
-    activeArchetypes: ["manufacturing", "events", "apparel", "hospitality"],
+    activeArchetypes: ["manufacturing", "services", "healthcare", "events", "apparel", "hospitality"],
   },
   {
     id: "op-4",
@@ -53,7 +53,7 @@ export const initialOperators: TerminalOperator[] = [
     name: "Director Swaminathan",
     pin: "1111",
     role: "admin",
-    activeArchetypes: ["manufacturing", "events", "apparel", "hospitality"],
+    activeArchetypes: ["manufacturing", "services", "healthcare", "events", "apparel", "hospitality"],
   },
 ];
 

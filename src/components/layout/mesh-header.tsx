@@ -15,12 +15,34 @@ import {
   Lock,
   MessageSquare,
   PanelLeft,
+  Play,
+  Pause,
+  Timer,
 } from "lucide-react";
 
 export function MeshHeader() {
   const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
   const [searchBarcode, setSearchBarcode] = useState("");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
+  const [isTimerRunning, setIsTimerRunning] = useState(true);
+  const [timerSeconds, setTimerSeconds] = useState(2580); // 43m preloaded
+
+  useEffect(() => {
+    let interval: NodeJS.Timeout;
+    if (isTimerRunning) {
+      interval = setInterval(() => {
+        setTimerSeconds((prev) => prev + 1);
+      }, 1000);
+    }
+    return () => clearInterval(interval);
+  }, [isTimerRunning]);
+
+  const formatTimer = (total: number) => {
+    const hrs = Math.floor(total / 3600);
+    const mins = Math.floor((total % 3600) / 60);
+    const secs = total % 60;
+    return `${hrs.toString().padStart(2, "0")}:${mins.toString().padStart(2, "0")}:${secs.toString().padStart(2, "0")}`;
+  };
 
   useEffect(() => {
     try {
@@ -117,8 +139,36 @@ export function MeshHeader() {
         </Link>
       </div>
 
-      {/* Active Kiosk Operator Context & Fast PIN Lock */}
+      {/* Live Gauzy Active Time Tracker & Operator Context */}
       <div className="flex items-center gap-3">
+        {/* Active Web Timer Widget (Gauzy HRM / Project Punch-Clock) */}
+        <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-background/90 border border-border/80 shadow-2xs font-mono text-xs">
+          <button
+            onClick={() => setIsTimerRunning(!isTimerRunning)}
+            className={`h-6 w-6 rounded-lg flex items-center justify-center transition-colors ${
+              isTimerRunning
+                ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
+                : "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
+            }`}
+            title={isTimerRunning ? "Pause Active Timer" : "Start Active Timer"}
+          >
+            {isTimerRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3 fill-current" />}
+          </button>
+
+          <Link
+            href="/timesheets"
+            className="flex items-center gap-1.5 hover:text-primary transition-colors"
+            title="Open Operator Timesheets & Rate Cards"
+          >
+            <span className={`h-2 w-2 rounded-full ${isTimerRunning ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
+            <span className="font-bold text-foreground tabular-nums text-xs">{formatTimer(timerSeconds)}</span>
+            <span className="text-[10px] text-muted-foreground font-sans hidden md:inline truncate max-w-28">
+              RC-2026-001
+            </span>
+          </Link>
+        </div>
+
+        {/* Active Kiosk Operator Context */}
         <div className="flex items-center gap-2.5 bg-muted/40 px-3 py-1.5 rounded-xl border border-border/70 text-xs shadow-2xs">
           <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
             <UserCheck className="h-3.5 w-3.5" />

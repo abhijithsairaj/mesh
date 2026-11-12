@@ -33,6 +33,10 @@ import {
   FolderKanban,
   MessageSquare,
   Mail,
+  Receipt,
+  Wallet,
+  Contact,
+  Stethoscope,
 } from "lucide-react";
 
 export interface ModuleCardDef {
@@ -427,5 +431,61 @@ export const moduleCards: ModuleCardDef[] = [
     icon: Coffee,
     iconColor: "text-amber-600",
     iconBg: "bg-amber-500/10",
+  },
+
+  // Services Pod (Gauzy Integration)
+  {
+    id: "invoices",
+    title: "Client Invoicing & Billing",
+    description: "Client billing for medical devices & precision engineering, GST tax invoices, Net30 terms, and PDF export.",
+    href: "/invoices",
+    archetype: "services",
+    roles: ["supervisor", "admin"],
+    badge: "Gauzy ERP",
+    actionText: "Open Invoicing Hub",
+    icon: Receipt,
+    iconColor: "text-blue-600",
+    iconBg: "bg-blue-500/10",
+  },
+  {
+    id: "expenses",
+    title: "Expense Claims & Reimbursements",
+    description: "Tooling purchases, calibration lab invoices, surgeon travel expenses, and operator claims queue.",
+    href: "/expenses",
+    archetype: "services",
+    roles: ["operator", "supervisor", "admin", "maintenance"],
+    badge: "Claims Queue",
+    actionText: "Open Expenses Hub",
+    icon: Wallet,
+    iconColor: "text-indigo-600",
+    iconBg: "bg-indigo-500/10",
+  },
+  {
+    id: "clients",
+    title: "Client Accounts CRM",
+    description: "Hospital networks, orthopedic clinics, medical device OEM buyers, and contract accounts database.",
+    href: "/clients",
+    archetype: "services",
+    roles: ["supervisor", "admin"],
+    badge: "Gauzy CRM",
+    actionText: "Open Client CRM",
+    icon: Contact,
+    iconColor: "text-sky-600",
+    iconBg: "bg-sky-500/10",
+  },
+
+  // Healthcare Pod
+  {
+    id: "clinical",
+    title: "Clinical Cases & PSI Clearances",
+    description: "Patient-specific titanium & PEEK implants, surgeon digital clearance approvals, and sterile releases.",
+    href: "/clinical",
+    archetype: "healthcare",
+    roles: ["supervisor", "admin"],
+    badge: "Clinical Cases",
+    actionText: "Open Clinical Pipeline",
+    icon: Stethoscope,
+    iconColor: "text-teal-600",
+    iconBg: "bg-teal-500/10",
   },
 ];

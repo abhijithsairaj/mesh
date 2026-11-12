@@ -1,6 +1,12 @@
 // MESH TERMINAL — Full Multi-Archetype Data Models & Schema Contracts
 
-export type Archetype = "manufacturing" | "events" | "apparel" | "hospitality";
+export type Archetype =
+  | "manufacturing"
+  | "services"
+  | "healthcare"
+  | "events"
+  | "apparel"
+  | "hospitality";
 
 export type TerminalRole = "operator" | "supervisor" | "maintenance" | "admin";
 
