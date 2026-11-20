@@ -5,7 +5,7 @@ import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { initialSpareParts } from "@/lib/mock-data";
+import { initialMaintenanceTasks, initialSpareParts } from "@/lib/mock-data";
 import { MaintenanceTask, SparePart } from "@/types/mesh";
 import { SchedulePMModal } from "@/components/maintenance/schedule-pm-modal";
 import { LogBreakdownModal } from "@/components/maintenance/log-breakdown-modal";
@@ -16,7 +16,7 @@ import {
   MaintenanceSparesTable,
   BreakdownLog,
 } from "@/components/maintenance/maintenance-tables";
-import { MaintenanceStore } from "@/lib/maintenance-store";
+import { MaintenanceStore, initialBreakdowns } from "@/lib/maintenance-store";
 import {
   Wrench,
   Clock,
@@ -29,8 +29,8 @@ import {
 } from "lucide-react";
 
 export default function MaintenancePage() {
-  const [tasks, setTasks] = useState<MaintenanceTask[]>(() => MaintenanceStore.getTasks());
-  const [breakdowns, setBreakdowns] = useState<BreakdownLog[]>(() => MaintenanceStore.getBreakdowns());
+  const [tasks, setTasks] = useState<MaintenanceTask[]>(initialMaintenanceTasks);
+  const [breakdowns, setBreakdowns] = useState<BreakdownLog[]>(initialBreakdowns);
   const [spares] = useState<SparePart[]>(initialSpareParts);
   const [activeTab, setActiveTab] = useState<"pm" | "breakdowns" | "spares">("pm");
   const [pmFilter, setPmFilter] = useState<string>("all");

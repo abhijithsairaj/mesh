@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Archetype, TerminalOperator } from "@/types/mesh-terminal";
-import { OperatorStore } from "@/lib/operator-store";
+import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import { CommunicationModulesCard } from "@/components/settings/communication-modules-card";
 import {
   Settings,
@@ -29,11 +29,8 @@ import {
 } from "lucide-react";
 
 export default function SettingsPage() {
-  const [operator, setOperator] = useState<TerminalOperator>(() => OperatorStore.getActiveOperator());
-  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(() => {
-    const op = OperatorStore.getActiveOperator();
-    return op.activeArchetypes && op.activeArchetypes.length > 0 ? op.activeArchetypes : ["manufacturing"];
-  });
+  const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
+  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(["manufacturing"]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {

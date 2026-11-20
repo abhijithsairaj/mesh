@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Archetype, TerminalRole, TerminalOperator } from "@/types/mesh-terminal";
-import { OperatorStore } from "@/lib/operator-store";
+import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import { allNavGroups, NavGroup } from "./mesh-nav-data";
 import {
   Building2,
@@ -17,12 +17,10 @@ import {
 
 export function MeshSidebar() {
   const pathname = usePathname();
-  const [operator, setOperator] = useState<TerminalOperator>(() => OperatorStore.getActiveOperator());
+  const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(() => {
-    const op = OperatorStore.getActiveOperator();
-    return op.activeArchetypes && op.activeArchetypes.length > 0 ? op.activeArchetypes : ["manufacturing"];
-  });
+  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(["manufacturing"]);
+  const [mounted, setMounted] = useState(false);
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const activeItemRef = useRef<HTMLAnchorElement | null>(null);
@@ -55,6 +53,7 @@ export function MeshSidebar() {
   }, [pathname, isCollapsed]);
 
   useEffect(() => {
+    setMounted(true);
     try {
       const activeOp = OperatorStore.getActiveOperator();
       if (activeOp) {

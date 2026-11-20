@@ -31,24 +31,26 @@ import {
 } from "lucide-react";
 
 export default function TimesheetsPage() {
-  const [records, setRecords] = useState<OperatorTimeRecord[]>(() => TimesheetStore.getRecords());
-
-  // Active terminal operator
-  const activeOp = OperatorStore.getActiveOperator();
-  const defaultOpLabel = `${activeOp.name} (${activeOp.badgeId})`;
+  const [records, setRecords] = useState<OperatorTimeRecord[]>(initialOperatorTimeRecords);
 
   // Kiosk punch-card state
   const [selectedStation, setSelectedStation] = useState("VMC-5AX-01");
-  const [selectedOperator, setSelectedOperator] = useState(defaultOpLabel);
+  const [selectedOperator, setSelectedOperator] = useState("Arun Nair (EMP-001)");
   const [selectedRuncard, setSelectedRuncard] = useState("RC-2026-001");
   const [selectedActivity, setSelectedActivity] = useState<"setup" | "run" | "inspection" | "maintenance_cleaning">("run");
 
   // Timer running state synchronized with ShiftTimerStore
-  const [isTimerRunning, setIsTimerRunning] = useState(() => ShiftTimerStore.getState().isRunning);
-  const [elapsedSeconds, setElapsedSeconds] = useState(() => ShiftTimerStore.getState().elapsedSeconds);
+  const [isTimerRunning, setIsTimerRunning] = useState(false);
+  const [elapsedSeconds, setElapsedSeconds] = useState(2580);
   const [currentSessionStart, setCurrentSessionStart] = useState("10:45 AM");
 
   useEffect(() => {
+    // Sync operator on mount
+    const activeOp = OperatorStore.getActiveOperator();
+    if (activeOp) {
+      setSelectedOperator(`${activeOp.name} (${activeOp.badgeId})`);
+    }
+
     setRecords(TimesheetStore.getRecords());
     const unsubTimesheet = TimesheetStore.subscribe(() => {
       setRecords(TimesheetStore.getRecords());

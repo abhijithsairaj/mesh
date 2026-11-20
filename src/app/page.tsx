@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TerminalOperator, Archetype } from "@/types/mesh-terminal";
-import { OperatorStore } from "@/lib/operator-store";
+import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import { moduleCards } from "@/lib/home-module-data";
 import {
   LayoutDashboard,
@@ -24,11 +24,8 @@ import {
 } from "lucide-react";
 
 export default function MeshLandingPage() {
-  const [operator, setOperator] = useState<TerminalOperator>(() => OperatorStore.getActiveOperator());
-  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(() => {
-    const op = OperatorStore.getActiveOperator();
-    return op.activeArchetypes && op.activeArchetypes.length > 0 ? op.activeArchetypes : ["manufacturing"];
-  });
+  const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
+  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(["manufacturing"]);
 
   useEffect(() => {
     try {
