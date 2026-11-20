@@ -2,9 +2,9 @@
 
 import { useState, useEffect } from "react";
 import { TerminalOperator } from "@/types/mesh-terminal";
-import { initialOperators } from "@/lib/terminal-mock-data";
+import { OperatorStore } from "@/lib/operator-store";
 import { Button } from "@/components/ui/button";
-import { KeyRound, Radio } from "lucide-react";
+import { KeyRound, Radio, Shield, Sparkles } from "lucide-react";
 
 interface KioskGateProps {
   children: React.ReactNode;
@@ -12,18 +12,12 @@ interface KioskGateProps {
 
 export function KioskGate({ children }: KioskGateProps) {
   const [operator, setOperator] = useState<TerminalOperator | null>(null);
+  const [roster, setRoster] = useState<TerminalOperator[]>([]);
   const [isLocked, setIsLocked] = useState(false);
   const [pin, setPin] = useState("");
   const [errorShake, setErrorShake] = useState(false);
   const [failedAttempts, setFailedAttempts] = useState(0);
   const [lockoutSeconds, setLockoutSeconds] = useState(0);
-
-  // Helper to sanitize operator session before storing in localStorage
-  const sanitizeOperator = (op: TerminalOperator) => {
-    // Defense-in-depth: Never persist plaintext PIN to client storage
-    const { pin: _pin, ...safe } = op;
-    return safe as TerminalOperator;
-  };
 
   // Lockout countdown timer
   useEffect(() => {
@@ -34,30 +28,25 @@ export function KioskGate({ children }: KioskGateProps) {
     return () => clearInterval(timer);
   }, [lockoutSeconds]);
 
-  // Load session from storage on mount
+  // Load session from OperatorStore on mount
   useEffect(() => {
-    try {
-      const savedOp = localStorage.getItem("mesh_active_operator");
-      if (savedOp) {
-        setOperator(JSON.parse(savedOp));
-        setIsLocked(false);
-      } else {
-        // Default to logged-in demo operator sanitized of plaintext PIN
-        const safe = sanitizeOperator(initialOperators[0]);
-        setOperator(safe);
-        localStorage.setItem("mesh_active_operator", JSON.stringify(safe));
-      }
+    setOperator(OperatorStore.getActiveOperator());
+    setRoster(OperatorStore.getRoster());
 
-      // Default active archetypes: full enterprise suite
+    const unsub = OperatorStore.subscribe(() => {
+      setOperator(OperatorStore.getActiveOperator());
+      setRoster(OperatorStore.getRoster());
+    });
+
+    // Enforce cold-start default to manufacturing only if uninitialized
+    try {
       const savedArch = localStorage.getItem("mesh_active_archetypes");
       if (!savedArch) {
-        localStorage.setItem(
-          "mesh_active_archetypes",
-          JSON.stringify(["manufacturing", "services", "healthcare", "events", "apparel", "hospitality"])
-        );
+        localStorage.setItem("mesh_active_archetypes", JSON.stringify(["manufacturing"]));
+        window.dispatchEvent(new CustomEvent("mesh-archetypes-changed", { detail: ["manufacturing"] }));
       }
-    } catch (e) {
-      setOperator(sanitizeOperator(initialOperators[0]));
+    } catch {
+      // ignore
     }
 
     const lockHandler = () => {
@@ -66,7 +55,10 @@ export function KioskGate({ children }: KioskGateProps) {
     };
 
     window.addEventListener("mesh-lock-kiosk", lockHandler);
-    return () => window.removeEventListener("mesh-lock-kiosk", lockHandler);
+    return () => {
+      unsub();
+      window.removeEventListener("mesh-lock-kiosk", lockHandler);
+    };
   }, []);
 
   // Listen for hardware keypad numbers when locked
@@ -106,15 +98,13 @@ export function KioskGate({ children }: KioskGateProps) {
   const verifyPin = (enteredPin: string) => {
     if (lockoutSeconds > 0) return;
 
-    const matched = initialOperators.find((op) => op.pin === enteredPin);
+    const matched = OperatorStore.verifyPin(enteredPin);
     if (matched) {
-      const safe = sanitizeOperator(matched);
-      setOperator(safe);
+      OperatorStore.setActiveOperator(matched);
+      setOperator(OperatorStore.sanitize(matched));
       setIsLocked(false);
       setPin("");
       setFailedAttempts(0);
-      localStorage.setItem("mesh_active_operator", JSON.stringify(safe));
-      window.dispatchEvent(new CustomEvent("mesh-operator-changed", { detail: safe }));
     } else {
       const nextFailed = failedAttempts + 1;
       setFailedAttempts(nextFailed);
@@ -133,14 +123,12 @@ export function KioskGate({ children }: KioskGateProps) {
   };
 
   const handleSimulateRfid = (op: TerminalOperator) => {
-    const safe = sanitizeOperator(op);
-    setOperator(safe);
+    OperatorStore.setActiveOperator(op);
+    setOperator(OperatorStore.sanitize(op));
     setIsLocked(false);
     setPin("");
     setFailedAttempts(0);
     setLockoutSeconds(0);
-    localStorage.setItem("mesh_active_operator", JSON.stringify(safe));
-    window.dispatchEvent(new CustomEvent("mesh-operator-changed", { detail: safe }));
   };
 
   return (
@@ -231,20 +219,31 @@ export function KioskGate({ children }: KioskGateProps) {
               <div className="text-[10px] uppercase font-bold text-muted-foreground text-center tracking-wider flex items-center justify-center gap-1.5">
                 <Radio className="h-3 w-3 text-primary" /> Simulate RFID Badge Tap
               </div>
-              <div className="grid grid-cols-2 gap-2 text-xs">
-                {initialOperators.map((op) => (
+              <div className="grid grid-cols-2 gap-2 text-xs max-h-48 overflow-y-auto pr-0.5">
+                {roster.map((op) => (
                   <button
                     key={op.id}
                     type="button"
                     onClick={() => handleSimulateRfid(op)}
-                    className="p-2.5 rounded-xl border border-border/70 bg-muted/30 hover:bg-muted/70 text-left transition-[background-color,border-color] duration-100 ease-out flex flex-col group"
+                    className="p-2.5 rounded-xl border border-border/70 bg-muted/30 hover:bg-muted/70 text-left transition-[background-color,border-color] duration-100 ease-out flex flex-col group cursor-pointer"
                   >
-                    <span className="font-semibold text-foreground truncate group-hover:text-primary transition-colors">
-                      {op.name}
-                    </span>
+                    <div className="flex items-center justify-between gap-1">
+                      <span className="font-semibold text-foreground truncate group-hover:text-primary transition-colors text-[11px]">
+                        {op.name}
+                      </span>
+                      {op.badgeId === "ADM-GLOBAL" ? (
+                        <span className="text-[9px] font-black uppercase px-1 py-0 rounded bg-purple-500/10 text-purple-600 border border-purple-500/20 shrink-0">
+                          Super
+                        </span>
+                      ) : op.badgeId === "ADM-MFG" ? (
+                        <span className="text-[9px] font-bold uppercase px-1 py-0 rounded bg-blue-500/10 text-blue-600 border border-blue-500/20 shrink-0">
+                          Plant
+                        </span>
+                      ) : null}
+                    </div>
                     <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono mt-0.5">
-                      <span>PIN: {op.pin}</span>
-                      <span className="capitalize font-semibold text-foreground/80">{op.role}</span>
+                      <span className="font-semibold">PIN: {op.pin}</span>
+                      <span className="capitalize text-foreground/80">{op.role}</span>
                     </div>
                   </button>
                 ))}

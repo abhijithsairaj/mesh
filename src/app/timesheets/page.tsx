@@ -9,6 +9,9 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { initialOperatorTimeRecords } from "@/lib/mock-data";
 import { OperatorTimeRecord } from "@/types/mesh";
+import { TimesheetStore } from "@/lib/timesheet-store";
+import { ShiftTimerStore } from "@/lib/timer-store";
+import { OperatorStore } from "@/lib/operator-store";
 import {
   Timer,
   Play,
@@ -28,50 +31,70 @@ import {
 } from "lucide-react";
 
 export default function TimesheetsPage() {
-  const [records, setRecords] = useState<OperatorTimeRecord[]>(initialOperatorTimeRecords);
+  const [records, setRecords] = useState<OperatorTimeRecord[]>(() => TimesheetStore.getRecords());
+
+  // Active terminal operator
+  const activeOp = OperatorStore.getActiveOperator();
+  const defaultOpLabel = `${activeOp.name} (${activeOp.badgeId})`;
 
   // Kiosk punch-card state
   const [selectedStation, setSelectedStation] = useState("VMC-5AX-01");
-  const [selectedOperator, setSelectedOperator] = useState("Arun Nair (OP-881)");
+  const [selectedOperator, setSelectedOperator] = useState(defaultOpLabel);
   const [selectedRuncard, setSelectedRuncard] = useState("RC-2026-001");
   const [selectedActivity, setSelectedActivity] = useState<"setup" | "run" | "inspection" | "maintenance_cleaning">("run");
 
-  // Timer running state
-  const [isTimerRunning, setIsTimerRunning] = useState(false);
-  const [elapsedSeconds, setElapsedSeconds] = useState(2580); // 43 mins pre-loaded for demo
+  // Timer running state synchronized with ShiftTimerStore
+  const [isTimerRunning, setIsTimerRunning] = useState(() => ShiftTimerStore.getState().isRunning);
+  const [elapsedSeconds, setElapsedSeconds] = useState(() => ShiftTimerStore.getState().elapsedSeconds);
   const [currentSessionStart, setCurrentSessionStart] = useState("10:45 AM");
 
   useEffect(() => {
-    let interval: NodeJS.Timeout;
-    if (isTimerRunning) {
-      interval = setInterval(() => {
-        setElapsedSeconds((prev) => prev + 1);
-      }, 1000);
-    }
-    return () => clearInterval(interval);
-  }, [isTimerRunning]);
+    setRecords(TimesheetStore.getRecords());
+    const unsubTimesheet = TimesheetStore.subscribe(() => {
+      setRecords(TimesheetStore.getRecords());
+    });
+
+    const timerState = ShiftTimerStore.getState();
+    setIsTimerRunning(timerState.isRunning);
+    setElapsedSeconds(timerState.elapsedSeconds);
+
+    const unsubTimer = ShiftTimerStore.subscribe(() => {
+      const state = ShiftTimerStore.getState();
+      setIsTimerRunning(state.isRunning);
+      setElapsedSeconds(state.elapsedSeconds);
+    });
+
+    const opHandler = (e: any) => {
+      if (e.detail) {
+        setSelectedOperator(`${e.detail.name} (${e.detail.badgeId})`);
+      }
+    };
+    window.addEventListener("mesh-operator-changed", opHandler);
+
+    return () => {
+      unsubTimesheet();
+      unsubTimer();
+      window.removeEventListener("mesh-operator-changed", opHandler);
+    };
+  }, []);
 
   const formatTimer = (totalSeconds: number) => {
-    const hours = Math.floor(totalSeconds / 3600);
-    const minutes = Math.floor((totalSeconds % 3600) / 60);
-    const seconds = totalSeconds % 60;
-    return `${hours.toString().padStart(2, "0")}:${minutes
-      .toString()
-      .padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
+    return ShiftTimerStore.formatTimer(totalSeconds);
   };
 
   const handleClockIn = () => {
+    ShiftTimerStore.setTimerRunning(true);
     setIsTimerRunning(true);
     const now = new Date();
     setCurrentSessionStart(now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }));
   };
 
   const handlePause = () => {
+    ShiftTimerStore.setTimerRunning(false);
     setIsTimerRunning(false);
   };
 
   const handleClockOut = () => {
-    setIsTimerRunning(false);
     const hours = +(elapsedSeconds / 3600).toFixed(2);
     const operatorParts = selectedOperator.split(" (");
     const opName = operatorParts[0];
@@ -92,7 +115,10 @@ export default function TimesheetsPage() {
       activityType: selectedActivity,
     };
 
-    setRecords([newRecord, ...records]);
+    TimesheetStore.addRecord(newRecord);
+    ShiftTimerStore.setTimerRunning(false);
+    ShiftTimerStore.resetTimer();
+    setIsTimerRunning(false);
     setElapsedSeconds(0);
   };
 

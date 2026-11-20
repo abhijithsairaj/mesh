@@ -321,6 +321,29 @@ export class MeshStore {
   }
 
   // ═══════════════════════════════════════════════════════════
+  // RUNCARDS
+  // ═══════════════════════════════════════════════════════════
+
+  public static getRuncards(): Runcard[] {
+    return this.getState().runcards;
+  }
+
+  public static advanceRuncardStage(
+    runcardId: string,
+    currentStage: Runcard["currentStage"],
+    metadata?: Record<string, any>
+  ) {
+    const state = this.getState();
+    const updated = state.runcards.map((r) =>
+      r.id === runcardId || r.workOrderNumber === runcardId
+        ? { ...r, currentStage, ...(metadata || {}) }
+        : r
+    );
+    this.saveState({ ...state, runcards: updated });
+    SyncEngine.enqueueOrPush("runcards", "update", { runcardId, currentStage, ...(metadata || {}) });
+  }
+
+  // ═══════════════════════════════════════════════════════════
   // QUALITY CONTROL & NCR AUTO-ESCALATION
   // ═══════════════════════════════════════════════════════════
 

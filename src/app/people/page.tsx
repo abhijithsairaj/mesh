@@ -6,7 +6,7 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { initialOperators } from "@/lib/terminal-mock-data";
+import { OperatorStore } from "@/lib/operator-store";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { OnboardUserModal } from "@/components/people/onboard-user-modal";
 import {
@@ -22,38 +22,28 @@ import {
 } from "lucide-react";
 
 export default function PeopleDirectoryPage() {
-  const [operators, setOperators] = useState<TerminalOperator[]>(initialOperators);
+  const [operators, setOperators] = useState<TerminalOperator[]>(OperatorStore.getRoster());
   const [isOnboardModalOpen, setIsOnboardModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mesh_operators_roster");
-      if (saved) {
-        setOperators(JSON.parse(saved));
-      }
-    } catch (e) {
-      // ignore
-    }
+    setOperators(OperatorStore.getRoster());
+    const unsub = OperatorStore.subscribe(() => {
+      setOperators([...OperatorStore.getRoster()]);
+    });
+    return unsub;
   }, []);
 
   const handleSimulateSwitch = (op: TerminalOperator) => {
-    localStorage.setItem("mesh_active_operator", JSON.stringify(op));
-    window.dispatchEvent(new CustomEvent("mesh-operator-changed", { detail: op }));
+    OperatorStore.setActiveOperator(op);
     setToastMessage(`Switched active terminal operator to ${op.name} (${op.badgeId}).`);
     setTimeout(() => setToastMessage(null), 3000);
   };
 
   const handleAddOperator = (newOp: TerminalOperator) => {
-    const updated = [newOp, ...operators];
-    setOperators(updated);
-    try {
-      localStorage.setItem("mesh_operators_roster", JSON.stringify(updated));
-    } catch (e) {
-      // ignore
-    }
-    setToastMessage(`New operator ${newOp.name} (${newOp.badgeId}) onboarded successfully.`);
-    setTimeout(() => setToastMessage(null), 3500);
+    OperatorStore.addOperator(newOp);
+    setToastMessage(`New operator ${newOp.name} (${newOp.badgeId}) onboarded successfully. PIN ${newOp.pin} is ready for Kiosk login.`);
+    setTimeout(() => setToastMessage(null), 4000);
   };
 
   return (

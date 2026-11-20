@@ -1,11 +1,11 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { initialMaintenanceTasks, initialSpareParts } from "@/lib/mock-data";
+import { initialSpareParts } from "@/lib/mock-data";
 import { MaintenanceTask, SparePart } from "@/types/mesh";
 import { SchedulePMModal } from "@/components/maintenance/schedule-pm-modal";
 import { LogBreakdownModal } from "@/components/maintenance/log-breakdown-modal";
@@ -16,6 +16,7 @@ import {
   MaintenanceSparesTable,
   BreakdownLog,
 } from "@/components/maintenance/maintenance-tables";
+import { MaintenanceStore } from "@/lib/maintenance-store";
 import {
   Wrench,
   Clock,
@@ -27,34 +28,9 @@ import {
   Flame,
 } from "lucide-react";
 
-const initialBreakdowns: BreakdownLog[] = [
-  {
-    id: "cm-01",
-    machineCode: "SWISS-01",
-    incidentType: "High Spindle Vibration (Axis S1)",
-    severity: "critical",
-    reportedBy: "Rajesh Varma (Lead Machinist)",
-    symptomDescription: "Vibration sensor detected 4.2 mm/s RMS at 8000 RPM during roughing cycle. Spindle feed stopped.",
-    isLineHalted: true,
-    loggedAt: "2026-11-12 11:45",
-    status: "investigating",
-  },
-  {
-    id: "cm-02",
-    machineCode: "EDM-01",
-    incidentType: "De-ionizing Resistivity Low (Below 5 MOhm-cm)",
-    severity: "major",
-    reportedBy: "Sunil Rao (EDM Operator)",
-    symptomDescription: "Mixed bed resin capacity saturated. Wire cut surface finish cloudy.",
-    isLineHalted: false,
-    loggedAt: "2026-11-11 16:20",
-    status: "open",
-  },
-];
-
 export default function MaintenancePage() {
-  const [tasks, setTasks] = useState<MaintenanceTask[]>(initialMaintenanceTasks);
-  const [breakdowns, setBreakdowns] = useState<BreakdownLog[]>(initialBreakdowns);
+  const [tasks, setTasks] = useState<MaintenanceTask[]>(() => MaintenanceStore.getTasks());
+  const [breakdowns, setBreakdowns] = useState<BreakdownLog[]>(() => MaintenanceStore.getBreakdowns());
   const [spares] = useState<SparePart[]>(initialSpareParts);
   const [activeTab, setActiveTab] = useState<"pm" | "breakdowns" | "spares">("pm");
   const [pmFilter, setPmFilter] = useState<string>("all");
@@ -63,6 +39,15 @@ export default function MaintenancePage() {
   const [isBreakdownModalOpen, setIsBreakdownModalOpen] = useState(false);
   const [signingTask, setSigningTask] = useState<MaintenanceTask | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setTasks(MaintenanceStore.getTasks());
+    setBreakdowns(MaintenanceStore.getBreakdowns());
+    return MaintenanceStore.subscribe(() => {
+      setTasks(MaintenanceStore.getTasks());
+      setBreakdowns(MaintenanceStore.getBreakdowns());
+    });
+  }, []);
 
   const showToast = (msg: string) => {
     setToastMessage(msg);
@@ -89,7 +74,7 @@ export default function MaintenancePage() {
       technician: data.technician,
       notes: data.notes,
     };
-    setTasks((prev) => [newTask, ...prev]);
+    MaintenanceStore.addPMTask(newTask);
     showToast(`PM routine "${data.taskName}" scheduled for ${data.machineCode}`);
   };
 
@@ -107,37 +92,23 @@ export default function MaintenancePage() {
       loggedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
       status: "open",
     };
-    setBreakdowns((prev) => [newLog, ...prev]);
+    MaintenanceStore.addBreakdown(newLog);
     showToast(`Breakdown ticket dispatched for ${data.machineCode}`);
     setActiveTab("breakdowns");
   };
 
   const handleCompleteSignOff = (
     taskId: string,
-    _pin: string,
+    pin: string,
     reading: string,
     notes: string
   ) => {
-    setTasks((prev) =>
-      prev.map((t) =>
-        t.id === taskId
-          ? {
-              ...t,
-              status: "completed",
-              lastServicedDate: new Date().toISOString().substring(0, 10),
-              nextDueDate: new Date(Date.now() + t.frequencyDays * 86400000).toISOString().substring(0, 10),
-              notes: `${t.notes} | Sign-Off: ${reading} - ${notes}`,
-            }
-          : t
-      )
-    );
+    MaintenanceStore.completeSignOff(taskId, pin, reading, notes);
     showToast("Maintenance routine signed off with electronic verification");
   };
 
   const handleResolveBreakdown = (id: string) => {
-    setBreakdowns((prev) =>
-      prev.map((b) => (b.id === id ? { ...b, status: "resolved" } : b))
-    );
+    MaintenanceStore.resolveBreakdown(id);
     showToast("Breakdown ticket marked resolved");
   };
 

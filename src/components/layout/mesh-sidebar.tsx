@@ -5,7 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Archetype, TerminalRole, TerminalOperator } from "@/types/mesh-terminal";
-import { initialOperators } from "@/lib/terminal-mock-data";
+import { OperatorStore } from "@/lib/operator-store";
 import { allNavGroups, NavGroup } from "./mesh-nav-data";
 import {
   Building2,
@@ -17,16 +17,12 @@ import {
 
 export function MeshSidebar() {
   const pathname = usePathname();
-  const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
+  const [operator, setOperator] = useState<TerminalOperator>(() => OperatorStore.getActiveOperator());
   const [isCollapsed, setIsCollapsed] = useState(false);
-  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>([
-    "manufacturing",
-    "services",
-    "healthcare",
-    "events",
-    "apparel",
-    "hospitality",
-  ]);
+  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(() => {
+    const op = OperatorStore.getActiveOperator();
+    return op.activeArchetypes && op.activeArchetypes.length > 0 ? op.activeArchetypes : ["manufacturing"];
+  });
 
   const scrollContainerRef = useRef<HTMLDivElement | null>(null);
   const activeItemRef = useRef<HTMLAnchorElement | null>(null);
@@ -60,8 +56,13 @@ export function MeshSidebar() {
 
   useEffect(() => {
     try {
-      const savedOp = localStorage.getItem("mesh_active_operator");
-      if (savedOp) setOperator(JSON.parse(savedOp));
+      const activeOp = OperatorStore.getActiveOperator();
+      if (activeOp) {
+        setOperator(activeOp);
+        if (activeOp.activeArchetypes && activeOp.activeArchetypes.length > 0) {
+          setActiveArchetypes(activeOp.activeArchetypes);
+        }
+      }
 
       const savedArch = localStorage.getItem("mesh_active_archetypes");
       if (savedArch) setActiveArchetypes(JSON.parse(savedArch));
@@ -73,7 +74,12 @@ export function MeshSidebar() {
     }
 
     const opHandler = (e: any) => {
-      if (e.detail) setOperator(e.detail);
+      if (e.detail) {
+        setOperator(e.detail);
+        if (e.detail.activeArchetypes && Array.isArray(e.detail.activeArchetypes)) {
+          setActiveArchetypes(e.detail.activeArchetypes);
+        }
+      }
     };
 
     const archHandler = (e: any) => {

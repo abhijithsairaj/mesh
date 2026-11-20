@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { ESignatureModal } from "@/components/kiosk/e-signature-modal";
 import { ElectronicSignatureRecord } from "@/types/mesh-terminal";
 import { SyncEngine } from "@/lib/sync-engine";
+import { MeshStore } from "@/lib/mesh-store";
 import {
   PackageCheck,
   Printer,
@@ -31,9 +32,7 @@ export default function CleanroomPackagingPage() {
   const handleSignatureSuccess = (sig: ElectronicSignatureRecord) => {
     setIsPacked(true);
     setSignatureRecord(sig);
-    SyncEngine.enqueueOrPush("runcards", "update", {
-      runcardId: "RC-2026-001",
-      currentStage: "dispatch_delivery",
+    MeshStore.advanceRuncardStage("RC-2026-001", "dispatch_delivery", {
       packagingSignedBy: sig.signerName,
       packagingSignatureHash: sig.hash,
     });

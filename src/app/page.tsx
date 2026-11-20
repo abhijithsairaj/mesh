@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { TerminalOperator, Archetype } from "@/types/mesh-terminal";
-import { initialOperators } from "@/lib/terminal-mock-data";
+import { OperatorStore } from "@/lib/operator-store";
 import { moduleCards } from "@/lib/home-module-data";
 import {
   LayoutDashboard,
@@ -24,20 +24,21 @@ import {
 } from "lucide-react";
 
 export default function MeshLandingPage() {
-  const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
-  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>([
-    "manufacturing",
-    "services",
-    "healthcare",
-    "events",
-    "apparel",
-    "hospitality",
-  ]);
+  const [operator, setOperator] = useState<TerminalOperator>(() => OperatorStore.getActiveOperator());
+  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(() => {
+    const op = OperatorStore.getActiveOperator();
+    return op.activeArchetypes && op.activeArchetypes.length > 0 ? op.activeArchetypes : ["manufacturing"];
+  });
 
   useEffect(() => {
     try {
-      const savedOp = localStorage.getItem("mesh_active_operator");
-      if (savedOp) setOperator(JSON.parse(savedOp));
+      const activeOp = OperatorStore.getActiveOperator();
+      if (activeOp) {
+        setOperator(activeOp);
+        if (activeOp.activeArchetypes && activeOp.activeArchetypes.length > 0) {
+          setActiveArchetypes(activeOp.activeArchetypes);
+        }
+      }
 
       const savedArch = localStorage.getItem("mesh_active_archetypes");
       if (savedArch) setActiveArchetypes(JSON.parse(savedArch));
@@ -46,7 +47,12 @@ export default function MeshLandingPage() {
     }
 
     const opHandler = (e: any) => {
-      if (e.detail) setOperator(e.detail);
+      if (e.detail) {
+        setOperator(e.detail);
+        if (e.detail.activeArchetypes && Array.isArray(e.detail.activeArchetypes)) {
+          setActiveArchetypes(e.detail.activeArchetypes);
+        }
+      }
     };
 
     const archHandler = (e: any) => {
@@ -156,7 +162,7 @@ export default function MeshLandingPage() {
 
         {/* Live Factory Telemetry Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
-          <Card className="bg-card/80 border-border/80 shadow-xs">
+          <Card className="bg-card/80 border-border/80 shadow-xs taste-card">
             <CardHeader className="pb-1.5 pt-4 px-4">
               <CardDescription className="text-xs font-medium flex items-center justify-between text-muted-foreground">
                 <span>Active Work Orders</span>
@@ -174,7 +180,7 @@ export default function MeshLandingPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-card/80 border-border/80 shadow-xs">
+          <Card className="bg-card/80 border-border/80 shadow-xs taste-card">
             <CardHeader className="pb-1.5 pt-4 px-4">
               <CardDescription className="text-xs font-medium flex items-center justify-between text-muted-foreground">
                 <span>Machine Fleet Utilization</span>
@@ -192,7 +198,7 @@ export default function MeshLandingPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-card/80 border-border/80 shadow-xs">
+          <Card className="bg-card/80 border-border/80 shadow-xs taste-card">
             <CardHeader className="pb-1.5 pt-4 px-4">
               <CardDescription className="text-xs font-medium flex items-center justify-between text-muted-foreground">
                 <span>Projects & To-Dos</span>
@@ -210,7 +216,7 @@ export default function MeshLandingPage() {
             </CardContent>
           </Card>
 
-          <Card className="bg-card/80 border-border/80 shadow-xs">
+          <Card className="bg-card/80 border-border/80 shadow-xs taste-card">
             <CardHeader className="pb-1.5 pt-4 px-4">
               <CardDescription className="text-xs font-medium flex items-center justify-between text-muted-foreground">
                 <span>Quality & Compliance</span>
@@ -251,7 +257,7 @@ export default function MeshLandingPage() {
               const Icon = card.icon;
               return (
                 <Link key={card.id} href={card.href} className="group block">
-                  <Card className="h-full border-border/80 bg-card hover:border-primary/50 transition-[border-color,box-shadow,transform] duration-150 ease-out hover:shadow-md flex flex-col justify-between">
+                  <Card className="h-full border-border/80 bg-card hover:border-primary/50 transition-all duration-150 ease-out hover:shadow-md flex flex-col justify-between taste-card">
                     <CardHeader className="pb-3">
                       <div className="flex items-center justify-between mb-2">
                         <div

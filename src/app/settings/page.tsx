@@ -5,7 +5,8 @@ import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Archetype } from "@/types/mesh-terminal";
+import { Archetype, TerminalOperator } from "@/types/mesh-terminal";
+import { OperatorStore } from "@/lib/operator-store";
 import { CommunicationModulesCard } from "@/components/settings/communication-modules-card";
 import {
   Settings,
@@ -28,13 +29,22 @@ import {
 } from "lucide-react";
 
 export default function SettingsPage() {
-  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>([
-    "manufacturing",
-  ]);
+  const [operator, setOperator] = useState<TerminalOperator>(() => OperatorStore.getActiveOperator());
+  const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(() => {
+    const op = OperatorStore.getActiveOperator();
+    return op.activeArchetypes && op.activeArchetypes.length > 0 ? op.activeArchetypes : ["manufacturing"];
+  });
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
     try {
+      const activeOp = OperatorStore.getActiveOperator();
+      if (activeOp) {
+        setOperator(activeOp);
+        if (activeOp.activeArchetypes && activeOp.activeArchetypes.length > 0) {
+          setActiveArchetypes(activeOp.activeArchetypes);
+        }
+      }
       const saved = localStorage.getItem("mesh_active_archetypes");
       if (saved) {
         setActiveArchetypes(JSON.parse(saved));
@@ -42,6 +52,25 @@ export default function SettingsPage() {
     } catch (e) {
       // ignore
     }
+
+    const opHandler = (e: any) => {
+      if (e.detail) {
+        setOperator(e.detail);
+        if (e.detail.activeArchetypes) {
+          setActiveArchetypes(e.detail.activeArchetypes);
+        }
+      }
+    };
+    const archHandler = (e: any) => {
+      if (e.detail) setActiveArchetypes(e.detail);
+    };
+
+    window.addEventListener("mesh-operator-changed", opHandler);
+    window.addEventListener("mesh-archetypes-changed", archHandler);
+    return () => {
+      window.removeEventListener("mesh-operator-changed", opHandler);
+      window.removeEventListener("mesh-archetypes-changed", archHandler);
+    };
   }, []);
 
   const toggleArchetype = (arch: Archetype) => {
@@ -54,8 +83,7 @@ export default function SettingsPage() {
     }
 
     setActiveArchetypes(next);
-    localStorage.setItem("mesh_active_archetypes", JSON.stringify(next));
-    window.dispatchEvent(new CustomEvent("mesh-archetypes-changed", { detail: next }));
+    OperatorStore.setCustomArchetypes(next);
 
     setToastMessage(`Workspace archetypes updated. Navigation strands dynamically synchronized.`);
     setTimeout(() => setToastMessage(null), 3500);
@@ -219,6 +247,21 @@ export default function SettingsPage() {
               </div>
             </CardHeader>
             <CardContent className="pt-4 space-y-3">
+              {operator.badgeId === "ADM-MFG" ? (
+                <div className="p-3 bg-amber-500/10 border border-amber-500/30 rounded-xl text-xs flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-amber-800 dark:text-amber-200">
+                    <ShieldCheck className="h-4 w-4 shrink-0 text-amber-600" />
+                    <span>Active Clearance: <strong>Plant Director (ADM-MFG)</strong> — Restricted to Manufacturing Pod only. For full multi-archetype executive governance, switch to <strong>ADM-GLOBAL (PIN: 8888)</strong>.</span>
+                  </div>
+                </div>
+              ) : (
+                <div className="p-3 bg-purple-500/10 border border-purple-500/30 rounded-xl text-xs flex items-center justify-between">
+                  <div className="flex items-center gap-2 text-purple-800 dark:text-purple-200">
+                    <Sparkles className="h-4 w-4 shrink-0 text-purple-600" />
+                    <span>Active Clearance: <strong>Executive Chairman (ADM-GLOBAL)</strong> — Full multi-sector authority provisioned across all 6 enterprise pods.</span>
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 {archetypeList.map((arch) => {
                   const Icon = arch.icon;

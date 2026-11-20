@@ -127,6 +127,12 @@ class ShiftTimerStoreClass {
     this.notify(true);
   }
 
+  public resetTimer() {
+    this.init();
+    this.state.elapsedSeconds = 0;
+    this.notify(true);
+  }
+
   public formatTimer(totalSeconds?: number): string {
     const total = totalSeconds !== undefined ? totalSeconds : this.state.elapsedSeconds;
     const hrs = Math.floor(total / 3600);
