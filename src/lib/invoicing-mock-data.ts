@@ -1,4 +1,4 @@
-import { Invoice } from "@/types/mesh-invoicing";
+import { Invoice, Quote } from "@/types/mesh-invoicing";
 
 export const initialInvoices: Invoice[] = [
   {
@@ -173,5 +173,77 @@ export const initialInvoices: Invoice[] = [
     paymentTerms: "Net 15",
     linkedProjectName: "Orthopedic Trauma Trauma-Plate Line",
     createdAt: "2026-11-10 16:45",
+  },
+];
+
+export const initialQuotes: Quote[] = [
+  {
+    id: "quo-2026-001",
+    quoteNumber: "QT-2026-088",
+    clientName: "Fortis Healthcare Oncology Division",
+    clientEmail: "implants@fortishealthcare.com",
+    clientAddress: "Sector B, Pocket 1, Aruna Asaf Ali Marg, Vasant Kunj, New Delhi 110070",
+    issueDate: "2026-11-12",
+    validUntil: "2026-12-12",
+    currency: "INR",
+    items: [
+      {
+        id: "qi-1",
+        description: "Custom Titanium Orbital Floor Mesh Implants (Set of 2)",
+        category: "precision_parts",
+        quantity: 2,
+        unit: "piece",
+        unitRate: 98000,
+        amount: 196000,
+      },
+      {
+        id: "qi-2",
+        description: "CT Scan Slice Reconstruction & Surgical Guide CAD",
+        category: "engineering_consulting",
+        quantity: 6,
+        unit: "hours",
+        unitRate: 4500,
+        amount: 27000,
+      },
+    ],
+    subtotal: 223000,
+    taxRatePct: 18,
+    taxAmount: 40140,
+    discountAmount: 10000,
+    totalAmount: 253140,
+    status: "sent",
+    linkedProjectName: "Maxillofacial Trauma Implants",
+    notes: "Quotation valid for 30 calendar days. Includes sterile double-Tyvek packaging and ISO 13485 CoC.",
+    createdAt: "2026-11-12 11:20",
+  },
+  {
+    id: "quo-2026-002",
+    quoteNumber: "QT-2026-089",
+    clientName: "Manipal Hospital Spine Surgery",
+    clientEmail: "spine-purchase@manipalhospitals.com",
+    clientAddress: "98 HAL Airport Rd, Bangalore 560017",
+    issueDate: "2026-11-20",
+    validUntil: "2026-12-20",
+    currency: "INR",
+    items: [
+      {
+        id: "qi-3",
+        description: "PEEK Lumbar Interbody Fusion Cage (Rough Plasma Coated)",
+        category: "precision_parts",
+        quantity: 10,
+        unit: "piece",
+        unitRate: 35000,
+        amount: 350000,
+      },
+    ],
+    subtotal: 350000,
+    taxRatePct: 18,
+    taxAmount: 63000,
+    discountAmount: 0,
+    totalAmount: 413000,
+    status: "draft",
+    linkedProjectName: "Spinal Cage PEEK Expansion",
+    notes: "Includes Class 7 Cleanroom bioburden testing certificate.",
+    createdAt: "2026-11-20 15:10",
   },
 ];

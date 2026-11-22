@@ -10,6 +10,7 @@ import { DashboardStore } from "@/lib/dashboard-store";
 import { ShiftTimerStore } from "@/lib/timer-store";
 import { DashboardWidgetConfig } from "@/types/mesh-dashboard";
 import { CustomizeWidgetsModal } from "@/components/dashboard/customize-widgets-modal";
+import { StrategicOkrWidget } from "@/components/dashboard/strategic-okr-widget";
 import { ProjectStore } from "@/lib/project-store";
 import { InvoicingStore } from "@/lib/invoicing-store";
 import { ExpensesStore } from "@/lib/expenses-store";
@@ -230,7 +231,10 @@ export default function UserDashboardPage() {
           </div>
         )}
 
-        {/* 4. Multi-Widget Main Grid */}
+        {/* 4. Strategic Facility Objectives & OKRs */}
+        <StrategicOkrWidget />
+
+        {/* 5. Multi-Widget Main Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           {/* Widget: My Tasks */}
           {isWidgetEnabled("my_tasks") && (

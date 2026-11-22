@@ -3,6 +3,7 @@
 import { ProjectItem, ProjectTask, TaskPriority, TaskStatus } from "@/types/mesh-project";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { ShiftTimerStore } from "@/lib/timer-store";
 import {
   Clock,
   User,
@@ -13,6 +14,7 @@ import {
   CheckSquare,
   Square,
   AlertCircle,
+  Play,
 } from "lucide-react";
 
 interface TaskKanbanBoardProps {
@@ -179,6 +181,19 @@ export function TaskKanbanBoard({
                         ) : (
                           <span />
                         )}
+
+                        <Button
+                          size="xs"
+                          variant="ghost"
+                          onClick={() => {
+                            ShiftTimerStore.setCurrentRuncard(`${project?.code || "PRJ"}: ${task.title.substring(0, 24)}`);
+                            ShiftTimerStore.setTimerRunning(true);
+                          }}
+                          className="h-6 px-1.5 text-[10px] text-emerald-600 hover:text-emerald-700 hover:bg-emerald-500/10 gap-1 font-semibold"
+                          title="Punch in live timer on this task"
+                        >
+                          <Play className="h-2.5 w-2.5 fill-current" /> Log Time
+                        </Button>
 
                         {nextStatus ? (
                           <Button

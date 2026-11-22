@@ -7,9 +7,11 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { InvoicingStore } from "@/lib/invoicing-store";
-import { Invoice, InvoiceStatus } from "@/types/mesh-invoicing";
+import { Invoice, InvoiceStatus, Quote } from "@/types/mesh-invoicing";
 import { NewInvoiceModal } from "@/components/invoices/new-invoice-modal";
 import { InvoicePreviewModal } from "@/components/invoices/invoice-preview-modal";
+import { QuotesTab } from "@/components/invoices/quotes-tab";
+import { NewQuoteModal } from "@/components/invoices/new-quote-modal";
 import {
   Receipt,
   Plus,
@@ -25,17 +27,22 @@ import {
 } from "lucide-react";
 
 export default function InvoicesPage() {
+  const [mainSection, setMainSection] = useState<"invoices" | "quotes">("invoices");
   const [invoices, setInvoices] = useState<Invoice[]>([]);
+  const [quotes, setQuotes] = useState<Quote[]>([]);
   const [activeTab, setActiveTab] = useState<"all" | "draft" | "sent" | "paid" | "overdue">("all");
   const [searchQuery, setSearchQuery] = useState("");
   const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+  const [isNewQuoteOpen, setIsNewQuoteOpen] = useState(false);
   const [viewingInvoice, setViewingInvoice] = useState<Invoice | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
     setInvoices(InvoicingStore.getInvoices());
+    setQuotes(InvoicingStore.getQuotes());
     const unsubscribe = InvoicingStore.subscribe(() => {
       setInvoices(InvoicingStore.getInvoices());
+      setQuotes(InvoicingStore.getQuotes());
     });
     return () => unsubscribe();
   }, []);
@@ -48,6 +55,11 @@ export default function InvoicesPage() {
   const handleCreateInvoice = (newInv: Omit<Invoice, "id" | "createdAt">) => {
     const created = InvoicingStore.addInvoice(newInv);
     showToast(`Invoice ${created.invoiceNumber} generated & recorded.`);
+  };
+
+  const handleCreateQuote = (newQ: Omit<Quote, "id" | "createdAt">) => {
+    const created = InvoicingStore.addQuote(newQ);
+    showToast(`Quotation ${created.quoteNumber} created and dispatched.`);
   };
 
   const handleMarkPaid = (invoiceId: string) => {
@@ -105,8 +117,40 @@ export default function InvoicesPage() {
           </div>
         )}
 
-        {/* Metric Cards */}
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
+        {/* Mode Switch: Invoices vs Quotes */}
+        <div className="flex items-center gap-2 border-b border-border/60 pb-3">
+          <button
+            onClick={() => setMainSection("invoices")}
+            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              mainSection === "invoices"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground bg-muted/40"
+            }`}
+          >
+            Active Invoices ({invoices.length})
+          </button>
+          <button
+            onClick={() => setMainSection("quotes")}
+            className={`px-4 py-1.5 rounded-lg text-xs font-bold transition-all ${
+              mainSection === "quotes"
+                ? "bg-primary text-primary-foreground shadow-xs"
+                : "text-muted-foreground hover:text-foreground bg-muted/40"
+            }`}
+          >
+            Estimates & Quotations ({quotes.length})
+          </button>
+        </div>
+
+        {mainSection === "quotes" ? (
+          <QuotesTab
+            quotes={quotes}
+            onOpenNewQuote={() => setIsNewQuoteOpen(true)}
+            onShowToast={showToast}
+          />
+        ) : (
+          <>
+            {/* Metric Cards */}
+            <div className="grid grid-cols-2 md:grid-cols-4 gap-4">
           <Card className="rounded-xl border border-border/80 bg-card/60 shadow-2xs">
             <CardContent className="p-4 flex items-center justify-between">
               <div>
@@ -275,6 +319,8 @@ export default function InvoicesPage() {
             </table>
           </div>
         </Card>
+        </>
+        )}
       </div>
 
       {/* Modals */}
@@ -282,6 +328,12 @@ export default function InvoicesPage() {
         isOpen={isNewModalOpen}
         onClose={() => setIsNewModalOpen(false)}
         onSubmit={handleCreateInvoice}
+      />
+
+      <NewQuoteModal
+        isOpen={isNewQuoteOpen}
+        onClose={() => setIsNewQuoteOpen(false)}
+        onSubmit={handleCreateQuote}
       />
 
       <InvoicePreviewModal

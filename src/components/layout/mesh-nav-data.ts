@@ -35,6 +35,8 @@ import {
   Wallet,
   Contact,
   Stethoscope,
+  CalendarDays,
+  BookOpen,
 } from "lucide-react";
 
 export interface NavItem {
@@ -59,6 +61,7 @@ export const allNavGroups: NavGroup[] = [
     items: [
       { title: "User Dashboard", href: "/dashboard", icon: LayoutDashboard, badge: "Live", roles: ["operator", "supervisor", "admin", "maintenance"] },
       { title: "Projects & Tasks / To-Do", href: "/projects", icon: FolderKanban, badge: "4 Active", roles: ["operator", "supervisor", "admin", "maintenance"] },
+      { title: "SOP & Document Vault", href: "/documents", icon: BookOpen, badge: "ISO 13485", roles: ["operator", "supervisor", "admin", "maintenance"] },
     ],
   },
 
@@ -87,6 +90,7 @@ export const allNavGroups: NavGroup[] = [
     items: [
       { title: "Raw Material Store", href: "/store/raw-materials", icon: Warehouse, badge: "1 Q-Hold", roles: ["supervisor", "admin"] },
       { title: "Tools & Accessories", href: "/store/tooling", icon: Wrench, roles: ["supervisor", "admin"] },
+      { title: "Vendors & Supply Chain", href: "/vendors", icon: Truck, roles: ["supervisor", "admin"] },
     ],
   },
   {
@@ -139,6 +143,7 @@ export const allNavGroups: NavGroup[] = [
       { title: "Client Invoices & Billing", href: "/invoices", icon: Receipt, badge: "3 Unpaid", roles: ["supervisor", "admin"] },
       { title: "Expense Claims & Approvals", href: "/expenses", icon: Wallet, badge: "2 Due", roles: ["operator", "supervisor", "admin", "maintenance"] },
       { title: "Client Accounts CRM", href: "/clients", icon: Contact, roles: ["supervisor", "admin"] },
+      { title: "Vendors & Supply Chain", href: "/vendors", icon: Truck, roles: ["supervisor", "admin"] },
       { title: "Timesheets & Rate Cards", href: "/timesheets", icon: Timer, roles: ["operator", "supervisor", "admin"] },
       { title: "Projects & Tasks / To-Do", href: "/projects", icon: FolderKanban, roles: ["operator", "supervisor", "admin", "maintenance"] },
     ],
@@ -209,6 +214,7 @@ export const allNavGroups: NavGroup[] = [
     archetype: "universal",
     items: [
       { title: "Operators & Terminal Roster", href: "/people", icon: Users, badge: "4 Active", roles: ["admin"] },
+      { title: "Leave & Time-Off Approvals", href: "/time-off", icon: CalendarDays, badge: "HRM", roles: ["operator", "supervisor", "admin", "maintenance"] },
     ],
   },
 ];

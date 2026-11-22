@@ -44,3 +44,27 @@ export interface InvoiceSummaryMetrics {
   totalOutstanding: number;
   overdueCount: number;
 }
+
+export type QuoteStatus = "draft" | "sent" | "accepted" | "rejected" | "converted";
+
+export interface Quote {
+  id: string;
+  quoteNumber: string;
+  clientName: string;
+  clientEmail: string;
+  clientAddress: string;
+  issueDate: string;
+  validUntil: string;
+  currency: InvoiceCurrency;
+  items: InvoiceLineItem[];
+  subtotal: number;
+  taxRatePct: number;
+  taxAmount: number;
+  discountAmount: number;
+  totalAmount: number;
+  status: QuoteStatus;
+  convertedInvoiceId?: string;
+  notes?: string;
+  linkedProjectName?: string;
+  createdAt: string;
+}
