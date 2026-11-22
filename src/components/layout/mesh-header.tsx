@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { initialOperators } from "@/lib/terminal-mock-data";
-import { ShiftTimerStore } from "@/lib/timer-store";
+import { ShiftTimerStore, DEFAULT_TIMER_STATE, ShiftTimerState } from "@/lib/timer-store";
 import { Badge } from "@/components/ui/badge";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -26,9 +26,13 @@ export function MeshHeader() {
   const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
   const [searchBarcode, setSearchBarcode] = useState("");
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
-  const [timerState, setTimerState] = useState(ShiftTimerStore.getState());
+  const [mounted, setMounted] = useState(false);
+  const [timerState, setTimerState] = useState<ShiftTimerState>(DEFAULT_TIMER_STATE);
 
   useEffect(() => {
+    setMounted(true);
+    setTimerState({ ...ShiftTimerStore.getState() });
+
     const unsubTimer = ShiftTimerStore.subscribe(() => {
       setTimerState({ ...ShiftTimerStore.getState() });
     });
@@ -149,13 +153,13 @@ export function MeshHeader() {
           <button
             onClick={() => ShiftTimerStore.toggleTimer()}
             className={`relative h-7 w-7 rounded-lg flex items-center justify-center transition-colors after:absolute after:-inset-2 after:content-[''] ${
-              timerState.isRunning
+              (mounted ? timerState.isRunning : DEFAULT_TIMER_STATE.isRunning)
                 ? "bg-amber-500/10 text-amber-600 hover:bg-amber-500/20"
                 : "bg-emerald-500/10 text-emerald-600 hover:bg-emerald-500/20"
             }`}
-            title={timerState.isRunning ? "Pause Active Timer (Alt+T)" : "Start Active Timer (Alt+T)"}
+            title={(mounted ? timerState.isRunning : DEFAULT_TIMER_STATE.isRunning) ? "Pause Active Timer (Alt+T)" : "Start Active Timer (Alt+T)"}
           >
-            {timerState.isRunning ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3 fill-current" />}
+            {(mounted ? timerState.isRunning : DEFAULT_TIMER_STATE.isRunning) ? <Pause className="h-3 w-3" /> : <Play className="h-3 w-3 fill-current" />}
           </button>
 
           <Link
@@ -163,10 +167,12 @@ export function MeshHeader() {
             className="flex items-center gap-1.5 hover:text-primary transition-colors"
             title="Open Operator Timesheets & Rate Cards"
           >
-            <span className={`h-2 w-2 rounded-full ${timerState.isRunning ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
-            <span className="font-bold text-foreground tabular-nums text-xs">{ShiftTimerStore.formatTimer(timerState.elapsedSeconds)}</span>
-            <span className="text-[10px] text-muted-foreground font-sans hidden md:inline truncate max-w-28">
-              {timerState.currentRuncard}
+            <span className={`h-2 w-2 rounded-full ${(mounted ? timerState.isRunning : DEFAULT_TIMER_STATE.isRunning) ? "bg-emerald-500 animate-pulse" : "bg-muted-foreground"}`} />
+            <span className="font-bold text-foreground tabular-nums text-xs" suppressHydrationWarning>
+              {mounted ? ShiftTimerStore.formatTimer(timerState.elapsedSeconds) : ShiftTimerStore.formatTimer(DEFAULT_TIMER_STATE.elapsedSeconds)}
+            </span>
+            <span className="text-[10px] text-muted-foreground font-sans hidden md:inline truncate max-w-28" suppressHydrationWarning>
+              {mounted ? timerState.currentRuncard : DEFAULT_TIMER_STATE.currentRuncard}
             </span>
           </Link>
         </div>
@@ -178,17 +184,18 @@ export function MeshHeader() {
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-foreground text-xs leading-none">
+              <span className="font-semibold text-foreground text-xs leading-none" suppressHydrationWarning>
                 {operator.name}
               </span>
               <Badge
                 variant="outline"
                 className="text-[9px] uppercase font-mono px-1.5 py-0 leading-tight bg-muted/60 text-muted-foreground border-border/80 font-semibold"
+                suppressHydrationWarning
               >
                 {operator.role}
               </Badge>
             </div>
-            <span className="text-[10px] text-muted-foreground font-mono mt-0.5 tabular-nums">
+            <span className="text-[10px] text-muted-foreground font-mono mt-0.5 tabular-nums" suppressHydrationWarning>
               Badge: {operator.badgeId}
             </span>
           </div>

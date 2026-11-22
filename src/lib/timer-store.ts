@@ -14,6 +14,12 @@ const STORAGE_KEY = "mesh_shift_timer_state_v1";
 const DEFAULT_SECONDS = 2580; // 43m baseline shift time
 const DEFAULT_RUNCARD = "RC-2026-001";
 
+export const DEFAULT_TIMER_STATE: ShiftTimerState = {
+  elapsedSeconds: DEFAULT_SECONDS,
+  isRunning: true,
+  currentRuncard: DEFAULT_RUNCARD,
+};
+
 class ShiftTimerStoreClass {
   private state: ShiftTimerState = {
     elapsedSeconds: DEFAULT_SECONDS,
@@ -94,6 +100,10 @@ class ShiftTimerStoreClass {
   public getState(): ShiftTimerState {
     this.init();
     return this.state;
+  }
+
+  public getDefaultState(): ShiftTimerState {
+    return { ...DEFAULT_TIMER_STATE };
   }
 
   public subscribe(listener: () => void): () => void {

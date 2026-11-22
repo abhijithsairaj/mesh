@@ -7,7 +7,7 @@ import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/com
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { DashboardStore } from "@/lib/dashboard-store";
-import { ShiftTimerStore } from "@/lib/timer-store";
+import { ShiftTimerStore, DEFAULT_TIMER_STATE, ShiftTimerState } from "@/lib/timer-store";
 import { DashboardWidgetConfig } from "@/types/mesh-dashboard";
 import { CustomizeWidgetsModal } from "@/components/dashboard/customize-widgets-modal";
 import { StrategicOkrWidget } from "@/components/dashboard/strategic-okr-widget";
@@ -47,7 +47,8 @@ export default function UserDashboardPage() {
   const [widgets, setWidgets] = useState<DashboardWidgetConfig[]>([]);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
   const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
-  const [timerState, setTimerState] = useState(ShiftTimerStore.getState());
+  const [mounted, setMounted] = useState(false);
+  const [timerState, setTimerState] = useState<ShiftTimerState>(DEFAULT_TIMER_STATE);
 
   // Data states
   const [tasks, setTasks] = useState<ProjectTask[]>(ProjectStore.getTasks());
@@ -56,6 +57,8 @@ export default function UserDashboardPage() {
   const [clinicalCases, setClinicalCases] = useState<ClinicalCase[]>(ClinicalStore.getCases());
 
   useEffect(() => {
+    setMounted(true);
+    setTimerState({ ...ShiftTimerStore.getState() });
     setWidgets(DashboardStore.getWidgets());
     const unsubDashboard = DashboardStore.subscribe(() => {
       setWidgets(DashboardStore.getWidgets());
@@ -130,23 +133,23 @@ export default function UserDashboardPage() {
               <button
                 onClick={() => ShiftTimerStore.toggleTimer()}
                 className={`h-11 w-11 rounded-xl flex items-center justify-center transition-transform active:scale-[0.95] ${
-                  timerState.isRunning ? "bg-amber-600 text-white shadow-xs" : "bg-emerald-600 text-white shadow-xs"
+                  (mounted ? timerState.isRunning : DEFAULT_TIMER_STATE.isRunning) ? "bg-amber-600 text-white shadow-xs" : "bg-emerald-600 text-white shadow-xs"
                 }`}
-                title={timerState.isRunning ? "Pause Work Timer (Alt+T)" : "Start Work Timer (Alt+T)"}
+                title={(mounted ? timerState.isRunning : DEFAULT_TIMER_STATE.isRunning) ? "Pause Work Timer (Alt+T)" : "Start Work Timer (Alt+T)"}
               >
-                {timerState.isRunning ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current ml-0.5" />}
+                {(mounted ? timerState.isRunning : DEFAULT_TIMER_STATE.isRunning) ? <Pause className="h-5 w-5" /> : <Play className="h-5 w-5 fill-current ml-0.5" />}
               </button>
               <div>
                 <div className="flex items-center gap-2">
-                  <span className="font-mono text-xl font-black text-foreground tabular-nums">
-                    {ShiftTimerStore.formatTimer(timerState.elapsedSeconds)}
+                  <span className="font-mono text-xl font-black text-foreground tabular-nums" suppressHydrationWarning>
+                    {mounted ? ShiftTimerStore.formatTimer(timerState.elapsedSeconds) : ShiftTimerStore.formatTimer(DEFAULT_TIMER_STATE.elapsedSeconds)}
                   </span>
-                  <Badge variant="outline" className="text-[10px] bg-background font-mono">
-                    {timerState.isRunning ? "RECORDING" : "PAUSED"}
+                  <Badge variant="outline" className="text-[10px] bg-background font-mono" suppressHydrationWarning>
+                    {(mounted ? timerState.isRunning : DEFAULT_TIMER_STATE.isRunning) ? "RECORDING" : "PAUSED"}
                   </Badge>
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  Active Runcard: <span className="font-semibold text-foreground">{timerState.currentRuncard}</span> (Titanium Cranial PSI Plate) · Station: <span className="font-semibold text-foreground">VMC-5AX-01</span>
+                  Active Runcard: <span className="font-semibold text-foreground" suppressHydrationWarning>{mounted ? timerState.currentRuncard : DEFAULT_TIMER_STATE.currentRuncard}</span> (Titanium Cranial PSI Plate) · Station: <span className="font-semibold text-foreground">VMC-5AX-01</span>
                 </p>
               </div>
             </div>
