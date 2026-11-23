@@ -102,6 +102,14 @@ class OperatorStoreClass {
       this.activeOperator = this.sanitize(defaultBaseOperators[3]);
     }
 
+    // Strict clearance clamp: Plant Director ADM-MFG is strictly manufacturing-only
+    if (this.activeOperator?.badgeId === "ADM-MFG") {
+      this.activeOperator.activeArchetypes = ["manufacturing"];
+      try {
+        localStorage.setItem(ACTIVE_ARCHETYPES_KEY, JSON.stringify(["manufacturing"]));
+      } catch {}
+    }
+
     // Cross-tab synchronization
     window.addEventListener("storage", (e) => {
       if (e.key === ROSTER_STORAGE_KEY && e.newValue) {
@@ -155,6 +163,17 @@ class OperatorStoreClass {
     return this.activeOperator || this.sanitize(defaultBaseOperators[3]);
   }
 
+  public getActiveArchetypes(): Archetype[] {
+    this.init();
+    if (this.activeOperator?.badgeId === "ADM-MFG") {
+      return ["manufacturing"];
+    }
+    if (this.activeOperator?.activeArchetypes && this.activeOperator.activeArchetypes.length > 0) {
+      return this.activeOperator.activeArchetypes;
+    }
+    return ["manufacturing"];
+  }
+
   public verifyPin(enteredPin: string): TerminalOperator | null {
     this.init();
     const matched = this.operators.find((op) => op.pin === enteredPin);
@@ -164,11 +183,16 @@ class OperatorStoreClass {
   public setActiveOperator(op: TerminalOperator) {
     this.init();
     const safe = this.sanitize(op);
-    this.activeOperator = safe;
 
-    const archetypes: Archetype[] = op.activeArchetypes && op.activeArchetypes.length > 0 
-      ? op.activeArchetypes 
-      : ["manufacturing"];
+    const archetypes: Archetype[] =
+      safe.badgeId === "ADM-MFG"
+        ? ["manufacturing"]
+        : safe.activeArchetypes && safe.activeArchetypes.length > 0
+        ? safe.activeArchetypes
+        : ["manufacturing"];
+
+    safe.activeArchetypes = archetypes;
+    this.activeOperator = safe;
 
     if (typeof window !== "undefined") {
       try {
@@ -186,6 +210,10 @@ class OperatorStoreClass {
 
   public setCustomArchetypes(archetypes: Archetype[]): void {
     this.init();
+    if (this.activeOperator?.badgeId === "ADM-MFG") {
+      console.warn("ADM-MFG is restricted to manufacturing only. Switch to ADM-GLOBAL for multi-sector governance.");
+      return;
+    }
     const finalArch = archetypes.length > 0 ? archetypes : (["manufacturing"] as Archetype[]);
     if (this.activeOperator) {
       this.activeOperator.activeArchetypes = finalArch;

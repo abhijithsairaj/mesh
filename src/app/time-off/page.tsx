@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { LeaveRequest, LeaveBalance, LeaveType } from "@/types/mesh-leave";
 import { LeaveStore, initialLeaveRequests } from "@/lib/leave-store";
-import { OperatorStore } from "@/lib/operator-store";
+import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import {
   CalendarDays,
   Plus,
@@ -28,7 +28,7 @@ import {
 
 export default function TimeOffPage() {
   const [requests, setRequests] = useState<LeaveRequest[]>(initialLeaveRequests);
-  const [operator, setOperator] = useState(() => OperatorStore.getActiveOperator());
+  const [operator, setOperator] = useState<any>(defaultBaseOperators[3]);
   const [statusFilter, setStatusFilter] = useState<string>("all");
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);

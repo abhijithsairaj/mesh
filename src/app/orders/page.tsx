@@ -43,6 +43,7 @@ export default function WorkOrdersHubPage() {
   const [runcards, setRuncards] = useState<Runcard[]>([]);
   const [ncrs, setNcrs] = useState<NCRRecord[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // New Work Order Form State
   const [productName, setProductName] = useState("Custom PEEK Cranial Flap");
@@ -66,7 +67,8 @@ export default function WorkOrdersHubPage() {
     const state = MeshStore.getState();
     const openNcrs = state.ncrs.filter((n) => n.runcardId === runcardId && !n.resolvedAt);
     if (openNcrs.length > 0) {
-      alert(`Stage advance blocked by ISO 13485 Quality Interlock: Open non-conformance ${openNcrs[0].ncrNumber} is currently under quarantine.`);
+      setToastMessage(`Stage advance blocked by ISO 13485 Quality Interlock: Open non-conformance ${openNcrs[0].ncrNumber} is currently under quarantine.`);
+      setTimeout(() => setToastMessage(null), 5000);
       return;
     }
 
@@ -146,6 +148,19 @@ export default function WorkOrdersHubPage() {
             </Button>
           </div>
         </div>
+
+        {/* Interlock Alert Toast */}
+        {toastMessage && (
+          <div className="p-3.5 rounded-xl bg-amber-500/10 border border-amber-500/30 text-xs font-semibold text-amber-800 dark:text-amber-200 flex items-center justify-between animate-in fade-in">
+            <div className="flex items-center gap-2">
+              <AlertTriangle className="h-4 w-4 text-amber-600 shrink-0" />
+              <span>{toastMessage}</span>
+            </div>
+            <button onClick={() => setToastMessage(null)} className="text-xs font-bold opacity-70 hover:opacity-100">
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* Runcards List */}
         <div className="space-y-4">

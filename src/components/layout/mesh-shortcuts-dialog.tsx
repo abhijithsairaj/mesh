@@ -38,6 +38,10 @@ export function MeshShortcutsDialog() {
     { key: "Ctrl + K / ⌘K", desc: "Universal Command Palette & Spotlight Search" },
     { key: "Ctrl + B / ⌘B", desc: "Toggle Navigation Sidebar (Rail Icon Mode)" },
     { key: "Alt + T", desc: "Start / Pause Shift Work Timer" },
+    { key: "Alt + K", desc: "Instant Kiosk Lock / Operator Switch (PIN)" },
+    { key: "Alt + D", desc: "Jump to Glancable User Dashboard" },
+    { key: "Alt + P", desc: "Jump to Machine Fleet & Kiosk" },
+    { key: "Alt + O", desc: "Jump to Work Orders & Runcards" },
     { key: "? / Shift + /", desc: "Open Keyboard Hotkeys Cheatsheet" },
     { key: "Esc", desc: "Close any open modal, dialog, or drawer" },
   ];

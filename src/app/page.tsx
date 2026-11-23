@@ -21,6 +21,7 @@ import {
   MessageSquare,
   Wrench,
   Clock,
+  Building2,
 } from "lucide-react";
 
 export default function MeshLandingPage() {
@@ -32,13 +33,15 @@ export default function MeshLandingPage() {
       const activeOp = OperatorStore.getActiveOperator();
       if (activeOp) {
         setOperator(activeOp);
-        if (activeOp.activeArchetypes && activeOp.activeArchetypes.length > 0) {
+        if (activeOp.badgeId === "ADM-MFG") {
+          setActiveArchetypes(["manufacturing"]);
+        } else if (activeOp.activeArchetypes && activeOp.activeArchetypes.length > 0) {
           setActiveArchetypes(activeOp.activeArchetypes);
+        } else {
+          const savedArch = localStorage.getItem("mesh_active_archetypes");
+          if (savedArch) setActiveArchetypes(JSON.parse(savedArch));
         }
       }
-
-      const savedArch = localStorage.getItem("mesh_active_archetypes");
-      if (savedArch) setActiveArchetypes(JSON.parse(savedArch));
     } catch (e) {
       // ignore
     }
@@ -46,14 +49,23 @@ export default function MeshLandingPage() {
     const opHandler = (e: any) => {
       if (e.detail) {
         setOperator(e.detail);
-        if (e.detail.activeArchetypes && Array.isArray(e.detail.activeArchetypes)) {
+        if (e.detail.badgeId === "ADM-MFG") {
+          setActiveArchetypes(["manufacturing"]);
+        } else if (e.detail.activeArchetypes && Array.isArray(e.detail.activeArchetypes)) {
           setActiveArchetypes(e.detail.activeArchetypes);
         }
       }
     };
 
     const archHandler = (e: any) => {
-      if (e.detail) setActiveArchetypes(e.detail);
+      if (e.detail) {
+        const currentOp = OperatorStore.getActiveOperator();
+        if (currentOp.badgeId === "ADM-MFG") {
+          setActiveArchetypes(["manufacturing"]);
+        } else {
+          setActiveArchetypes(e.detail);
+        }
+      }
     };
 
     window.addEventListener("mesh-operator-changed", opHandler);
@@ -150,6 +162,11 @@ export default function MeshLandingPage() {
                 <Link href="/executive">
                   <Button size="lg" variant="outline" className="gap-2 text-xs font-medium px-4 h-10 border-border/80 active:scale-[0.97]">
                     <LayoutDashboard className="h-4 w-4" /> Executive Cockpit
+                  </Button>
+                </Link>
+                <Link href="/settings">
+                  <Button size="lg" variant="outline" className="gap-2 text-xs font-medium px-4 h-10 border-border/80 active:scale-[0.97]">
+                    <Building2 className="h-4 w-4 text-primary" /> Setup & Archetypes
                   </Button>
                 </Link>
               </>

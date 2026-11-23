@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { OperatorStore } from "@/lib/operator-store";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { OnboardUserModal } from "@/components/people/onboard-user-modal";
+import { EditUserModal } from "@/components/people/edit-user-modal";
 import {
   Users,
   UserCheck,
@@ -19,11 +20,15 @@ import {
   Layers,
   Sparkles,
   UserPlus,
+  Download,
+  Edit2,
+  RefreshCw,
 } from "lucide-react";
 
 export default function PeopleDirectoryPage() {
   const [operators, setOperators] = useState<TerminalOperator[]>(OperatorStore.getRoster());
   const [isOnboardModalOpen, setIsOnboardModalOpen] = useState(false);
+  const [editingOperator, setEditingOperator] = useState<TerminalOperator | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
@@ -46,6 +51,44 @@ export default function PeopleDirectoryPage() {
     setTimeout(() => setToastMessage(null), 4000);
   };
 
+  const handleSaveEdit = (updated: TerminalOperator) => {
+    OperatorStore.updateOperator(updated.id, updated);
+    setToastMessage(`Updated personnel record for ${updated.name} (${updated.badgeId}).`);
+    setTimeout(() => setToastMessage(null), 3000);
+  };
+
+  const handleResetPin = (op: TerminalOperator) => {
+    const generatedPin = Math.floor(1000 + Math.random() * 9000).toString();
+    OperatorStore.updateOperator(op.id, { pin: generatedPin });
+    setToastMessage(`PIN for ${op.name} reset to ${generatedPin}. Operator can now authenticate.`);
+    setTimeout(() => setToastMessage(null), 5000);
+  };
+
+  const handleExportCSV = () => {
+    const headers = ["Badge ID", "Full Name", "Clearance Role", "Kiosk PIN", "Bound Machine Lines", "Active Archetypes", "Status"];
+    const rows = operators.map((o) => [
+      `"${o.badgeId}"`,
+      `"${o.name}"`,
+      `"${o.role}"`,
+      `"${o.pin || "••••"}"`,
+      `"${(o.boundMachines || []).join("; ")}"`,
+      `"${(o.activeArchetypes || []).join("; ")}"`,
+      `"Active"`
+    ]);
+
+    const csvContent = "data:text/csv;charset=utf-8," + [headers.join(","), ...rows.map((r) => r.join(","))].join("\n");
+    const encodedUri = encodeURI(csvContent);
+    const link = document.createElement("a");
+    link.setAttribute("href", encodedUri);
+    link.setAttribute("download", `mesh_operator_roster_${new Date().toISOString().substring(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+
+    setToastMessage("Operator compliance roster exported as CSV (ISO 13485 / 21 CFR Part 11 Audit Trail).");
+    setTimeout(() => setToastMessage(null), 4000);
+  };
+
   return (
     <MeshShell>
       <div className="space-y-8 max-w-7xl mx-auto pb-12">
@@ -63,6 +106,15 @@ export default function PeopleDirectoryPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              variant="outline"
+              onClick={handleExportCSV}
+              className="gap-1.5 h-8 text-xs font-semibold border-border/80"
+              title="Export Personnel Audit Roster as CSV (21 CFR Part 11)"
+            >
+              <Download className="h-3.5 w-3.5 text-muted-foreground" /> Export Roster
+            </Button>
             <Button
               size="sm"
               onClick={() => setIsOnboardModalOpen(true)}
@@ -227,14 +279,34 @@ export default function PeopleDirectoryPage() {
                       </div>
                     </TableCell>
                     <TableCell className="text-right">
-                      <Button
-                        size="sm"
-                        variant="outline"
-                        onClick={() => handleSimulateSwitch(op)}
-                        className="text-xs gap-1"
-                      >
-                        <UserCheck className="h-3 w-3" /> Select Operator
-                      </Button>
+                      <div className="flex items-center justify-end gap-1.5">
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => setEditingOperator(op)}
+                          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                          title="Edit Operator Role & Machine Line Bindings"
+                        >
+                          <Edit2 className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="ghost"
+                          onClick={() => handleResetPin(op)}
+                          className="h-7 px-2 text-xs text-muted-foreground hover:text-foreground"
+                          title="Generate New 4-Digit Kiosk PIN"
+                        >
+                          <RefreshCw className="h-3 w-3" />
+                        </Button>
+                        <Button
+                          size="sm"
+                          variant="outline"
+                          onClick={() => handleSimulateSwitch(op)}
+                          className="h-7 text-xs gap-1 border-border/80"
+                        >
+                          <UserCheck className="h-3 w-3" /> Select
+                        </Button>
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}
@@ -248,6 +320,13 @@ export default function PeopleDirectoryPage() {
         isOpen={isOnboardModalOpen}
         onClose={() => setIsOnboardModalOpen(false)}
         onAddUser={handleAddOperator}
+      />
+
+      <EditUserModal
+        isOpen={Boolean(editingOperator)}
+        operator={editingOperator}
+        onClose={() => setEditingOperator(null)}
+        onSave={handleSaveEdit}
       />
     </MeshShell>
   );

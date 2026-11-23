@@ -17,6 +17,14 @@ export interface ProjectStoreState {
 
 const STORAGE_KEY = "mesh_projects_store_v1";
 
+export const DEFAULT_PROJECT_STATE: ProjectStoreState = {
+  projects: initialProjects,
+  tasks: initialProjectTasks,
+  selectedProjectId: null,
+  assigneeFilter: "all",
+  statusFilter: "all",
+};
+
 class ProjectStoreClass {
   private state: ProjectStoreState;
   private listeners: Set<() => void> = new Set();

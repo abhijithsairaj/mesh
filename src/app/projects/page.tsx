@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
-import { ProjectStore, ProjectStoreState } from "@/lib/project-store";
+import { ProjectStore, ProjectStoreState, DEFAULT_PROJECT_STATE } from "@/lib/project-store";
 import { ProjectSummaryHeader } from "@/components/projects/project-summary-header";
 import { TaskKanbanBoard } from "@/components/projects/task-kanban-board";
 import { TaskTableView } from "@/components/projects/task-table-view";
@@ -25,13 +25,14 @@ import {
 type ProjectActiveTab = "kanban" | "table" | "projects";
 
 export default function ProjectsHubPage() {
-  const [storeState, setStoreState] = useState<ProjectStoreState>(ProjectStore.getState());
+  const [storeState, setStoreState] = useState<ProjectStoreState>(DEFAULT_PROJECT_STATE);
   const [activeTab, setActiveTab] = useState<ProjectActiveTab>("kanban");
   const [isNewProjectOpen, setIsNewProjectOpen] = useState(false);
   const [isNewTaskOpen, setIsNewTaskOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   useEffect(() => {
+    setStoreState(ProjectStore.getState());
     const unsub = ProjectStore.subscribe(() => {
       setStoreState({ ...ProjectStore.getState() });
     });

@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Archetype, TerminalOperator } from "@/types/mesh-terminal";
 import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import { CommunicationModulesCard } from "@/components/settings/communication-modules-card";
+import { CompanySetupWizard } from "@/components/settings/company-setup-wizard";
 import {
   Settings,
   ShieldCheck,
@@ -32,6 +33,7 @@ export default function SettingsPage() {
   const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
   const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(["manufacturing"]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isWizardOpen, setIsWizardOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -71,6 +73,12 @@ export default function SettingsPage() {
   }, []);
 
   const toggleArchetype = (arch: Archetype) => {
+    if (operator.badgeId === "ADM-MFG") {
+      setToastMessage("Plant Director (ADM-MFG) is strictly bound to Manufacturing Pod. Switch to Super Admin ADM-GLOBAL (PIN: 8888) to expand sectors.");
+      setTimeout(() => setToastMessage(null), 4500);
+      return;
+    }
+
     let next: Archetype[];
     if (activeArchetypes.includes(arch)) {
       if (activeArchetypes.length === 1) return; // Keep at least one archetype active
@@ -149,6 +157,13 @@ export default function SettingsPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => setIsWizardOpen(true)}
+              className="gap-1.5 h-8 text-xs font-bold bg-primary text-primary-foreground shadow-xs active:scale-[0.97]"
+            >
+              <Building2 className="h-3.5 w-3.5" /> Launch Setup Wizard
+            </Button>
             <Badge variant="outline" className="px-3 py-1 font-mono text-xs">
               Build Rev: 2026.10-a9
             </Badge>
@@ -425,12 +440,14 @@ export default function SettingsPage() {
                 Open Cheatsheet
               </Button>
             </CardHeader>
-            <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-xs">
+            <CardContent className="pt-4 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3 text-xs">
               {[
-                { k: "Ctrl + K / ⌘K", a: "Universal Spotlight Command Palette & Jump" },
-                { k: "Ctrl + B / ⌘B", a: "Toggle Navigation Sidebar to Compact Rail" },
-                { k: "Alt + T", a: "Play / Pause Active Shift Punch Timer" },
-                { k: "? / Shift + /", a: "Open Interactive Keyboard Shortcuts Modal" },
+                { k: "Ctrl + K / ⌘K", a: "Universal Spotlight Command Palette" },
+                { k: "Ctrl + B / ⌘B", a: "Toggle Navigation Rail (Compact)" },
+                { k: "Alt + T", a: "Play / Pause Active Shift Timer" },
+                { k: "Alt + K", a: "Instant Kiosk Lock / Operator PIN" },
+                { k: "Alt + D", a: "Jump to Glancable Dashboard" },
+                { k: "Alt + P", a: "Jump to Machine Fleet Kiosk" },
               ].map((item) => (
                 <div key={item.k} className="p-2.5 rounded-xl border border-border/60 bg-muted/20 flex items-center justify-between">
                   <span className="text-muted-foreground font-medium">{item.a}</span>
@@ -443,6 +460,11 @@ export default function SettingsPage() {
           </Card>
         </div>
       </div>
+
+      <CompanySetupWizard
+        isOpen={isWizardOpen}
+        onClose={() => setIsWizardOpen(false)}
+      />
     </MeshShell>
   );
 }

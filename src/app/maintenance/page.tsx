@@ -17,6 +17,7 @@ import {
   BreakdownLog,
 } from "@/components/maintenance/maintenance-tables";
 import { MaintenanceStore, initialBreakdowns } from "@/lib/maintenance-store";
+import { MeshStore } from "@/lib/mesh-store";
 import {
   Wrench,
   Clock,
@@ -93,6 +94,9 @@ export default function MaintenancePage() {
       status: "open",
     };
     MaintenanceStore.addBreakdown(newLog);
+    if (data.isLineHalted) {
+      MeshStore.setMachineStatus(data.machineCode, "maintenance");
+    }
     showToast(`Breakdown ticket dispatched for ${data.machineCode}`);
     setActiveTab("breakdowns");
   };
@@ -108,7 +112,11 @@ export default function MaintenancePage() {
   };
 
   const handleResolveBreakdown = (id: string) => {
+    const target = breakdowns.find((b) => b.id === id);
     MaintenanceStore.resolveBreakdown(id);
+    if (target?.machineCode) {
+      MeshStore.setMachineStatus(target.machineCode, "idle");
+    }
     showToast("Breakdown ticket marked resolved");
   };
 

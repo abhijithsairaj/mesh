@@ -23,7 +23,7 @@ import {
 } from "./mesh-store-initial";
 import { SyncEngine } from "./sync-engine";
 import { MeshRealtime } from "./mesh-realtime";
-import { createElectronicSignature } from "./audit-signature";
+import { handleRecordInspection, handleRecordSignature } from "./mesh-inspection-actions";
 
 export interface MeshStoreState {
   machines: Machine[];
@@ -422,43 +422,29 @@ export class MeshStore {
     });
   }
 
+  public static setMachineStatus(machineId: string, status: Machine["status"]) {
+    const state = this.getState();
+    const machines = state.machines.map((m) =>
+      m.id === machineId || m.code === machineId ? { ...m, status } : m
+    );
+    this.saveState({ ...state, machines });
+    SyncEngine.enqueueOrPush("machines", "update", { machineId, status });
+  }
+
   public static recordInspection(
     log: InspectionLog,
     autoLaunchNcr: boolean = false
   ): { log: InspectionLog; autoCreatedNcr?: NCRRecord } {
-    let autoCreatedNcr: NCRRecord | undefined;
-
-    if (!log.isPass && autoLaunchNcr) {
-      autoCreatedNcr = this.raiseNCR(
-        log.runcardId,
-        "dimensional",
-        `Automatic Quarantine: Feature "${log.dimensionName}" measured ${log.actualMeasured} mm vs Nominal ${log.targetNominal} mm (Tol: ±${log.upperTolerance} mm). Instrument: ${log.instrumentUsed}`,
-        "quarantine",
-        1,
-        log.inspectorName
-      );
-    }
-
-    const updatedState = this.getState();
-    this.saveState({
-      ...updatedState,
-      inspectionLogs: [log, ...updatedState.inspectionLogs],
-    });
-
-    SyncEngine.enqueueOrPush("inspection_logs", "insert", {
-      id: log.id,
-      runcard_id: log.runcardId,
-      step_id: log.stepName,
-      inspector_id: log.inspectorName,
-      target_dimension: log.targetNominal,
-      upper_limit: log.upperTolerance,
-      lower_limit: log.lowerTolerance,
-      actual_recorded_value: log.actualMeasured,
-      is_pass: log.isPass,
-      unit: log.instrumentUsed,
-      note: log.dimensionName,
-    });
-    return { log, autoCreatedNcr };
+    return handleRecordInspection(
+      {
+        getState: () => this.getState(),
+        saveState: (nextState) => this.saveState(nextState),
+        raiseNCR: (runcardId, defectCategory, description, disposition, affectedQty, inspectorName) =>
+          this.raiseNCR(runcardId, defectCategory, description, disposition, affectedQty, inspectorName),
+      },
+      log,
+      autoLaunchNcr
+    );
   }
 
   // ═══════════════════════════════════════════════════════════
@@ -474,7 +460,13 @@ export class MeshStore {
     stepName?: string,
     computedHash?: string
   ): ElectronicSignatureRecord {
-    const record = createElectronicSignature(
+    return handleRecordSignature(
+      {
+        getState: () => this.getState(),
+        saveState: (nextState) => this.saveState(nextState),
+        raiseNCR: (runcardId, defectCategory, description, disposition, affectedQty, inspectorName) =>
+          this.raiseNCR(runcardId, defectCategory, description, disposition, affectedQty, inspectorName),
+      },
       signerName,
       signerRole,
       badgeId,
@@ -483,21 +475,5 @@ export class MeshStore {
       stepName,
       computedHash
     );
-
-    const state = this.getState();
-    this.saveState({
-      ...state,
-      auditSignatures: [record, ...state.auditSignatures],
-    });
-
-    SyncEngine.enqueueOrPush("audit_logs", "insert", {
-      record_id: record.id,
-      table_name: runcardId ? "runcards" : "electronic_signatures",
-      action: "INSERT",
-      new_data: record,
-      user_agent: typeof navigator !== "undefined" ? navigator.userAgent : "Mesh Kiosk",
-    });
-
-    return record;
   }
 }

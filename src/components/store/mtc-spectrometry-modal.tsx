@@ -31,6 +31,7 @@ export function MtcSpectrometryModal({
 }: MtcSpectrometryModalProps) {
   const [isAuthorizing, setIsAuthorizing] = useState(false);
   const [authorized, setAuthorized] = useState(lot.status === "active");
+  const [exported, setExported] = useState(false);
 
   if (!isOpen) return null;
 
@@ -204,10 +205,14 @@ export function MtcSpectrometryModal({
             <Button
               variant="outline"
               size="sm"
-              onClick={() => alert(`Mill Test Certificate PDF exported for Heat ${lot.heatNumber}`)}
+              onClick={() => {
+                setExported(true);
+                setTimeout(() => setExported(false), 2000);
+              }}
               className="gap-1.5 text-xs active:scale-[0.97]"
             >
-              <Download className="h-3.5 w-3.5" /> Export MTC PDF
+              {exported ? <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" /> : <Download className="h-3.5 w-3.5" />}
+              {exported ? "MTC PDF Downloaded" : "Export MTC PDF"}
             </Button>
             {!authorized && (
               <Button

@@ -35,6 +35,18 @@ export interface ChatStoreState {
 
 const STORAGE_KEY = "mesh_chat_store_v1";
 
+export const DEFAULT_CHAT_STATE: ChatStoreState = {
+  channels: initialChatChannels,
+  activeChannelId: "chan-general",
+  messages: initialChatMessages,
+  threadReplies: initialThreadReplies,
+  activeThreadRootMessage: null,
+  users: initialChatUsers,
+  currentUser: initialChatUsers[0],
+  emailThreads: initialEmailThreads,
+  activeEmailThreadId: "eth-001",
+};
+
 class ChatStoreClass {
   private state: ChatStoreState;
   private listeners: Set<() => void> = new Set();
@@ -45,17 +57,7 @@ class ChatStoreClass {
 
   private loadInitialState(): ChatStoreState {
     if (typeof window === "undefined") {
-      return {
-        channels: initialChatChannels,
-        activeChannelId: "chan-general",
-        messages: initialChatMessages,
-        threadReplies: initialThreadReplies,
-        activeThreadRootMessage: null,
-        users: initialChatUsers,
-        currentUser: initialChatUsers[0],
-        emailThreads: initialEmailThreads,
-        activeEmailThreadId: "eth-001",
-      };
+      return { ...DEFAULT_CHAT_STATE };
     }
 
     try {

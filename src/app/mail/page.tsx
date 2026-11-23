@@ -2,8 +2,8 @@
 
 import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
-import { ChatStore, ChatStoreState } from "@/lib/chat-store";
-import { MeshMailStore, MailStoreState } from "@/lib/mail-store";
+import { ChatStore, ChatStoreState, DEFAULT_CHAT_STATE } from "@/lib/chat-store";
+import { MeshMailStore, MailStoreState, DEFAULT_MAIL_STATE } from "@/lib/mail-store";
 import { MailFolderTree } from "@/components/mail/mail-folder-tree";
 import { MailMessageList } from "@/components/mail/mail-message-list";
 import { MailReadingPane } from "@/components/mail/mail-reading-pane";
@@ -15,14 +15,17 @@ import { EmailInboxCategory, EmailThread } from "@/types/mesh-chat";
 import { MailFolderId, MailTab, ContactEntry } from "@/types/mesh-mail";
 
 export default function MeshMailPage() {
-  const [chatState, setChatState] = useState<ChatStoreState>(ChatStore.getState());
-  const [mailState, setMailState] = useState<MailStoreState>(MeshMailStore.getState());
+  const [chatState, setChatState] = useState<ChatStoreState>(DEFAULT_CHAT_STATE);
+  const [mailState, setMailState] = useState<MailStoreState>(DEFAULT_MAIL_STATE);
 
   const [selectedCategory, setSelectedCategory] = useState<EmailInboxCategory>("all");
   const [isComposeOpen, setIsComposeOpen] = useState(false);
   const [shareThread, setShareThread] = useState<EmailThread | null>(null);
 
   useEffect(() => {
+    setChatState(ChatStore.getState());
+    setMailState(MeshMailStore.getState());
+
     const unsubChat = ChatStore.subscribe(() => {
       setChatState({ ...ChatStore.getState() });
     });

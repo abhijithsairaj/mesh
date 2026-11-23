@@ -14,6 +14,7 @@ export function KioskZplModal({ isOpen, onClose }: KioskZplModalProps) {
   const [zplRuncardId, setZplRuncardId] = useState("RC-2026-001");
   const [zplLotNumber, setZplLotNumber] = useState("LOT-TI-2026-092");
   const [copiedZpl, setCopiedZpl] = useState(false);
+  const [isDispatched, setIsDispatched] = useState(false);
 
   if (!isOpen) return null;
 
@@ -119,6 +120,13 @@ export function KioskZplModal({ isOpen, onClose }: KioskZplModalProps) {
           </pre>
         </div>
 
+        {isDispatched && (
+          <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 text-xs font-semibold flex items-center gap-2 animate-in fade-in">
+            <Check className="h-4 w-4 shrink-0" />
+            <span>ZPL Print Job dispatched to Zebra ZT410 Thermal Printer.</span>
+          </div>
+        )}
+
         <div className="pt-2 flex items-center justify-end gap-2">
           <Button type="button" variant="outline" size="sm" onClick={onClose}>
             Close
@@ -126,13 +134,18 @@ export function KioskZplModal({ isOpen, onClose }: KioskZplModalProps) {
           <Button
             type="button"
             size="sm"
+            disabled={isDispatched}
             onClick={() => {
-              alert(`ZPL Label sent to Zebra ZT410 Thermal Printer for batch ${zplRuncardId}`);
-              onClose();
+              setIsDispatched(true);
+              setTimeout(() => {
+                setIsDispatched(false);
+                onClose();
+              }, 1200);
             }}
             className="font-semibold gap-1.5 active:scale-[0.97]"
           >
-            <Printer className="h-3.5 w-3.5" /> Dispatch Print Job
+            {isDispatched ? <Check className="h-3.5 w-3.5 text-emerald-400" /> : <Printer className="h-3.5 w-3.5" />}
+            {isDispatched ? "Dispatched" : "Dispatch Print Job"}
           </Button>
         </div>
       </div>

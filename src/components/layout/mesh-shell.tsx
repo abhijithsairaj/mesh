@@ -43,9 +43,24 @@ export function MeshShell({ children }: MeshShellProps) {
     };
 
     const keyHandler = (e: KeyboardEvent) => {
-      if (e.altKey && e.key.toLowerCase() === "t") {
-        e.preventDefault();
-        ShiftTimerStore.toggleTimer();
+      if (e.altKey) {
+        const k = e.key.toLowerCase();
+        if (k === "t") {
+          e.preventDefault();
+          ShiftTimerStore.toggleTimer();
+        } else if (k === "k") {
+          e.preventDefault();
+          window.dispatchEvent(new Event("mesh-lock-kiosk"));
+        } else if (k === "d") {
+          e.preventDefault();
+          window.location.href = "/dashboard";
+        } else if (k === "p") {
+          e.preventDefault();
+          window.location.href = "/production";
+        } else if (k === "o") {
+          e.preventDefault();
+          window.location.href = "/orders";
+        }
       }
     };
 

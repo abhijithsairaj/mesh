@@ -11,6 +11,8 @@ import { ShiftTimerStore, DEFAULT_TIMER_STATE, ShiftTimerState } from "@/lib/tim
 import { DashboardWidgetConfig } from "@/types/mesh-dashboard";
 import { CustomizeWidgetsModal } from "@/components/dashboard/customize-widgets-modal";
 import { StrategicOkrWidget } from "@/components/dashboard/strategic-okr-widget";
+import { MachineFloorWidget } from "@/components/dashboard/machine-floor-widget";
+import { QuickLaunchpadWidget } from "@/components/dashboard/quick-launchpad-widget";
 import { ProjectStore } from "@/lib/project-store";
 import { InvoicingStore } from "@/lib/invoicing-store";
 import { ExpensesStore } from "@/lib/expenses-store";
@@ -203,38 +205,13 @@ export default function UserDashboardPage() {
           </div>
         )}
 
-        {/* 3. Shopfloor Quick Actions */}
-        {isWidgetEnabled("quick_actions") && (
-          <div className="flex items-center gap-2 overflow-x-auto pb-1">
-            <Link href="/maintenance">
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 whitespace-nowrap bg-background">
-                <AlertTriangle className="h-3.5 w-3.5 text-amber-600" /> Log Machine Breakdown
-              </Button>
-            </Link>
-            <Link href="/projects">
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 whitespace-nowrap bg-background">
-                <Plus className="h-3.5 w-3.5 text-primary" /> Assign Task
-              </Button>
-            </Link>
-            <Link href="/invoices">
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 whitespace-nowrap bg-background">
-                <Receipt className="h-3.5 w-3.5 text-blue-600" /> Generate Invoice
-              </Button>
-            </Link>
-            <Link href="/expenses">
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 whitespace-nowrap bg-background">
-                <Wallet className="h-3.5 w-3.5 text-indigo-600" /> File Expense Claim
-              </Button>
-            </Link>
-            <Link href="/chat">
-              <Button size="sm" variant="outline" className="h-8 text-xs gap-1.5 whitespace-nowrap bg-background">
-                <MessageSquare className="h-3.5 w-3.5 text-cyan-600" /> Open Shopfloor Chat
-              </Button>
-            </Link>
-          </div>
-        )}
+        {/* 3. Operational Action Launchpad */}
+        {isWidgetEnabled("quick_actions") && <QuickLaunchpadWidget />}
 
-        {/* 4. Strategic Facility Objectives & OKRs */}
+        {/* 4. Live Machine Floor Status Grid */}
+        {isWidgetEnabled("fleet_status") && <MachineFloorWidget operator={operator} />}
+
+        {/* 5. Strategic Facility Objectives & OKRs */}
         <StrategicOkrWidget />
 
         {/* 5. Multi-Widget Main Grid */}

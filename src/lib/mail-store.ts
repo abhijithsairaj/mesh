@@ -45,6 +45,16 @@ const defaultModulesConfig: CommunicationModulesConfig = {
   preset: "office_quality",
 };
 
+export const DEFAULT_MAIL_STATE: MailStoreState = {
+  activeTab: "mail",
+  activeFolder: "inbox",
+  folders: initialMailFolders,
+  calendarEvents: initialCalendarEvents,
+  contacts: initialContacts,
+  privacyBlockRemoteImages: true,
+  modulesConfig: defaultModulesConfig,
+};
+
 class MeshMailStoreClass {
   private state: MailStoreState;
   private listeners: Set<() => void> = new Set();

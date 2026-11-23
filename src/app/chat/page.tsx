@@ -2,7 +2,7 @@
 
 import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
-import { ChatStore, ChatStoreState } from "@/lib/chat-store";
+import { ChatStore, ChatStoreState, DEFAULT_CHAT_STATE } from "@/lib/chat-store";
 import { ChatSidebar } from "@/components/chat/chat-sidebar";
 import { MessageFeed } from "@/components/chat/message-feed";
 import { MessageComposer } from "@/components/chat/message-composer";
@@ -21,9 +21,10 @@ import {
 import Link from "next/link";
 
 export default function ChatHubPage() {
-  const [storeState, setStoreState] = useState<ChatStoreState>(ChatStore.getState());
+  const [storeState, setStoreState] = useState<ChatStoreState>(DEFAULT_CHAT_STATE);
 
   useEffect(() => {
+    setStoreState(ChatStore.getState());
     const unsub = ChatStore.subscribe(() => {
       setStoreState({ ...ChatStore.getState() });
     });
