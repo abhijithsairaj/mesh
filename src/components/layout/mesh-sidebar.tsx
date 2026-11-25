@@ -33,7 +33,9 @@ export function MeshSidebar() {
       } catch (e) {
         // ignore
       }
-      window.dispatchEvent(new CustomEvent("mesh-sidebar-toggle", { detail: { isCollapsed: next } }));
+      setTimeout(() => {
+        window.dispatchEvent(new CustomEvent("mesh-sidebar-toggle", { detail: { isCollapsed: next } }));
+      }, 0);
       return next;
     });
   }, []);
@@ -98,9 +100,21 @@ export function MeshSidebar() {
 
     const sidebarHandler = (e: any) => {
       if (e.detail && typeof e.detail.isCollapsed === "boolean") {
-        setIsCollapsed(e.detail.isCollapsed);
+        setIsCollapsed((curr) => (curr === e.detail.isCollapsed ? curr : e.detail.isCollapsed));
       }
     };
+
+    const unsubStore = OperatorStore.subscribe(() => {
+      const activeOp = OperatorStore.getActiveOperator();
+      if (activeOp) {
+        setOperator(activeOp);
+        if (activeOp.badgeId === "ADM-MFG") {
+          setActiveArchetypes(["manufacturing"]);
+        } else if (activeOp.activeArchetypes && activeOp.activeArchetypes.length > 0) {
+          setActiveArchetypes(activeOp.activeArchetypes);
+        }
+      }
+    });
 
     const keyHandler = (e: KeyboardEvent) => {
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "b") {
@@ -115,6 +129,7 @@ export function MeshSidebar() {
     window.addEventListener("keydown", keyHandler);
 
     return () => {
+      unsubStore();
       window.removeEventListener("mesh-operator-changed", opHandler);
       window.removeEventListener("mesh-archetypes-changed", archHandler);
       window.removeEventListener("mesh-sidebar-toggle", sidebarHandler);

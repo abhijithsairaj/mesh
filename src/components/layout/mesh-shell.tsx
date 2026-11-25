@@ -9,7 +9,7 @@ import { MeshCommandPalette } from "./mesh-command-palette";
 import { MeshShortcutsDialog } from "./mesh-shortcuts-dialog";
 import { KioskActionBar } from "@/components/kiosk/kiosk-action-bar";
 import { TerminalOperator } from "@/types/mesh-terminal";
-import { initialOperators } from "@/lib/terminal-mock-data";
+import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import { isRouteAllowed, getRouteTitle } from "@/lib/rbac";
 import { MeshStore } from "@/lib/mesh-store";
 import { ShiftTimerStore } from "@/lib/timer-store";
@@ -24,19 +24,16 @@ interface MeshShellProps {
 
 export function MeshShell({ children }: MeshShellProps) {
   const pathname = usePathname();
-  const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
+  const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
 
   useEffect(() => {
     MeshStore.initRealtime();
 
-    try {
-      const saved = localStorage.getItem("mesh_active_operator");
-      if (saved) {
-        setOperator(JSON.parse(saved));
-      }
-    } catch (e) {
-      // ignore
-    }
+    const syncOp = () => {
+      setOperator(OperatorStore.getActiveOperator());
+    };
+    syncOp();
+    const unsubOp = OperatorStore.subscribe(syncOp);
 
     const handler = (e: any) => {
       if (e.detail) setOperator(e.detail);
@@ -67,6 +64,7 @@ export function MeshShell({ children }: MeshShellProps) {
     window.addEventListener("mesh-operator-changed", handler);
     window.addEventListener("keydown", keyHandler);
     return () => {
+      unsubOp();
       window.removeEventListener("mesh-operator-changed", handler);
       window.removeEventListener("keydown", keyHandler);
     };

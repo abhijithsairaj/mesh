@@ -4,7 +4,7 @@ import { useState, useEffect } from "react";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { OperatorStore } from "@/lib/operator-store";
 import { Button } from "@/components/ui/button";
-import { KeyRound, Radio, Shield, Sparkles } from "lucide-react";
+import { KeyRound, Radio, Shield, Sparkles, X } from "lucide-react";
 
 interface KioskGateProps {
   children: React.ReactNode;
@@ -71,6 +71,7 @@ export function KioskGate({ children }: KioskGateProps) {
       } else if (e.key === "Backspace") {
         handleBackspace();
       } else if (e.key === "Escape") {
+        setIsLocked(false);
         setPin("");
       }
     };
@@ -140,10 +141,18 @@ export function KioskGate({ children }: KioskGateProps) {
       {isLocked && (
         <div className="fixed inset-0 bg-background/95 backdrop-blur-md z-50 flex items-center justify-center p-4 animate-in fade-in select-none">
           <div
-            className={`bg-card border border-border/90 rounded-3xl p-8 max-w-sm w-full shadow-2xl flex flex-col items-center space-y-6 transition-transform ${
+            className={`relative bg-card border border-border/90 rounded-3xl p-8 max-w-sm w-full shadow-2xl flex flex-col items-center space-y-6 transition-transform ${
               errorShake ? "animate-shake border-destructive ring-2 ring-destructive/40" : ""
             }`}
           >
+            <button
+              type="button"
+              onClick={() => setIsLocked(false)}
+              className="absolute top-4 right-4 h-8 w-8 rounded-full border border-border/70 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors cursor-pointer"
+              title="Close (Esc)"
+            >
+              <X className="h-4 w-4" />
+            </button>
             <div className="text-center space-y-1">
               <div className="h-14 w-14 rounded-2xl bg-primary/10 text-primary flex items-center justify-center mx-auto mb-3 shadow-inner">
                 <KeyRound className="h-7 w-7" />

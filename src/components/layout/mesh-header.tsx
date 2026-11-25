@@ -3,10 +3,9 @@
 import { useState, useEffect } from "react";
 import Link from "next/link";
 import { TerminalOperator } from "@/types/mesh-terminal";
-import { initialOperators } from "@/lib/terminal-mock-data";
+import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import { ShiftTimerStore, DEFAULT_TIMER_STATE, ShiftTimerState } from "@/lib/timer-store";
 import { Badge } from "@/components/ui/badge";
-import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import {
   Scan,
@@ -18,16 +17,20 @@ import {
   PanelLeft,
   Play,
   Pause,
-  Timer,
   HelpCircle,
+  X,
+  ChevronDown,
+  KeyRound,
+  Shield,
 } from "lucide-react";
 
 export function MeshHeader() {
-  const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
-  const [searchBarcode, setSearchBarcode] = useState("");
+  const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
   const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [mounted, setMounted] = useState(false);
   const [timerState, setTimerState] = useState<ShiftTimerState>(DEFAULT_TIMER_STATE);
+  const [isUserModalOpen, setIsUserModalOpen] = useState(false);
+  const [roster, setRoster] = useState<TerminalOperator[]>(defaultBaseOperators);
 
   useEffect(() => {
     setMounted(true);
@@ -40,10 +43,14 @@ export function MeshHeader() {
   }, []);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mesh_active_operator");
-      if (saved) setOperator(JSON.parse(saved));
+    const syncOp = () => {
+      setOperator(OperatorStore.getActiveOperator());
+      setRoster(OperatorStore.getRoster());
+    };
+    syncOp();
+    const unsubOp = OperatorStore.subscribe(syncOp);
 
+    try {
       const savedCol = localStorage.getItem("mesh_sidebar_collapsed");
       if (savedCol === "true") setIsSidebarCollapsed(true);
     } catch (e) {
@@ -56,7 +63,7 @@ export function MeshHeader() {
 
     const sidebarHandler = (e: any) => {
       if (e.detail && typeof e.detail.isCollapsed === "boolean") {
-        setIsSidebarCollapsed(e.detail.isCollapsed);
+        setIsSidebarCollapsed((curr) => (curr === e.detail.isCollapsed ? curr : e.detail.isCollapsed));
       }
     };
 
@@ -64,6 +71,7 @@ export function MeshHeader() {
     window.addEventListener("mesh-sidebar-toggle", sidebarHandler);
 
     return () => {
+      unsubOp();
       window.removeEventListener("mesh-operator-changed", handler);
       window.removeEventListener("mesh-sidebar-toggle", sidebarHandler);
     };
@@ -77,11 +85,22 @@ export function MeshHeader() {
     } catch (e) {
       // ignore
     }
-    window.dispatchEvent(new CustomEvent("mesh-sidebar-toggle", { detail: { isCollapsed: next } }));
+    setTimeout(() => {
+      window.dispatchEvent(new CustomEvent("mesh-sidebar-toggle", { detail: { isCollapsed: next } }));
+    }, 0);
   };
 
   const handleLockKiosk = () => {
-    window.dispatchEvent(new Event("mesh-lock-kiosk"));
+    setIsUserModalOpen(false);
+    setTimeout(() => {
+      window.dispatchEvent(new Event("mesh-lock-kiosk"));
+    }, 50);
+  };
+
+  const handleSelectOperator = (selectedOp: TerminalOperator) => {
+    OperatorStore.setActiveOperator(selectedOp);
+    setOperator(selectedOp);
+    setIsUserModalOpen(false);
   };
 
   return (
@@ -148,7 +167,7 @@ export function MeshHeader() {
 
       {/* Live Gauzy Active Time Tracker & Operator Context */}
       <div className="flex items-center gap-3">
-        {/* Active Web Timer Widget (Gauzy HRM / Project Punch-Clock) */}
+        {/* Active Web Timer Widget */}
         <div className="hidden sm:flex items-center gap-2 px-2.5 py-1.5 rounded-xl bg-background/90 border border-border/80 shadow-2xs font-mono text-xs">
           <button
             onClick={() => ShiftTimerStore.toggleTimer()}
@@ -177,14 +196,18 @@ export function MeshHeader() {
           </Link>
         </div>
 
-        {/* Active Kiosk Operator Context */}
-        <div className="flex items-center gap-2.5 bg-muted/40 px-3 py-1.5 rounded-xl border border-border/70 text-xs shadow-2xs">
+        {/* Active Kiosk Operator Context Button */}
+        <button
+          onClick={() => setIsUserModalOpen(true)}
+          className="flex items-center gap-2.5 bg-muted/40 hover:bg-muted/70 px-3 py-1.5 rounded-xl border border-border/70 text-xs shadow-2xs transition-colors cursor-pointer group active:scale-[0.98] text-left"
+          title="Click to Switch User Profile"
+        >
           <div className="h-7 w-7 rounded-lg bg-primary text-primary-foreground flex items-center justify-center font-bold text-xs shrink-0 shadow-xs">
             <UserCheck className="h-3.5 w-3.5" />
           </div>
           <div className="flex flex-col">
             <div className="flex items-center gap-1.5">
-              <span className="font-semibold text-foreground text-xs leading-none" suppressHydrationWarning>
+              <span className="font-semibold text-foreground text-xs leading-none group-hover:text-primary transition-colors" suppressHydrationWarning>
                 {operator.name}
               </span>
               <Badge
@@ -199,19 +222,122 @@ export function MeshHeader() {
               Badge: {operator.badgeId}
             </span>
           </div>
-        </div>
+          <ChevronDown className="h-3.5 w-3.5 text-muted-foreground group-hover:text-primary transition-transform ml-0.5" />
+        </button>
 
+        {/* Switch User Button */}
         <Button
           variant="outline"
           size="sm"
-          onClick={handleLockKiosk}
+          onClick={() => setIsUserModalOpen(true)}
           className="h-9 px-2.5 text-xs gap-1.5 border-border/80 hover:bg-muted/70 text-muted-foreground hover:text-foreground active:scale-[0.97]"
-          title="Lock Kiosk or Switch Operator (PIN)"
+          title="Switch User Profile or Lock Screen"
         >
           <Lock className="h-3.5 w-3.5" />
           <span className="hidden sm:inline">Switch User</span>
         </Button>
       </div>
+
+      {/* Operator Switcher Dialog Modal */}
+      {isUserModalOpen && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
+          <div className="w-full max-w-md rounded-2xl bg-card border border-border p-5 shadow-2xl space-y-4">
+            <div className="flex items-center justify-between pb-3 border-b border-border/70">
+              <div className="flex items-center gap-2 text-foreground font-bold text-sm">
+                <UserCheck className="h-4 w-4 text-primary" />
+                <span>Switch Active Operator Profile</span>
+              </div>
+              <button
+                onClick={() => setIsUserModalOpen(false)}
+                className="h-7 w-7 rounded-lg border border-border/60 flex items-center justify-center text-muted-foreground hover:text-foreground hover:bg-muted/60 transition-colors"
+              >
+                <X className="h-4 w-4" />
+              </button>
+            </div>
+
+            <p className="text-xs text-muted-foreground">
+              Select an operator profile below to switch roles and permissions instantly:
+            </p>
+
+            <div className="space-y-2 max-h-80 overflow-y-auto pr-1">
+              {roster.map((op) => {
+                const isCurrent = op.id === operator.id || op.badgeId === operator.badgeId;
+                const isAllAccessAdmin = op.badgeId === "ADM-GLOBAL";
+                const isPlantAdmin = op.badgeId === "ADM-MFG";
+
+                return (
+                  <button
+                    key={op.id}
+                    onClick={() => handleSelectOperator(op)}
+                    className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-colors active:scale-[0.98] ${
+                      isCurrent
+                        ? "border-primary bg-primary/10 shadow-xs ring-1 ring-primary/30"
+                        : "border-border/70 hover:bg-muted/50 hover:border-border"
+                    }`}
+                  >
+                    <div className="space-y-1">
+                      <div className="flex items-center gap-2">
+                        <span className="font-semibold text-xs text-foreground">{op.name}</span>
+                        <Badge
+                          variant={op.role === "admin" ? "default" : op.role === "supervisor" ? "secondary" : "outline"}
+                          className="text-[9px] uppercase font-mono px-1.5 py-0"
+                        >
+                          {op.role}
+                        </Badge>
+                        {isPlantAdmin && (
+                          <Badge variant="outline" className="text-[9px] bg-blue-500/10 text-blue-600 border-blue-500/20 px-1 py-0">
+                            Manufacturing Only
+                          </Badge>
+                        )}
+                        {isAllAccessAdmin && (
+                          <Badge variant="outline" className="text-[9px] bg-purple-500/10 text-purple-600 border-purple-500/20 px-1 py-0">
+                            All Sectors
+                          </Badge>
+                        )}
+                      </div>
+                      <div className="text-[11px] text-muted-foreground font-mono flex items-center gap-3">
+                        <span>Badge: {op.badgeId}</span>
+                        {op.pin && <span>PIN: {op.pin}</span>}
+                      </div>
+                    </div>
+                    {isCurrent ? (
+                      <Badge variant="default" className="text-[10px] shrink-0">
+                        Active
+                      </Badge>
+                    ) : (
+                      <span className="text-[11px] text-primary font-semibold shrink-0">
+                        Select &rarr;
+                      </span>
+                    )}
+                  </button>
+                );
+              })}
+            </div>
+
+            <div className="pt-3 border-t border-border/70 flex items-center justify-between gap-3">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={handleLockKiosk}
+                className="text-xs gap-1.5 border-border/80 text-muted-foreground hover:text-foreground"
+                title="Lock Kiosk terminal with 4-digit PIN verification"
+              >
+                <KeyRound className="h-3.5 w-3.5 text-primary" />
+                <span>Lock Kiosk Screen (PIN)</span>
+              </Button>
+
+              <Button
+                variant="ghost"
+                size="sm"
+                onClick={() => setIsUserModalOpen(false)}
+                className="text-xs"
+              >
+                Close
+              </Button>
+            </div>
+          </div>
+        </div>
+      )}
     </header>
   );
 }

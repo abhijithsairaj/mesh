@@ -68,10 +68,23 @@ export default function MeshLandingPage() {
       }
     };
 
+    const unsubStore = OperatorStore.subscribe(() => {
+      const activeOp = OperatorStore.getActiveOperator();
+      if (activeOp) {
+        setOperator(activeOp);
+        if (activeOp.badgeId === "ADM-MFG") {
+          setActiveArchetypes(["manufacturing"]);
+        } else if (activeOp.activeArchetypes && activeOp.activeArchetypes.length > 0) {
+          setActiveArchetypes(activeOp.activeArchetypes);
+        }
+      }
+    });
+
     window.addEventListener("mesh-operator-changed", opHandler);
     window.addEventListener("mesh-archetypes-changed", archHandler);
 
     return () => {
+      unsubStore();
       window.removeEventListener("mesh-operator-changed", opHandler);
       window.removeEventListener("mesh-archetypes-changed", archHandler);
     };
