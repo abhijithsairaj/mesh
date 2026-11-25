@@ -13,6 +13,7 @@ import {
   CapaReviewData,
   RunCardStatus,
 } from "@/types/machine-panel";
+import { parseTimeToken } from "./time-slot-utils";
 import { MeshStore } from "./mesh-store";
 
 const RUN_CARDS_STORAGE_KEY = "mesh_machine_runcards_v1";
@@ -386,6 +387,28 @@ class MachinePanelStoreClass {
     return newEntry;
   }
 
+  public deleteProductionEntry(machineId: string, entryId: string): void {
+    this.init();
+    const log = this.getShiftLog(machineId);
+    const target = log.entries.find((e) => e.id === entryId);
+    if (!target) return;
+
+    log.entries = log.entries.filter((e) => e.id !== entryId);
+    this.shiftLogs.set(machineId, log);
+    this.persistShiftLog(machineId);
+
+    // Rollback confirmed and balance qty on the matching run card
+    this.runCards = this.runCards.map((c) => {
+      if (c.runCardNo === target.runCardNo) {
+        const nextConfirmed = Math.max(0, c.confirmedQty - target.acceptedQty);
+        const nextBalance = Math.max(0, c.runCardQty - c.previousShiftCompletedQty - nextConfirmed);
+        return { ...c, confirmedQty: nextConfirmed, balanceQty: nextBalance, updatedAt: new Date().toISOString() };
+      }
+      return c;
+    });
+    this.persistRunCards();
+  }
+
   public addDowntime(machineId: string, downtime: Omit<DowntimeEntry, "id">): DowntimeEntry {
     this.init();
     const log = this.getShiftLog(machineId);
@@ -409,10 +432,11 @@ class MachinePanelStoreClass {
     // Calculate lossTimeMinutes from reportingTime and issueClosedTime
     let lossTimeMinutes = 10;
     try {
-      const [rHour, rMin] = correction.reportingTime.split(":").map(Number);
-      const [cHour, cMin] = correction.issueClosedTime.split(":").map(Number);
-      if (!isNaN(rHour) && !isNaN(cHour)) {
-        const diff = cHour * 60 + cMin - (rHour * 60 + rMin);
+      const rToken = parseTimeToken(correction.reportingTime);
+      const cToken = parseTimeToken(correction.issueClosedTime);
+      if (rToken && cToken) {
+        let diff = cToken.totalMinutes - rToken.totalMinutes;
+        if (diff <= 0 && cToken.hour < rToken.hour) diff += 24 * 60;
         lossTimeMinutes = diff > 0 ? diff : 10;
       }
     } catch {}

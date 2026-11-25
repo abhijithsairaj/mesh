@@ -134,6 +134,10 @@ export function MachinePanelView({
     MachinePanelStore.addProductionEntry(currentMachine.id, entry);
   };
 
+  const handleDeleteIntervalRow = (entryId: string) => {
+    MachinePanelStore.deleteProductionEntry(currentMachine.id, entryId);
+  };
+
   const handleAddDowntime = (dt: Omit<DowntimeEntry, "id">) => {
     MachinePanelStore.addDowntime(currentMachine.id, dt);
   };
@@ -247,6 +251,7 @@ export function MachinePanelView({
             shiftLog={shiftLog}
             activeRunCard={activeRunCard}
             onAddIntervalRow={handleAddIntervalRow}
+            onDeleteIntervalRow={handleDeleteIntervalRow}
             onAddDowntime={handleAddDowntime}
             onOpenQuickDowntime={() => setIsDowntimeOpen(true)}
           />

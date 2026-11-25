@@ -6,9 +6,15 @@ import {
   MachineRunCard,
   ProductionIntervalEntry,
   DowntimeEntry,
-  DowntimeCategory,
   DOWNTIME_CATEGORY_LABELS,
 } from "@/types/machine-panel";
+import {
+  formatTimeSlot,
+  suggestNextInterval,
+  calculateSlotTargetQty,
+  parseTimeInterval,
+  calculateOverlappingDowntime,
+} from "@/lib/time-slot-utils";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -16,20 +22,20 @@ import { Input } from "@/components/ui/input";
 import {
   Clock,
   Plus,
-  AlertTriangle,
-  CheckCircle2,
-  Timer,
   Wrench,
-  Layers,
   Calendar,
   User,
-  Coffee,
+  Sparkles,
+  Trash2,
+  AlertCircle,
+  HelpCircle,
 } from "lucide-react";
 
 interface ProductionLogTabProps {
   shiftLog: ShiftProductionLog;
   activeRunCard: MachineRunCard | null;
   onAddIntervalRow: (entry: Omit<ProductionIntervalEntry, "id" | "acceptedQty" | "shortfall">) => void;
+  onDeleteIntervalRow?: (id: string) => void;
   onAddDowntime: (downtime: Omit<DowntimeEntry, "id">) => void;
   onOpenQuickDowntime: () => void;
 }
@@ -38,12 +44,13 @@ export function ProductionLogTab({
   shiftLog,
   activeRunCard,
   onAddIntervalRow,
+  onDeleteIntervalRow,
   onAddDowntime,
   onOpenQuickDowntime,
 }: ProductionLogTabProps) {
   // Inline Add Row Form State
   const [isAddingRow, setIsAddingRow] = useState(false);
-  const [timeSlot, setTimeSlot] = useState("09:00 - 10:00");
+  const [timeSlot, setTimeSlot] = useState("09.00 - 10.00");
   const [productName, setProductName] = useState(activeRunCard?.productName || "Titanium Cranial PSI Plate");
   const [runCardNo, setRunCardNo] = useState(activeRunCard?.runCardNo || "RC-2026-001");
   const [cycleTime, setCycleTime] = useState<number>(activeRunCard?.cycleTimeMinutes || 12);
@@ -51,11 +58,68 @@ export function ProductionLogTab({
   const [achievedQty, setAchievedQty] = useState<number>(5);
   const [ncrQty, setNcrQty] = useState<number>(0);
   const [remarks, setRemarks] = useState("");
+  const [targetExplanation, setTargetExplanation] = useState<string>("");
+
+  // Open add row with auto-suggested consecutive time interval
+  const handleOpenAddInterval = () => {
+    const lastEntry = shiftLog.entries[shiftLog.entries.length - 1];
+    const nextSlot = suggestNextInterval(lastEntry?.timeSlot);
+    const prodName = activeRunCard?.productName || "Titanium Cranial PSI Plate";
+    const rcNo = activeRunCard?.runCardNo || "RC-2026-001";
+    const ct = activeRunCard?.cycleTimeMinutes || 12;
+
+    setTimeSlot(nextSlot);
+    setProductName(prodName);
+    setRunCardNo(rcNo);
+    setCycleTime(ct);
+
+    // Auto-calculate target pieces based on interval duration and overlapping downtime
+    const calc = calculateSlotTargetQty(nextSlot, ct, shiftLog.downtimes);
+    setTargetQty(calc.targetQty);
+    setAchievedQty(calc.targetQty);
+    setNcrQty(0);
+    setTargetExplanation(calc.explanation);
+    setIsAddingRow(true);
+  };
+
+  // Re-calculate target pieces when user edits the time slot
+  const handleTimeSlotChange = (val: string) => {
+    setTimeSlot(val);
+    const parsed = parseTimeInterval(val);
+    if (parsed) {
+      const calc = calculateSlotTargetQty(val, cycleTime, shiftLog.downtimes);
+      setTargetQty(calc.targetQty);
+      setAchievedQty(calc.targetQty);
+      setTargetExplanation(calc.explanation);
+    }
+  };
+
+  // Format time on blur (e.g. "10-11" -> "10.00 - 11.00", "11-11.15" -> "11.00 - 11.15")
+  const handleTimeSlotBlur = () => {
+    const formatted = formatTimeSlot(timeSlot, true);
+    if (formatted !== timeSlot) {
+      setTimeSlot(formatted);
+      const calc = calculateSlotTargetQty(formatted, cycleTime, shiftLog.downtimes);
+      setTargetQty(calc.targetQty);
+      setAchievedQty(calc.targetQty);
+      setTargetExplanation(calc.explanation);
+    }
+  };
+
+  // Re-calculate target pieces when cycle time changes
+  const handleCycleTimeChange = (val: number) => {
+    setCycleTime(val);
+    const calc = calculateSlotTargetQty(timeSlot, val, shiftLog.downtimes);
+    setTargetQty(calc.targetQty);
+    setAchievedQty(calc.targetQty);
+    setTargetExplanation(calc.explanation);
+  };
 
   const handleCreateRow = (e: React.FormEvent) => {
     e.preventDefault();
+    const formatted = formatTimeSlot(timeSlot, true);
     onAddIntervalRow({
-      timeSlot,
+      timeSlot: formatted,
       productName,
       runCardNo,
       planQty: targetQty,
@@ -119,7 +183,7 @@ export function ProductionLogTab({
               <span>Interval / Hourly Production Log</span>
             </CardTitle>
             <CardDescription className="text-xs">
-              Direct hourly piece count, dimensional NCR rejections, and auto-calculated accepted quantities.
+              Direct hourly piece count, dimensional NCR rejections, auto-reduced downtime quantities, and accepted totals.
             </CardDescription>
           </div>
           <div className="flex items-center gap-2">
@@ -133,14 +197,7 @@ export function ProductionLogTab({
             </Button>
             <Button
               size="sm"
-              onClick={() => {
-                if (activeRunCard) {
-                  setProductName(activeRunCard.productName);
-                  setRunCardNo(activeRunCard.runCardNo);
-                  setCycleTime(activeRunCard.cycleTimeMinutes);
-                }
-                setIsAddingRow(true);
-              }}
+              onClick={handleOpenAddInterval}
               className="h-8 text-xs font-semibold gap-1.5 bg-primary text-primary-foreground shadow-xs active:scale-[0.97]"
             >
               <Plus className="h-3.5 w-3.5" /> + Add Interval
@@ -152,49 +209,109 @@ export function ProductionLogTab({
           {/* Inline Add Interval Drawer Form */}
           {isAddingRow && (
             <form onSubmit={handleCreateRow} className="p-4 bg-primary/5 border-b border-primary/20 space-y-3 animate-in fade-in">
-              <div className="flex items-center justify-between">
+              <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
                 <span className="font-bold text-xs text-primary flex items-center gap-1.5">
                   <Plus className="h-3.5 w-3.5" /> Log Hourly Production Slot
                 </span>
-                <span className="text-[10px] text-muted-foreground">Auto-updates active runcard confirmed & balance counts</span>
+                {targetExplanation && (
+                  <Badge variant="outline" className="text-[10px] bg-background text-foreground/80 border-primary/30 flex items-center gap-1">
+                    <Sparkles className="h-3 w-3 text-amber-500" />
+                    <span>Auto-calculated: {targetExplanation}</span>
+                  </Badge>
+                )}
               </div>
+
               <div className="grid grid-cols-2 sm:grid-cols-4 lg:grid-cols-7 gap-2.5 text-xs">
                 <div>
-                  <label className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Time Slot</label>
-                  <Input value={timeSlot} onChange={(e) => setTimeSlot(e.target.value)} className="h-8 text-xs font-mono" placeholder="09:00 - 10:00" required />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] text-muted-foreground uppercase font-bold">Time Slot</label>
+                    <span className="text-[9px] text-muted-foreground font-mono">e.g. 10-11</span>
+                  </div>
+                  <Input
+                    value={timeSlot}
+                    onChange={(e) => handleTimeSlotChange(e.target.value)}
+                    onBlur={handleTimeSlotBlur}
+                    className="h-8 text-xs font-mono font-semibold"
+                    placeholder="10.00 - 11.00"
+                    required
+                  />
                 </div>
                 <div>
                   <label className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Run Card No</label>
-                  <Input value={runCardNo} onChange={(e) => setRunCardNo(e.target.value)} className="h-8 text-xs font-mono font-bold" required />
+                  <Input
+                    value={runCardNo}
+                    onChange={(e) => setRunCardNo(e.target.value)}
+                    className="h-8 text-xs font-mono font-bold"
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Cycle Time (min)</label>
-                  <Input type="number" step="0.1" value={cycleTime} onChange={(e) => setCycleTime(Number(e.target.value))} className="h-8 text-xs font-mono" required />
+                  <label className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Cycle Time (m)</label>
+                  <Input
+                    type="number"
+                    step="0.1"
+                    value={cycleTime}
+                    onChange={(e) => handleCycleTimeChange(Number(e.target.value))}
+                    className="h-8 text-xs font-mono"
+                    required
+                  />
                 </div>
                 <div>
-                  <label className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Target Qty</label>
-                  <Input type="number" value={targetQty} onChange={(e) => setTargetQty(Number(e.target.value))} className="h-8 text-xs font-mono font-bold" required />
+                  <div className="flex items-center justify-between mb-1">
+                    <label className="text-[10px] text-muted-foreground uppercase font-bold">Target Qty</label>
+                    <span className="text-[9px] text-emerald-600 font-mono font-bold">Editable</span>
+                  </div>
+                  <Input
+                    type="number"
+                    value={targetQty}
+                    onChange={(e) => setTargetQty(Number(e.target.value))}
+                    className="h-8 text-xs font-mono font-bold"
+                    required
+                  />
                 </div>
                 <div>
                   <label className="text-[10px] text-emerald-600 uppercase font-bold block mb-1">Achieved Qty</label>
-                  <Input type="number" value={achievedQty} onChange={(e) => setAchievedQty(Number(e.target.value))} className="h-8 text-xs font-mono font-bold text-emerald-600" required />
+                  <Input
+                    type="number"
+                    value={achievedQty}
+                    onChange={(e) => setAchievedQty(Number(e.target.value))}
+                    className="h-8 text-xs font-mono font-bold text-emerald-600"
+                    required
+                  />
                 </div>
                 <div>
                   <label className="text-[10px] text-rose-600 uppercase font-bold block mb-1">NCR / Rej Qty</label>
-                  <Input type="number" value={ncrQty} onChange={(e) => setNcrQty(Number(e.target.value))} className="h-8 text-xs font-mono font-bold text-rose-600" required />
+                  <Input
+                    type="number"
+                    value={ncrQty}
+                    onChange={(e) => setNcrQty(Number(e.target.value))}
+                    className="h-8 text-xs font-mono font-bold text-rose-600"
+                    required
+                  />
                 </div>
                 <div>
                   <label className="text-[10px] text-muted-foreground uppercase font-bold block mb-1">Remarks</label>
-                  <Input value={remarks} onChange={(e) => setRemarks(e.target.value)} className="h-8 text-xs" placeholder="e.g. Normal run" />
+                  <Input
+                    value={remarks}
+                    onChange={(e) => setRemarks(e.target.value)}
+                    className="h-8 text-xs"
+                    placeholder="e.g. Normal run"
+                  />
                 </div>
               </div>
-              <div className="flex items-center justify-end gap-2 pt-1">
-                <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingRow(false)} className="h-7 text-xs">
-                  Cancel
-                </Button>
-                <Button type="submit" size="sm" className="h-7 text-xs font-bold bg-primary text-primary-foreground">
-                  Confirm Interval Row
-                </Button>
+
+              <div className="flex items-center justify-between pt-1 border-t border-primary/20">
+                <span className="text-[10px] text-muted-foreground">
+                  Format parses &ldquo;10-11&rdquo; &rarr; <strong>10.00 - 11.00</strong>. Target auto-reduces on short slots &amp; idle stoppage.
+                </span>
+                <div className="flex items-center gap-2">
+                  <Button type="button" variant="ghost" size="sm" onClick={() => setIsAddingRow(false)} className="h-7 text-xs">
+                    Cancel
+                  </Button>
+                  <Button type="submit" size="sm" className="h-7 text-xs font-bold bg-primary text-primary-foreground">
+                    Confirm Interval Row
+                  </Button>
+                </div>
               </div>
             </form>
           )}
@@ -211,33 +328,68 @@ export function ProductionLogTab({
                 <th className="p-3 text-right">NCR</th>
                 <th className="p-3 text-right text-emerald-600 font-bold">Accepted</th>
                 <th className="p-3 text-right text-amber-600">Shortfall</th>
-                <th className="p-3">Remarks</th>
+                <th className="p-3">Remarks & Downtime</th>
+                {onDeleteIntervalRow && <th className="p-3 text-center w-12">Action</th>}
               </tr>
             </thead>
             <tbody className="divide-y divide-border/60">
               {shiftLog.entries.length === 0 ? (
                 <tr>
-                  <td colSpan={9} className="p-8 text-center text-muted-foreground text-xs">
+                  <td colSpan={onDeleteIntervalRow ? 10 : 9} className="p-8 text-center text-muted-foreground text-xs">
                     No intervals logged for this shift yet. Click <strong>+ Add Interval</strong> above.
                   </td>
                 </tr>
               ) : (
-                shiftLog.entries.map((entry) => (
-                  <tr key={entry.id} className="hover:bg-muted/20 transition-colors font-mono">
-                    <td className="p-3 font-semibold text-foreground whitespace-nowrap">{entry.timeSlot}</td>
-                    <td className="p-3">
-                      <div className="font-bold text-primary font-mono">{entry.runCardNo}</div>
-                      <div className="text-[11px] text-muted-foreground font-sans truncate max-w-xs">{entry.productName}</div>
-                    </td>
-                    <td className="p-3 text-right">{entry.cycleTime}</td>
-                    <td className="p-3 text-right font-bold text-foreground">{entry.targetQty}</td>
-                    <td className="p-3 text-right font-bold text-emerald-600">{entry.achievedQty}</td>
-                    <td className="p-3 text-right font-bold text-rose-600">{entry.ncrQty > 0 ? entry.ncrQty : "-"}</td>
-                    <td className="p-3 text-right font-black text-emerald-600 bg-emerald-500/5">{entry.acceptedQty}</td>
-                    <td className="p-3 text-right font-bold text-amber-600">{entry.shortfall > 0 ? entry.shortfall : "-"}</td>
-                    <td className="p-3 text-muted-foreground font-sans text-[11px] max-w-xs truncate">{entry.remarks || "—"}</td>
-                  </tr>
-                ))
+                shiftLog.entries.map((entry) => {
+                  const { totalDowntimeMinutes, matchingDowntimes } = calculateOverlappingDowntime(
+                    entry.timeSlot,
+                    shiftLog.downtimes
+                  );
+
+                  return (
+                    <tr key={entry.id} className="hover:bg-muted/20 transition-colors font-mono">
+                      <td className="p-3 font-semibold text-foreground whitespace-nowrap">
+                        <div>{entry.timeSlot}</div>
+                        {totalDowntimeMinutes > 0 && (
+                          <span className="text-[10px] text-amber-600 flex items-center gap-1 font-sans">
+                            <AlertCircle className="h-2.5 w-2.5 shrink-0" />
+                            {totalDowntimeMinutes}m idle in slot
+                          </span>
+                        )}
+                      </td>
+                      <td className="p-3">
+                        <div className="font-bold text-primary font-mono">{entry.runCardNo}</div>
+                        <div className="text-[11px] text-muted-foreground font-sans truncate max-w-xs">{entry.productName}</div>
+                      </td>
+                      <td className="p-3 text-right">{entry.cycleTime}</td>
+                      <td className="p-3 text-right font-bold text-foreground">{entry.targetQty}</td>
+                      <td className="p-3 text-right font-bold text-emerald-600">{entry.achievedQty}</td>
+                      <td className="p-3 text-right font-bold text-rose-600">{entry.ncrQty > 0 ? entry.ncrQty : "-"}</td>
+                      <td className="p-3 text-right font-black text-emerald-600 bg-emerald-500/5">{entry.acceptedQty}</td>
+                      <td className="p-3 text-right font-bold text-amber-600">{entry.shortfall > 0 ? entry.shortfall : "-"}</td>
+                      <td className="p-3 text-muted-foreground font-sans text-[11px] max-w-xs">
+                        <div className="truncate">{entry.remarks || "—"}</div>
+                        {matchingDowntimes.length > 0 && (
+                          <div className="text-[10px] text-muted-foreground/80 truncate">
+                            Downtime: {matchingDowntimes.map((d) => DOWNTIME_CATEGORY_LABELS[d.category] || d.category).join(", ")}
+                          </div>
+                        )}
+                      </td>
+                      {onDeleteIntervalRow && (
+                        <td className="p-3 text-center">
+                          <button
+                            type="button"
+                            onClick={() => onDeleteIntervalRow(entry.id)}
+                            className="h-6 w-6 rounded-md hover:bg-destructive/10 text-muted-foreground hover:text-destructive flex items-center justify-center transition-colors mx-auto"
+                            title="Delete this interval entry"
+                          >
+                            <Trash2 className="h-3.5 w-3.5" />
+                          </button>
+                        </td>
+                      )}
+                    </tr>
+                  );
+                })
               )}
             </tbody>
           </table>

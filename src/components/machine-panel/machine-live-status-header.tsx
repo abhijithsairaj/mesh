@@ -173,7 +173,7 @@ export function MachineLiveStatusHeader({
               <div className="text-[10px] text-muted-foreground flex items-center gap-2 mt-0.5">
                 <span className="font-semibold text-primary">Shift 1 (07:00 – 15:30)</span>
                 <span>·</span>
-                <span className="font-mono">{new Date().toISOString().substring(0, 10)}</span>
+                <span className="font-mono" suppressHydrationWarning>{new Date().toISOString().substring(0, 10)}</span>
               </div>
             </div>
           </div>

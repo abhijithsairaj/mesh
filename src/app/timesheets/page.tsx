@@ -45,11 +45,14 @@ export default function TimesheetsPage() {
   const [currentSessionStart, setCurrentSessionStart] = useState("10:45 AM");
 
   useEffect(() => {
-    // Sync operator on mount
-    const activeOp = OperatorStore.getActiveOperator();
-    if (activeOp) {
-      setSelectedOperator(`${activeOp.name} (${activeOp.badgeId})`);
-    }
+    const syncOp = () => {
+      const activeOp = OperatorStore.getActiveOperator();
+      if (activeOp) {
+        setSelectedOperator(`${activeOp.name} (${activeOp.badgeId})`);
+      }
+    };
+    syncOp();
+    const unsubOp = OperatorStore.subscribe(syncOp);
 
     setRecords(TimesheetStore.getRecords());
     const unsubTimesheet = TimesheetStore.subscribe(() => {
@@ -74,6 +77,7 @@ export default function TimesheetsPage() {
     window.addEventListener("mesh-operator-changed", opHandler);
 
     return () => {
+      unsubOp();
       unsubTimesheet();
       unsubTimer();
       window.removeEventListener("mesh-operator-changed", opHandler);

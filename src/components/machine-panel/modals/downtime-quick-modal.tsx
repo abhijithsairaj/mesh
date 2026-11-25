@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { DowntimeCategory, DOWNTIME_CATEGORY_LABELS, DowntimeEntry } from "@/types/machine-panel";
 import { ALL_DOWNTIME_CATEGORIES } from "@/lib/oee-calculator";
+import { parseTimeToken } from "@/lib/time-slot-utils";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -33,10 +34,11 @@ export function DowntimeQuickModal({
   // Calculate duration
   let durationMinutes = 15;
   try {
-    const [fH, fM] = fromTime.split(":").map(Number);
-    const [tH, tM] = toTime.split(":").map(Number);
-    if (!isNaN(fH) && !isNaN(tH)) {
-      const diff = tH * 60 + tM - (fH * 60 + fM);
+    const fToken = parseTimeToken(fromTime);
+    const tToken = parseTimeToken(toTime);
+    if (fToken && tToken) {
+      let diff = tToken.totalMinutes - fToken.totalMinutes;
+      if (diff <= 0 && tToken.hour < fToken.hour) diff += 24 * 60;
       durationMinutes = diff > 0 ? diff : 15;
     }
   } catch {}
