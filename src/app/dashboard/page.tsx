@@ -17,9 +17,13 @@ import { ProjectStore } from "@/lib/project-store";
 import { InvoicingStore } from "@/lib/invoicing-store";
 import { ExpensesStore } from "@/lib/expenses-store";
 import { ClinicalStore } from "@/lib/clinical-store";
-import { initialOperators } from "@/lib/terminal-mock-data";
-import { initialMachines } from "@/lib/mock-data";
-import { TerminalOperator } from "@/types/mesh-terminal";
+import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
+import { useCompanyProfile } from "@/lib/company-profile-store";
+import { MeshStore } from "@/lib/mesh-store";
+import { InventoryStore } from "@/lib/inventory-store";
+import { MaintenanceStore } from "@/lib/maintenance-store";
+import { Machine, ToolItem } from "@/types/mesh";
+import { TerminalOperator, ItemRequest } from "@/types/mesh-terminal";
 import { ProjectTask, TaskSubitem } from "@/types/mesh-project";
 import { Invoice } from "@/types/mesh-invoicing";
 import { ExpenseClaim } from "@/types/mesh-expenses";
@@ -46,9 +50,10 @@ import {
 } from "lucide-react";
 
 export default function UserDashboardPage() {
+  const companyProfile = useCompanyProfile();
   const [widgets, setWidgets] = useState<DashboardWidgetConfig[]>([]);
   const [isCustomizeOpen, setIsCustomizeOpen] = useState(false);
-  const [operator, setOperator] = useState<TerminalOperator>(initialOperators[0]);
+  const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
   const [mounted, setMounted] = useState(false);
   const [timerState, setTimerState] = useState<ShiftTimerState>(DEFAULT_TIMER_STATE);
 
@@ -57,11 +62,21 @@ export default function UserDashboardPage() {
   const [invoices, setInvoices] = useState<Invoice[]>(InvoicingStore.getInvoices());
   const [expenses, setExpenses] = useState<ExpenseClaim[]>(ExpensesStore.getClaims());
   const [clinicalCases, setClinicalCases] = useState<ClinicalCase[]>(ClinicalStore.getCases());
+  const [machines, setMachines] = useState<Machine[]>(MeshStore.getMachines());
+  const [itemRequests, setItemRequests] = useState<ItemRequest[]>([]);
+  const [tools, setTools] = useState<ToolItem[]>([]);
+  const [openBreakdownsCount, setOpenBreakdownsCount] = useState<number>(0);
 
   useEffect(() => {
     setMounted(true);
     setTimerState({ ...ShiftTimerStore.getState() });
     setWidgets(DashboardStore.getWidgets());
+    setOperator(OperatorStore.getActiveOperator());
+    setMachines(MeshStore.getMachines());
+    setItemRequests(MeshStore.getItemRequests());
+    setTools(InventoryStore.getToolItems());
+    setOpenBreakdownsCount(MaintenanceStore.getBreakdowns().filter((b) => b.status === "open").length);
+
     const unsubDashboard = DashboardStore.subscribe(() => {
       setWidgets(DashboardStore.getWidgets());
     });
@@ -70,25 +85,34 @@ export default function UserDashboardPage() {
       setTimerState({ ...ShiftTimerStore.getState() });
     });
 
+    const unsubOperator = OperatorStore.subscribe(() => {
+      setOperator(OperatorStore.getActiveOperator());
+    });
+
     const unsubProjects = ProjectStore.subscribe(() => setTasks(ProjectStore.getTasks()));
     const unsubInvoices = InvoicingStore.subscribe(() => setInvoices(InvoicingStore.getInvoices()));
     const unsubExpenses = ExpensesStore.subscribe(() => setExpenses(ExpensesStore.getClaims()));
     const unsubClinical = ClinicalStore.subscribe(() => setClinicalCases(ClinicalStore.getCases()));
-
-    try {
-      const savedOp = localStorage.getItem("mesh_active_operator");
-      if (savedOp) setOperator(JSON.parse(savedOp));
-    } catch (e) {
-      // ignore
-    }
+    const unsubMesh = MeshStore.subscribe(() => {
+      setMachines(MeshStore.getMachines());
+      setItemRequests(MeshStore.getItemRequests());
+    });
+    const unsubInv = InventoryStore.subscribe(() => setTools(InventoryStore.getToolItems()));
+    const unsubMaint = MaintenanceStore.subscribe(() =>
+      setOpenBreakdownsCount(MaintenanceStore.getBreakdowns().filter((b) => b.status === "open").length)
+    );
 
     return () => {
       unsubDashboard();
       unsubTimer();
+      unsubOperator();
       unsubProjects();
       unsubInvoices();
       unsubExpenses();
       unsubClinical();
+      unsubMesh();
+      unsubInv();
+      unsubMaint();
     };
   }, []);
 
@@ -112,7 +136,7 @@ export default function UserDashboardPage() {
               </Badge>
             </div>
             <p className="text-xs text-muted-foreground">
-              Welcome back, <span className="font-semibold text-foreground">{operator.name}</span> ({operator.role}). Shift 1 underway at Jayon Surgical Facility.
+              Welcome back, <span className="font-semibold text-foreground">{operator.name}</span> ({operator.role}). Shift 1 underway at <span className="text-foreground font-medium">{companyProfile.companyName}</span> ({companyProfile.facilityUnit}).
             </p>
           </div>
 
@@ -156,17 +180,19 @@ export default function UserDashboardPage() {
               </div>
             </div>
 
-            <div className="flex items-center gap-2">
-              <Link href="/timesheets">
-                <Button size="sm" variant="outline" className="h-8 text-xs gap-1 bg-background/80">
-                  <Timer className="h-3.5 w-3.5 text-primary" /> Full Timesheets
-                </Button>
-              </Link>
-            </div>
+            {(operator.role === "operator" || operator.role === "supervisor" || operator.role === "admin") && (
+              <div className="flex items-center gap-2">
+                <Link href="/timesheets">
+                  <Button size="sm" variant="outline" className="h-8 text-xs gap-1 bg-background/80">
+                    <Timer className="h-3.5 w-3.5 text-primary" /> Full Timesheets
+                  </Button>
+                </Link>
+              </div>
+            )}
           </Card>
         )}
 
-        {/* 2. Top Glancable KPI Metrics */}
+        {/* 2. Top Glancable KPI Metrics (Scoped by Role) */}
         {isWidgetEnabled("kpi_overview") && (
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-4">
             <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
@@ -179,40 +205,79 @@ export default function UserDashboardPage() {
               </p>
             </Card>
 
-            <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase">Invoices Outstanding</p>
-              <p className="text-2xl font-black font-mono text-amber-600 mt-0.5">
-                ₹{invoices.filter((i: Invoice) => i.status === "sent" || i.status === "overdue").reduce((s: number, i: Invoice) => s + (i.currency === "INR" ? i.totalAmount : i.totalAmount * 84), 0).toLocaleString()}
-              </p>
-              <p className="text-[10px] text-muted-foreground mt-1">
-                {invoices.filter((i: Invoice) => i.status === "paid").length} paid & reconciled
-              </p>
-            </Card>
+            {(operator.role === "admin" || operator.role === "supervisor") && (
+              <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase">Invoices Outstanding</p>
+                <p className="text-2xl font-black font-mono text-amber-600 mt-0.5">
+                  ₹{invoices.filter((i: Invoice) => i.status === "sent" || i.status === "overdue").reduce((s: number, i: Invoice) => s + (i.currency === "INR" ? i.totalAmount : i.totalAmount * 84), 0).toLocaleString()}
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  {invoices.filter((i: Invoice) => i.status === "paid").length} paid & reconciled
+                </p>
+              </Card>
+            )}
 
-            <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase">Machine Availability</p>
-              <p className="text-2xl font-black font-mono text-emerald-600 mt-0.5">94.8%</p>
-              <p className="text-[10px] text-muted-foreground mt-1">5 stations running smoothly</p>
-            </Card>
+            {operator.role !== "store" && (
+              <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase">Machine Availability</p>
+                <p className="text-2xl font-black font-mono text-emerald-600 mt-0.5 tabular-nums">
+                  {machines.length > 0
+                    ? `${((machines.filter((m) => m.status !== "maintenance" && m.status !== "offline").length / machines.length) * 100).toFixed(1)}%`
+                    : "0.0%"}
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-1">
+                  {machines.filter((m) => m.status === "running").length} running · {machines.filter((m) => m.status === "maintenance").length} maintenance
+                </p>
+              </Card>
+            )}
 
-            <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
-              <p className="text-[11px] font-semibold text-muted-foreground uppercase">Clinical Clearances</p>
-              <p className="text-2xl font-black font-mono text-primary mt-0.5">
-                {clinicalCases.filter((c: ClinicalCase) => c.status !== "implanted").length} Cases
-              </p>
-              <p className="text-[10px] text-muted-foreground mt-1">Apollo & Manipal hospital queues</p>
-            </Card>
+            {operator.role === "store" && (
+              <>
+                <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase">Pending Requisitions</p>
+                  <p className="text-2xl font-black font-mono text-amber-600 mt-0.5">
+                    {itemRequests.filter((r) => r.status === "pending" || r.status === "in_pull").length} Open
+                  </p>
+                  <p className="text-[10px] text-muted-foreground mt-1">Shopfloor tool & material pulls</p>
+                </Card>
+                <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
+                  <p className="text-[11px] font-semibold text-muted-foreground uppercase">Tool Crib Par Alerts</p>
+                  <p className="text-2xl font-black font-mono text-rose-600 mt-0.5">
+                    {tools.filter((t) => t.qtyInStock <= t.parLevel).length} Low Stock
+                  </p>
+                  <p className="text-[10px] text-muted-foreground mt-1">{tools.length} total catalog items</p>
+                </Card>
+              </>
+            )}
+
+            {operator.role === "maintenance" && (
+              <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase">Open Breakdowns (CM)</p>
+                <p className="text-2xl font-black font-mono text-rose-600 mt-0.5">{openBreakdownsCount} Active</p>
+                <p className="text-[10px] text-muted-foreground mt-1">Corrective maintenance queue</p>
+              </Card>
+            )}
+
+            {(operator.role === "admin" || operator.role === "supervisor") && (
+              <Card className="rounded-xl border border-border/80 bg-card/60 p-4 shadow-2xs">
+                <p className="text-[11px] font-semibold text-muted-foreground uppercase">Clinical Clearances</p>
+                <p className="text-2xl font-black font-mono text-primary mt-0.5">
+                  {clinicalCases.filter((c: ClinicalCase) => c.status !== "implanted").length} Cases
+                </p>
+                <p className="text-[10px] text-muted-foreground mt-1">Hospital PSI queues</p>
+              </Card>
+            )}
           </div>
         )}
 
         {/* 3. Operational Action Launchpad */}
-        {isWidgetEnabled("quick_actions") && <QuickLaunchpadWidget />}
+        {isWidgetEnabled("quick_actions") && <QuickLaunchpadWidget userRole={operator.role} />}
 
         {/* 4. Live Machine Floor Status Grid */}
-        {isWidgetEnabled("fleet_status") && <MachineFloorWidget operator={operator} />}
+        {isWidgetEnabled("fleet_status") && operator.role !== "store" && <MachineFloorWidget operator={operator} />}
 
         {/* 5. Strategic Facility Objectives & OKRs */}
-        <StrategicOkrWidget />
+        {(operator.role === "admin" || operator.role === "supervisor") && <StrategicOkrWidget />}
 
         {/* 5. Multi-Widget Main Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">

@@ -32,7 +32,7 @@ export function parseTimeToken(input: string): ParsedTimeToken | null {
   const match = clean.match(/^(\d{1,2})(?:[:.](\d{1,2}))?$/);
   if (!match) return null;
 
-  let hour = parseInt(match[1], 10);
+  const hour = parseInt(match[1], 10);
   const minute = match[2] !== undefined ? parseInt(match[2], 10) : 0;
 
   if (isNaN(hour) || isNaN(minute)) return null;
@@ -232,3 +232,42 @@ export function calculateSlotTargetQty(
     explanation,
   };
 }
+
+/**
+ * Calculates estimated completion time for a run card based on remaining balance and cycle time.
+ * For example: 30 nos run card with 5 min cycle time starting at 09:00 with no idle time
+ * requires 150 mins (2.5 hours) -> estimated completion at 11:30.
+ */
+export function calculateRuncardEstimatedCompletion(
+  balanceQty: number,
+  cycleTimeMinutes: number,
+  fromTimeStr?: string
+): {
+  requiredMinutes: number;
+  requiredHoursFormatted: string;
+  estimatedFinishTime: string | null;
+} {
+  const cycle = cycleTimeMinutes > 0 ? cycleTimeMinutes : 10;
+  const requiredMinutes = Math.max(0, balanceQty) * cycle;
+  const hours = Math.floor(requiredMinutes / 60);
+  const mins = requiredMinutes % 60;
+  const requiredHoursFormatted = `${hours}h ${mins > 0 ? `${mins}m` : ""}`.trim();
+
+  let estimatedFinishTime: string | null = null;
+  if (fromTimeStr) {
+    const parsedToken = parseTimeToken(fromTimeStr);
+    if (parsedToken) {
+      const finishMinutes = parsedToken.totalMinutes + requiredMinutes;
+      const fH = String(Math.floor((finishMinutes / 60) % 24)).padStart(2, "0");
+      const fM = String(Math.floor(finishMinutes % 60)).padStart(2, "0");
+      estimatedFinishTime = `${fH}.${fM}`;
+    }
+  }
+
+  return {
+    requiredMinutes,
+    requiredHoursFormatted,
+    estimatedFinishTime,
+  };
+}
+

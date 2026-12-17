@@ -177,6 +177,23 @@ export function RunCardBoardTab({
                             </div>
                           </div>
 
+                          {/* Completed Runcard Details */}
+                          {card.status === "completed" && (
+                            <div className="p-2 rounded-lg bg-emerald-500/10 border border-emerald-500/30 text-[10px] space-y-0.5 font-mono">
+                              <div className="flex items-center justify-between text-foreground">
+                                <span className="text-muted-foreground">Completion Slot:</span>
+                                <span className="text-emerald-600 dark:text-emerald-400 font-bold">
+                                  {card.completedTimeSlot || "Auto-Closed"}
+                                </span>
+                              </div>
+                              {card.completedAt && (
+                                <div className="text-[9px] text-muted-foreground truncate">
+                                  Timestamp: {card.completedAt.replace("T", " ").substring(0, 16)}
+                                </div>
+                              )}
+                            </div>
+                          )}
+
                           {/* Hold Reason Banner if On Hold */}
                           {card.status === "on_hold" && card.holdReason && (
                             <div className="p-2 rounded-lg bg-amber-500/10 border border-amber-500/30 text-[10px] text-amber-800 dark:text-amber-200 flex items-start gap-1.5">

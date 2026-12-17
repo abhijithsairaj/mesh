@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCompanyProfile } from "@/lib/company-profile-store";
 import {
   X,
   Send,
@@ -27,6 +28,7 @@ export function EmailComposerModal({
   onClose,
   onSend,
 }: EmailComposerModalProps) {
+  const companyProfile = useCompanyProfile();
   const [recipientEmail, setRecipientEmail] = useState("");
   const [recipientName, setRecipientName] = useState("");
   const [category, setCategory] = useState<"surgeons" | "procurement" | "compliance">("surgeons");
@@ -181,7 +183,7 @@ export function EmailComposerModal({
           </div>
 
           <div className="p-2.5 rounded-lg bg-muted/30 border border-border/60 text-[11px] text-muted-foreground">
-            Automatic Signature: <strong>Jayon Surgical Systems Ltd.</strong> | ISO 13485:2016 Accredited | 21 CFR Part 11 Compliant
+            Automatic Signature: <strong>{companyProfile.companyName}</strong> | {companyProfile.qualityStandard} Accredited
           </div>
 
           {/* Footer Controls */}

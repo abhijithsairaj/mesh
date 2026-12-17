@@ -25,25 +25,13 @@ import {
   Factory,
 } from "lucide-react";
 
-export interface CompanyProfile {
-  companyName: string;
-  facilityUnit: string;
-  gs1Prefix: string;
-  qualityStandard: string;
-  primaryArchetype: Archetype;
-  expandedArchetypes: Archetype[];
-  configuredAt: string;
-}
-
-export const DEFAULT_COMPANY_PROFILE: CompanyProfile = {
-  companyName: "Jayon Surgical Systems Pvt. Ltd.",
-  facilityUnit: "Unit 1: Implants, CNC & Cleanroom",
-  gs1Prefix: "8901234",
-  qualityStandard: "ISO 13485:2016 & 21 CFR Part 11",
-  primaryArchetype: "manufacturing",
-  expandedArchetypes: ["manufacturing"],
-  configuredAt: "2026-11-23",
-};
+import {
+  CompanyProfile,
+  CompanyProfileStore,
+  DEFAULT_COMPANY_PROFILE,
+} from "@/lib/company-profile-store";
+export type { CompanyProfile };
+export { DEFAULT_COMPANY_PROFILE };
 
 interface CompanySetupWizardProps {
   isOpen: boolean;
@@ -56,13 +44,8 @@ export function CompanySetupWizard({ isOpen, onClose, onComplete }: CompanySetup
   const [profile, setProfile] = useState<CompanyProfile>(DEFAULT_COMPANY_PROFILE);
 
   useEffect(() => {
-    try {
-      const saved = localStorage.getItem("mesh_company_profile_v1");
-      if (saved) {
-        setProfile(JSON.parse(saved));
-      }
-    } catch {
-      // ignore
+    if (isOpen) {
+      setProfile(CompanyProfileStore.getProfile());
     }
   }, [isOpen]);
 
@@ -124,12 +107,7 @@ export function CompanySetupWizard({ isOpen, onClose, onComplete }: CompanySetup
       configuredAt: new Date().toISOString().substring(0, 10),
     };
 
-    try {
-      localStorage.setItem("mesh_company_profile_v1", JSON.stringify(finalProfile));
-      localStorage.setItem("mesh_company_setup_completed", "true");
-    } catch {
-      // storage quota fallback
-    }
+    CompanyProfileStore.updateProfile(finalProfile);
 
     const currentOp = OperatorStore.getActiveOperator();
     if (currentOp.badgeId === "ADM-GLOBAL") {
@@ -191,7 +169,7 @@ export function CompanySetupWizard({ isOpen, onClose, onComplete }: CompanySetup
                     value={profile.companyName}
                     onChange={(e) => setProfile({ ...profile, companyName: e.target.value })}
                     className="mt-1 text-xs h-9"
-                    placeholder="e.g. Jayon Surgical Systems Pvt. Ltd."
+                    placeholder="e.g. Apex Precision Systems Pvt. Ltd."
                   />
                 </div>
 

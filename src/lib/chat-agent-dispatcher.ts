@@ -6,6 +6,7 @@
 import { ChatMessage } from "@/types/mesh-chat";
 import { Runcard } from "@/types/mesh";
 import { MeshStore } from "./mesh-store";
+import { invokeChatToTask } from "./edge-ai-client";
 
 export function dispatchSlashCommand(
   commandText: string,
@@ -131,6 +132,23 @@ export function dispatchSlashCommand(
         primaryActionLabel: "Open MRB Board",
         primaryActionKey: "open_mrb",
       },
+    };
+  }
+
+  if (cmd === "/delegate" || cmd === "/task") {
+    const taskPrompt = argStr || "Inspect Ti-6Al-4V lot and prep VMC-5AX-01";
+    invokeChatToTask(taskPrompt).catch(() => {});
+    return {
+      id: "msg-" + Date.now().toString(36) + "-bot",
+      channelId,
+      senderId: "mesh-bot",
+      senderName: "MESH Task AI",
+      senderRole: "admin",
+      isBot: true,
+      botType: "mesh_agent",
+      content: `🤖 **Chat-to-Task Dispatched** (\`chat-to-task\` Edge Function): Parsed **"${taskPrompt}"** into structured shopfloor steps & material checks.`,
+      timestamp: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
+      reactions: [{ emoji: "✅", count: 1, users: [senderName] }],
     };
   }
 

@@ -2,7 +2,7 @@
 
 // MESH MACHINE PANEL REACTIVE STORE
 // Local-First, White-Label Multi-Machine Production, Quality & OEE Store
-// Jayon Surgical Systems MES Enterprise Platform
+// Re-engineered with Auto-Completion and Multi-Machine Support
 
 import {
   MachineRunCard,
@@ -13,185 +13,15 @@ import {
   CapaReviewData,
   RunCardStatus,
 } from "@/types/machine-panel";
-import { parseTimeToken } from "./time-slot-utils";
+import { parseTimeToken, parseTimeInterval } from "./time-slot-utils";
 import { MeshStore } from "./mesh-store";
+import { TimesheetStore } from "./timesheet-store";
+import { initialMachineRunCards, createDefaultShiftLog } from "./machine-panel-mock-data";
+
+export { initialMachineRunCards, createDefaultShiftLog };
 
 const RUN_CARDS_STORAGE_KEY = "mesh_machine_runcards_v1";
 const SHIFT_LOG_STORAGE_PREFIX = "mesh_machine_shift_log_v1_";
-
-export const initialMachineRunCards: MachineRunCard[] = [
-  {
-    id: "rc-panel-01",
-    runCardNo: "RC-2026-001",
-    machineId: "m-05", // VMC-5AX-01
-    productName: "Titanium Cranial PSI Plate (1.5mm Mesh)",
-    partNumber: "PSI-CRN-TI-014",
-    cycleTimeMinutes: 12.0,
-    runCardQty: 25,
-    previousShiftCompletedQty: 10,
-    confirmedQty: 8,
-    balanceQty: 7,
-    status: "running",
-    operatorName: "Arun Nair (EMP-001)",
-    createdAt: "2026-11-24",
-    updatedAt: "2026-11-24",
-  },
-  {
-    id: "rc-panel-02",
-    runCardNo: "RC-2026-002",
-    machineId: "m-05",
-    productName: "Spinal Pedicle Screw (Monoaxial 6.5x45mm)",
-    partNumber: "SPI-PED-6545-TI",
-    cycleTimeMinutes: 6.5,
-    runCardQty: 80,
-    previousShiftCompletedQty: 0,
-    confirmedQty: 0,
-    balanceQty: 80,
-    status: "queued",
-    operatorName: "Arun Nair (EMP-001)",
-    createdAt: "2026-11-24",
-    updatedAt: "2026-11-24",
-  },
-  {
-    id: "rc-panel-03",
-    runCardNo: "RC-2026-003",
-    machineId: "m-05",
-    productName: "Mandibular Recon Plate (2.4mm Lock)",
-    partNumber: "CMF-MAN-REC-24",
-    cycleTimeMinutes: 18.0,
-    runCardQty: 15,
-    previousShiftCompletedQty: 4,
-    confirmedQty: 2,
-    balanceQty: 9,
-    status: "on_hold",
-    holdReason: "Awaiting carbide 1.2mm ball-nose endmill from tool crib",
-    operatorName: "Arun Nair (EMP-001)",
-    createdAt: "2026-11-23",
-    updatedAt: "2026-11-24",
-  },
-  {
-    id: "rc-panel-04",
-    runCardNo: "RC-2026-004",
-    machineId: "m-05",
-    productName: "Distal Radius Volar Plate (2.5mm Variable)",
-    partNumber: "ORT-RAD-VOL-25",
-    cycleTimeMinutes: 9.0,
-    runCardQty: 40,
-    previousShiftCompletedQty: 40,
-    confirmedQty: 40,
-    balanceQty: 0,
-    status: "completed",
-    operatorName: "Arun Nair (EMP-001)",
-    createdAt: "2026-11-22",
-    updatedAt: "2026-11-23",
-  },
-  // Machine m-07 (Star Swiss SR-20R) initial cards
-  {
-    id: "rc-panel-05",
-    runCardNo: "RC-2026-005",
-    machineId: "m-07",
-    productName: "Cannulated Interference Screw 8x25mm",
-    partNumber: "ACL-INT-825-TI",
-    cycleTimeMinutes: 4.2,
-    runCardQty: 120,
-    previousShiftCompletedQty: 40,
-    confirmedQty: 35,
-    balanceQty: 45,
-    status: "running",
-    operatorName: "K. Anand (OP-001)",
-    createdAt: "2026-11-24",
-    updatedAt: "2026-11-24",
-  },
-];
-
-export function createDefaultShiftLog(machineId: string): ShiftProductionLog {
-  const activeCard =
-    initialMachineRunCards.find((c) => c.machineId === machineId && c.status === "running") ||
-    initialMachineRunCards[0];
-
-  return {
-    shiftDate: "2026-11-24",
-    shiftNumber: "Shift 1",
-    operatorName: "Arun Nair",
-    operatorBadgeId: "EMP-001",
-    plannedTimeMinutes: 480, // 8 Hours
-    previousShiftCompletedQty: activeCard ? activeCard.previousShiftCompletedQty : 10,
-    entries: [
-      {
-        id: "pe-01",
-        timeSlot: "07:00 - 08:00",
-        productName: activeCard.productName,
-        runCardNo: activeCard.runCardNo,
-        planQty: 5,
-        cycleTime: activeCard.cycleTimeMinutes,
-        targetQty: 5,
-        achievedQty: 5,
-        ncrQty: 0,
-        acceptedQty: 5,
-        shortfall: 0,
-        remarks: "First-piece optical comparator dimensional verification passed",
-      },
-      {
-        id: "pe-02",
-        timeSlot: "08:00 - 09:00",
-        productName: activeCard.productName,
-        runCardNo: activeCard.runCardNo,
-        planQty: 5,
-        cycleTime: activeCard.cycleTimeMinutes,
-        targetQty: 5,
-        achievedQty: 4,
-        ncrQty: 1,
-        acceptedQty: 3,
-        shortfall: 1,
-        remarks: "1 pc quarantined: burr formation on posterior screw slot",
-      },
-    ],
-    downtimes: [
-      {
-        id: "dt-01",
-        runCardNo: activeCard.runCardNo,
-        productName: activeCard.productName,
-        category: "tea_break",
-        fromTime: "08:30",
-        toTime: "08:45",
-        durationMinutes: 15,
-        remarks: "Standard morning factory tea recess",
-      },
-      {
-        id: "dt-02",
-        runCardNo: activeCard.runCardNo,
-        productName: activeCard.productName,
-        category: "tool_change",
-        fromTime: "08:50",
-        toTime: "09:02",
-        durationMinutes: 12,
-        remarks: "Replaced 1.5mm carbide micro-endmill due to optical flank wear",
-      },
-    ],
-    qualityCorrections: [
-      {
-        id: "qc-01",
-        time: "08:45",
-        productName: activeCard.productName,
-        runCardNo: activeCard.runCardNo,
-        qualityIssue: "Slot width reading 1.58mm vs upper limit 1.54mm (0.04mm oversize)",
-        reportingTime: "08:45",
-        issueClosedTime: "08:55",
-        lossTimeMinutes: 10,
-        qcSign: "Q.C. Lead (2026-11-24 08:52)",
-        setterSign: "Setter Arun (2026-11-24 08:55)",
-        remarks: "Adjusted tool wear offset D04 by -0.04mm. Next piece passed.",
-      },
-    ],
-    capa: {
-      reasonForQualityIssue: "Tool flank wear on contouring profile pass caused dimensional drift.",
-      correctiveAction: "Adjusted radial wear offset D04 by -0.04mm and performed 100% dial gauge check.",
-      preventiveAction: "Set tool life counter to alert operator after every 20 titanium parts.",
-      reviewedBy: "M. Faisal (Lead Supervisor)",
-      reviewedAt: "2026-11-24 09:30",
-    },
-  };
-}
 
 class MachinePanelStoreClass {
   private runCards: MachineRunCard[] = [];
@@ -261,13 +91,40 @@ class MachinePanelStoreClass {
   public getRunCards(machineId: string): MachineRunCard[] {
     this.init();
     const cards = this.runCards.filter((c) => c.machineId === machineId);
-    return cards.length > 0 ? cards : this.runCards.filter((c) => c.machineId === "m-05");
+    if (cards.length === 0) {
+      const defaults = initialMachineRunCards.filter((c) => c.machineId === machineId);
+      if (defaults.length > 0) {
+        this.runCards = [...this.runCards, ...defaults];
+        this.persistRunCards();
+        return defaults;
+      }
+      const fallback: MachineRunCard = {
+        id: `rc-panel-${machineId}-01`,
+        runCardNo: `RC-${machineId.toUpperCase()}-001`,
+        machineId,
+        productName: "Standard Precision Component",
+        partNumber: `PRT-${machineId.toUpperCase()}-01`,
+        cycleTimeMinutes: 10.0,
+        runCardQty: 50,
+        previousShiftCompletedQty: 0,
+        confirmedQty: 0,
+        balanceQty: 50,
+        status: "running",
+        operatorName: "Machine Operator",
+        createdAt: new Date().toISOString().substring(0, 10),
+        updatedAt: new Date().toISOString().substring(0, 10),
+      };
+      this.runCards = [...this.runCards, fallback];
+      this.persistRunCards();
+      return [fallback];
+    }
+    return cards;
   }
 
   public getActiveRunCard(machineId: string): MachineRunCard | null {
     this.init();
     const cards = this.getRunCards(machineId);
-    return cards.find((c) => c.status === "running") || cards[0] || null;
+    return cards.find((c) => c.status === "running") || cards.find((c) => c.status === "queued") || cards[0] || null;
   }
 
   public setActiveRunCard(machineId: string, runCardId: string): MachineRunCard | null {
@@ -288,7 +145,6 @@ class MachinePanelStoreClass {
 
     this.persistRunCards();
 
-    // Sync active runcard code to MeshStore machine telemetry
     if (updatedActive) {
       MeshStore.setMachineStatus(machineId, "running");
     }
@@ -309,6 +165,7 @@ class MachinePanelStoreClass {
           status,
           holdReason: status === "on_hold" ? holdReason || c.holdReason : undefined,
           updatedAt: new Date().toISOString(),
+          ...(status === "completed" ? { completedAt: new Date().toISOString() } : {}),
         };
       }
       return c;
@@ -368,22 +225,92 @@ class MachinePanelStoreClass {
     this.shiftLogs.set(machineId, log);
     this.persistShiftLog(machineId);
 
-    // Auto-update confirmed and balance qty on the matching run card!
+    // AUTO-COMPLETION LOGIC:
+    // When balanceQty reaches 0 (or confirmedQty + previousShiftCompletedQty >= runCardQty),
+    // mark runcard as completed, record completedTimeSlot and completedAt,
+    // and promote the next queued runcard on this machine to running.
+    let completedCard: MachineRunCard | null = null;
     this.runCards = this.runCards.map((c) => {
       if (c.runCardNo === entry.runCardNo) {
         const nextConfirmed = c.confirmedQty + acceptedQty;
         const nextBalance = Math.max(0, c.runCardQty - c.previousShiftCompletedQty - nextConfirmed);
-        return {
+        const isNowCompleted = nextBalance === 0;
+
+        const updated: MachineRunCard = {
           ...c,
           confirmedQty: nextConfirmed,
           balanceQty: nextBalance,
           updatedAt: new Date().toISOString(),
+          ...(isNowCompleted ? {
+            status: "completed" as RunCardStatus,
+            completedAt: new Date().toISOString(),
+            completedTimeSlot: entry.timeSlot,
+          } : {}),
         };
+
+        if (isNowCompleted && c.status !== "completed") {
+          completedCard = updated;
+        }
+        return updated;
       }
       return c;
     });
-    this.persistRunCards();
 
+    if (completedCard) {
+      const targetMachine = (completedCard as MachineRunCard).machineId || machineId;
+      const queuedCard = this.runCards.find(
+        (c) => c.machineId === targetMachine && c.status === "queued"
+      );
+      if (queuedCard) {
+        this.runCards = this.runCards.map((c) => {
+          if (c.id === queuedCard.id) {
+            return {
+              ...c,
+              status: "running" as RunCardStatus,
+              updatedAt: new Date().toISOString(),
+            };
+          }
+          return c;
+        });
+        MeshStore.setMachineStatus(targetMachine, "running");
+      } else {
+        MeshStore.setMachineStatus(targetMachine, "idle");
+      }
+    }
+
+    // Cross-module reactive sync: update MeshStore runcard progress, auto-raise NCR, & log operator timesheet hours
+    MeshStore.syncRuncardProgress(entry.runCardNo, acceptedQty, entry.ncrQty || 0, Boolean(completedCard));
+    const parsedSlot = parseTimeInterval(entry.timeSlot);
+    const runHours = parsedSlot ? +(parsedSlot.durationMinutes / 60).toFixed(2) : 1.0;
+    const stationCode = MeshStore.getMachines().find((m) => m.id === machineId)?.code || machineId;
+    TimesheetStore.addRecord({
+      id: `time-mp-${Date.now().toString().slice(-5)}`,
+      operatorName: log.operatorName,
+      badgeId: log.operatorBadgeId,
+      stationCode,
+      runcardId: entry.runCardNo,
+      clockIn: parsedSlot ? parsedSlot.from.formattedColon : entry.timeSlot.split("-")[0]?.trim() || "09:00",
+      clockOut: parsedSlot ? parsedSlot.to.formattedColon : entry.timeSlot.split("-")[1]?.trim() || "10:00",
+      setupHours: 0,
+      runHours,
+      idleHours: 0,
+      totalHours: runHours,
+      activityType: "run",
+    });
+
+    if (entry.ncrQty > 0) {
+      MeshStore.raiseNCR(
+        entry.runCardNo,
+        "dimensional",
+        entry.remarks?.trim() || `Production interval ${entry.timeSlot} logged ${entry.ncrQty} rejected pc(s) on ${machineId}.`,
+        "quarantine",
+        entry.ncrQty,
+        log.operatorName,
+        entry.productName
+      );
+    }
+
+    this.persistRunCards();
     return newEntry;
   }
 
@@ -397,12 +324,17 @@ class MachinePanelStoreClass {
     this.shiftLogs.set(machineId, log);
     this.persistShiftLog(machineId);
 
-    // Rollback confirmed and balance qty on the matching run card
     this.runCards = this.runCards.map((c) => {
       if (c.runCardNo === target.runCardNo) {
         const nextConfirmed = Math.max(0, c.confirmedQty - target.acceptedQty);
         const nextBalance = Math.max(0, c.runCardQty - c.previousShiftCompletedQty - nextConfirmed);
-        return { ...c, confirmedQty: nextConfirmed, balanceQty: nextBalance, updatedAt: new Date().toISOString() };
+        return {
+          ...c,
+          confirmedQty: nextConfirmed,
+          balanceQty: nextBalance,
+          status: c.status === "completed" && nextBalance > 0 ? ("running" as RunCardStatus) : c.status,
+          updatedAt: new Date().toISOString(),
+        };
       }
       return c;
     });
@@ -429,7 +361,6 @@ class MachinePanelStoreClass {
     this.init();
     const log = this.getShiftLog(machineId);
 
-    // Calculate lossTimeMinutes from reportingTime and issueClosedTime
     let lossTimeMinutes = 10;
     try {
       const rToken = parseTimeToken(correction.reportingTime);
@@ -449,8 +380,6 @@ class MachinePanelStoreClass {
 
     log.qualityCorrections = [...log.qualityCorrections, newRecord];
 
-    // AUTO-SYNC RULE: Automatically feed lossTimeMinutes into the shift's quality_issue downtime bucket!
-    // Check if an existing downtime already matches this time to prevent double-counting
     const existingDt = log.downtimes.find(
       (d) =>
         d.fromTime === correction.reportingTime &&

@@ -1,15 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { initialECNRecords } from "@/lib/terminal-mock-data";
 import { ECNRecord } from "@/types/mesh-terminal";
-import { SyncEngine } from "@/lib/sync-engine";
+import { EngineeringStore } from "@/lib/engineering-store";
+import { NewECNModal } from "@/components/engineering/new-ecn-modal";
 import {
   GitPullRequest,
   CheckCircle2,
@@ -22,35 +22,31 @@ import {
 } from "lucide-react";
 
 export default function ECNPage() {
-  const [ecns, setEcns] = useState<ECNRecord[]>(initialECNRecords);
+  const [ecns, setEcns] = useState<ECNRecord[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [isNewModalOpen, setIsNewModalOpen] = useState(false);
+
+  useEffect(() => {
+    setEcns(EngineeringStore.getECNs());
+    const unsub = EngineeringStore.subscribe(() => {
+      setEcns(EngineeringStore.getECNs());
+    });
+    return unsub;
+  }, []);
 
   // Status advancement
-  const handleAdvanceECN = async (ecnId: string) => {
-    const nextStatus: Record<string, "review" | "approved" | "effective"> = {
-      draft: "review",
-      review: "approved",
-      approved: "effective",
-    };
+  const handleAdvanceECN = (ecnId: string) => {
+    const updated = EngineeringStore.advanceECN(ecnId);
+    if (updated) {
+      setToastMessage(`ECN ${updated.ecnNumber} advanced to ${updated.status.toUpperCase()}.`);
+      setTimeout(() => setToastMessage(null), 3500);
+    }
+  };
 
-    const updated = ecns.map((e) => {
-      if (e.id === ecnId) {
-        const next = nextStatus[e.status] || "effective";
-        return {
-          ...e,
-          status: next,
-          effectiveDate: next === "effective" ? new Date().toISOString().slice(0, 10) : e.effectiveDate,
-        };
-      }
-      return e;
-    });
-
-    setEcns(updated);
-
-    const target = ecns.find((e) => e.id === ecnId);
-    await SyncEngine.enqueueOrPush("ecn_records", "update", { id: ecnId });
-    setToastMessage(`ECN ${target?.ecnNumber} status advanced to ${nextStatus[target?.status || ""]?.toUpperCase()}.`);
-    setTimeout(() => setToastMessage(null), 3000);
+  const handleCreateECN = (data: Omit<ECNRecord, "id">) => {
+    const created = EngineeringStore.addECN(data);
+    setToastMessage(`ECN ${created.ecnNumber} logged in revision register.`);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
   return (
@@ -70,6 +66,13 @@ export default function ECNPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Button
+              size="sm"
+              onClick={() => setIsNewModalOpen(true)}
+              className="gap-1.5 text-xs font-semibold shadow-xs active:scale-[0.97]"
+            >
+              <Plus className="h-3.5 w-3.5" /> File New ECN
+            </Button>
             <Badge variant="outline" className="px-3 py-1 font-mono text-xs bg-muted/30">
               Active ECNs: {ecns.length}
             </Badge>
@@ -240,6 +243,13 @@ export default function ECNPage() {
             </Table>
           </CardContent>
         </Card>
+
+        {/* Modal: New ECN */}
+        <NewECNModal
+          isOpen={isNewModalOpen}
+          onClose={() => setIsNewModalOpen(false)}
+          onSubmit={handleCreateECN}
+        />
       </div>
     </MeshShell>
   );

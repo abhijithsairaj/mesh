@@ -251,7 +251,7 @@ export function KioskGate({ children }: KioskGateProps) {
                       ) : null}
                     </div>
                     <div className="flex items-center justify-between text-[10px] text-muted-foreground font-mono mt-0.5">
-                      <span className="font-semibold">PIN: {op.pin}</span>
+                      <span className="font-semibold">ID: {op.badgeId}</span>
                       <span className="capitalize text-foreground/80">{op.role}</span>
                     </div>
                   </button>

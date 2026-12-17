@@ -60,9 +60,9 @@ export function MachineLiveStatusHeader({
   const progressPercent = totalQty > 0 ? Math.min(100, Math.round((totalCompleted / totalQty) * 100)) : 0;
 
   return (
-    <div className="rounded-2xl border border-border/80 bg-card/85 backdrop-blur-md shadow-sm p-4 space-y-3.5 select-none relative taste-card">
+    <div className="rounded-2xl border border-border/80 bg-card/90 backdrop-blur-md shadow-xs p-4 sm:p-5 space-y-4 select-none relative">
       {/* Top Row: Machine Selector & Live Status + Operator Context + Quick Actions */}
-      <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
         {/* Machine Identifier & Status */}
         <div className="flex items-center gap-3">
           <div className="relative">

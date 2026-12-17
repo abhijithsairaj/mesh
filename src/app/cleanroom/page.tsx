@@ -1,14 +1,14 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { initialCleanroomEnvLogs } from "@/lib/mock-data";
-import { CleanroomEnvLog } from "@/types/mesh";
 import { CleanroomTrendChart } from "@/components/cleanroom/cleanroom-trend-chart";
+import { LogCleanroomReadingModal } from "@/components/cleanroom/log-cleanroom-reading-modal";
+import { OperationsStore, CleanroomLog } from "@/lib/operations-store";
 import {
   Wind,
   ShieldCheck,
@@ -20,14 +20,39 @@ import {
   CheckCircle2,
   AlertTriangle,
   Fan,
+  Sparkles,
 } from "lucide-react";
 
 export default function CleanroomEnvironmentalPage() {
-  const [logs] = useState<CleanroomEnvLog[]>(initialCleanroomEnvLogs);
+  const [logs, setLogs] = useState<CleanroomLog[]>([]);
+  const [isModalOpen, setIsModalOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setLogs(OperationsStore.getCleanroomLogs());
+    const unsub = OperationsStore.subscribe(() => {
+      setLogs(OperationsStore.getCleanroomLogs());
+    });
+    return unsub;
+  }, []);
+
+  const handleLogSubmit = (data: Omit<CleanroomLog, "id" | "timestamp" | "excursion">) => {
+    const created = OperationsStore.addCleanroomReading(data);
+    setToastMessage(`Cleanroom environmental reading logged: ${created.particles05um.toLocaleString()} part/m³.`);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const latest = logs[0] || {
+    particles05um: 84200,
+    particles50um: 620,
+    tempC: 21.2,
+    rhPercent: 43.8,
+    pressurePa: 18.5,
+  };
 
   return (
     <MeshShell>
-      <div className="space-y-6 max-w-7xl mx-auto">
+      <div className="space-y-6 max-w-7xl mx-auto pb-10">
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-3 border-b border-border/70">
           <div>
@@ -42,11 +67,31 @@ export default function CleanroomEnvironmentalPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="success" className="px-3 py-1 font-mono text-xs">
+            <Button
+              size="sm"
+              onClick={() => setIsModalOpen(true)}
+              className="gap-1.5 text-xs font-semibold shadow-xs active:scale-[0.97]"
+            >
+              <Plus className="h-3.5 w-3.5" /> Log Environmental Reading
+            </Button>
+            <Badge variant="outline" className="px-3 py-1 font-mono text-xs bg-emerald-500/10 text-emerald-600 border-emerald-500/30">
               ISO Class 7: FULLY COMPLIANT
             </Badge>
           </div>
         </div>
+
+        {/* Feedback Alert */}
+        {toastMessage && (
+          <div className="p-3.5 rounded-xl bg-primary/10 border border-primary/30 text-xs text-foreground flex items-center justify-between animate-in fade-in">
+            <div className="flex items-center gap-2">
+              <Sparkles className="h-4 w-4 text-primary shrink-0" />
+              <span>{toastMessage}</span>
+            </div>
+            <button onClick={() => setToastMessage(null)} className="text-[11px] font-bold opacity-70">
+              ✕
+            </button>
+          </div>
+        )}
 
         {/* Live Ambient Environment Telemetry Cards */}
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
@@ -57,11 +102,11 @@ export default function CleanroomEnvironmentalPage() {
                 <Wind className="h-4 w-4 text-emerald-600" />
               </CardDescription>
               <CardTitle className="text-2xl font-bold font-mono tracking-tight text-emerald-600 dark:text-emerald-400 tabular-nums pt-1">
-                84,200 / m³
+                {latest.particles05um.toLocaleString()} / m³
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
-              <span>Spec Limit: <strong className="text-foreground font-mono">&lt; 352,000 / m³</strong> (76% margin)</span>
+              <span>Spec Limit: <strong className="text-foreground font-mono">&lt; 352,000 / m³</strong></span>
             </CardContent>
           </Card>
 
@@ -72,7 +117,7 @@ export default function CleanroomEnvironmentalPage() {
                 <Gauge className="h-4 w-4 text-primary" />
               </CardDescription>
               <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
-                +18.5 Pa
+                +{latest.pressurePa} Pa
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-2 border-t border-border/50 text-[11px] text-emerald-600 dark:text-emerald-400 font-medium">
@@ -87,7 +132,7 @@ export default function CleanroomEnvironmentalPage() {
                 <Thermometer className="h-4 w-4 text-primary" />
               </CardDescription>
               <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
-                21.2°C
+                {latest.tempC}°C
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
@@ -102,7 +147,7 @@ export default function CleanroomEnvironmentalPage() {
                 <Droplets className="h-4 w-4 text-blue-500" />
               </CardDescription>
               <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
-                43.8% RH
+                {latest.rhPercent}% RH
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
@@ -114,43 +159,21 @@ export default function CleanroomEnvironmentalPage() {
         {/* 24-Hour Continuous Telemetry Trend */}
         <CleanroomTrendChart />
 
-        {/* HEPA Fan Filter Units (FFU) Array Status */}
-        <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
-          {[
-            { id: "FFU-01", zone: "Airlock & Gowning", velocity: "0.45 m/s", dropPa: 135, status: "optimal" },
-            { id: "FFU-02", zone: "Sterile Sealing Bench", velocity: "0.48 m/s", dropPa: 142, status: "optimal" },
-            { id: "FFU-03", zone: "Ultrasonic DI Tank", velocity: "0.44 m/s", dropPa: 138, status: "optimal" },
-            { id: "FFU-04", zone: "Tyvek Inspection Station", velocity: "0.46 m/s", dropPa: 140, status: "optimal" },
-          ].map((ffu) => (
-            <div key={ffu.id} className="p-3 rounded-xl bg-card border border-border space-y-1 text-xs">
-              <div className="flex items-center justify-between">
-                <div className="flex items-center gap-1.5 font-bold text-foreground">
-                  <Fan className="h-3.5 w-3.5 text-primary" />
-                  <span>{ffu.id}</span>
-                </div>
-                <span className="text-[10px] font-bold px-1.5 py-0.5 rounded bg-emerald-500/10 text-emerald-600 dark:text-emerald-400">
-                  99.995%
-                </span>
+        {/* Cleanroom Optical Particle Log Table */}
+        <Card className="shadow-2xs">
+          <CardHeader className="pb-3 border-b border-border/60">
+            <div className="flex items-center justify-between">
+              <div>
+                <CardTitle className="text-base font-bold text-foreground">
+                  Particle Counter Station Register
+                </CardTitle>
+                <CardDescription className="text-xs">
+                  Calibrated optical counter measurements per ISO 14644-1 Clause B.4 for sterile packaging readiness.
+                </CardDescription>
               </div>
-              <p className="text-[11px] text-muted-foreground truncate">{ffu.zone}</p>
-              <div className="flex justify-between items-center text-[10px] text-muted-foreground pt-1 border-t border-border/60 font-mono">
-                <span>V: {ffu.velocity}</span>
-                <span>ΔP: {ffu.dropPa} Pa</span>
-              </div>
-            </div>
-          ))}
-        </div>
-
-        {/* Environmental Audit Sampling Table */}
-        <Card className="border-border/80">
-          <CardHeader className="pb-4 border-b border-border/80 flex flex-col md:flex-row md:items-center justify-between gap-4">
-            <div>
-              <CardTitle className="text-base font-bold text-foreground">
-                Airborne Particle & Environmental Logs
-              </CardTitle>
-              <CardDescription className="text-xs">
-                Calibrated optical counter measurements per ISO 14644-1 Clause B.4 for sterile packaging readiness.
-              </CardDescription>
+              <Badge variant="outline" className="text-xs font-mono">
+                {logs.length} Logged Runs
+              </Badge>
             </div>
           </CardHeader>
 
@@ -159,12 +182,11 @@ export default function CleanroomEnvironmentalPage() {
               <TableHeader>
                 <TableRow>
                   <TableHead>Timestamp</TableHead>
-                  <TableHead>Monitored Zone</TableHead>
-                  <TableHead>0.5 µm Particles (Limit &lt; 352k)</TableHead>
-                  <TableHead>5.0 µm Particles (Limit &lt; 2,930)</TableHead>
-                  <TableHead>Differential Pressure</TableHead>
-                  <TableHead>Temperature / RH</TableHead>
-                  <TableHead>Sensor Instrument</TableHead>
+                  <TableHead>0.5 µm Particles (&lt; 352k)</TableHead>
+                  <TableHead>5.0 µm Particles (&lt; 2,930)</TableHead>
+                  <TableHead>Pressure (ΔP)</TableHead>
+                  <TableHead>Temp / RH</TableHead>
+                  <TableHead>Logged By</TableHead>
                   <TableHead className="text-right">Audit Status</TableHead>
                 </TableRow>
               </TableHeader>
@@ -174,27 +196,31 @@ export default function CleanroomEnvironmentalPage() {
                     <TableCell className="font-mono text-xs font-semibold text-foreground">
                       {log.timestamp}
                     </TableCell>
-                    <TableCell className="text-xs font-medium">
-                      {log.zone}
-                    </TableCell>
                     <TableCell className="text-xs font-mono font-bold text-emerald-600">
-                      {log.particles05MicronPerM3.toLocaleString()} / m³
+                      {log.particles05um.toLocaleString()} / m³
                     </TableCell>
                     <TableCell className="text-xs font-mono font-semibold text-emerald-600">
-                      {log.particles50MicronPerM3.toLocaleString()} / m³
+                      {log.particles50um.toLocaleString()} / m³
                     </TableCell>
                     <TableCell className="text-xs font-mono font-bold">
-                      +{log.pressureDifferentialPa} Pa
+                      +{log.pressurePa} Pa
                     </TableCell>
                     <TableCell className="text-xs">
-                      {log.tempCelsius}°C / {log.humidityPercent}% RH
+                      {log.tempC}°C / {log.rhPercent}% RH
                     </TableCell>
-                    <TableCell className="text-[11px] text-muted-foreground max-w-xs truncate">
-                      {log.recordedBy}
+                    <TableCell className="text-xs text-muted-foreground">
+                      {log.loggedBy}
                     </TableCell>
                     <TableCell className="text-right">
-                      <Badge variant="success" className="text-[10px] font-bold">
-                        PASS (ISO 7)
+                      <Badge
+                        variant="outline"
+                        className={`text-[10px] font-bold ${
+                          log.excursion
+                            ? "bg-rose-500/10 text-rose-600 border-rose-500/30"
+                            : "bg-emerald-500/10 text-emerald-600 border-emerald-500/30"
+                        }`}
+                      >
+                        {log.excursion ? "EXCURSION" : "PASS (ISO 7)"}
                       </Badge>
                     </TableCell>
                   </TableRow>
@@ -203,6 +229,13 @@ export default function CleanroomEnvironmentalPage() {
             </Table>
           </CardContent>
         </Card>
+
+        {/* Modal: Log Environmental Reading */}
+        <LogCleanroomReadingModal
+          isOpen={isModalOpen}
+          onClose={() => setIsModalOpen(false)}
+          onSubmit={handleLogSubmit}
+        />
       </div>
     </MeshShell>
   );

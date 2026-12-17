@@ -271,7 +271,7 @@ export function MailReadingPane({
                 onChange={(e) => setIsInternalNote(e.target.checked)}
                 className="rounded text-amber-600 focus:ring-0"
               />
-              <span>Post as Internal Jayon Note (Private)</span>
+              <span>Post as Internal Team Note (Private)</span>
             </label>
           </div>
 
@@ -282,7 +282,7 @@ export function MailReadingPane({
               onChange={(e) => setReplyText(e.target.value)}
               placeholder={
                 isInternalNote
-                  ? "Write an internal team note (only Jayon staff can see this)..."
+                  ? "Write an internal team note (only internal staff can see this)..."
                   : "Type your reply (sent as official RFC-822 email to surgeon/vendor)..."
               }
               className="flex-1 p-2.5 bg-background border border-border/80 rounded-xl text-xs text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-1 focus:ring-primary shadow-2xs resize-none"

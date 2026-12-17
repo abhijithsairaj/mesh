@@ -16,28 +16,32 @@ export const routePermissions: RoutePermission[] = [
   { pattern: /^\/engineering\/design/, allowedRoles: ["admin"], title: "Bio-Design CAD Review" },
   { pattern: /^\/engineering\/cam/, allowedRoles: ["admin"], title: "CAM & Machine Setup" },
   { pattern: /^\/engineering\/ecn/, allowedRoles: ["admin"], title: "ECN Change Control" },
+  { pattern: /^\/engineering\/bom/, allowedRoles: ["admin", "supervisor", "store"], title: "Multi-Level BOM & Reservation" },
   { pattern: /^\/compliance\/competency/, allowedRoles: ["admin"], title: "ISO 13485 Qualifications" },
   { pattern: /^\/dispatch/, allowedRoles: ["admin"], title: "Dispatch & Logistics" },
   { pattern: /^\/people/, allowedRoles: ["admin"], title: "People & Operator Directory" },
   { pattern: /^\/settings/, allowedRoles: ["admin"], title: "Settings & System Config" },
 
   // Supervisor & Admin & Floor
-  { pattern: /^\/dashboard/, allowedRoles: ["operator", "supervisor", "admin", "maintenance"], title: "User Dashboard & Cockpit" },
-  { pattern: /^\/projects/, allowedRoles: ["operator", "supervisor", "admin", "maintenance"], title: "Projects & Tasks / To-Do" },
+  { pattern: /^\/dashboard/, allowedRoles: ["operator", "supervisor", "admin", "maintenance", "store"], title: "User Dashboard & Cockpit" },
+  { pattern: /^\/projects/, allowedRoles: ["operator", "supervisor", "admin", "maintenance", "store"], title: "Projects & Tasks / To-Do" },
   { pattern: /^\/invoices/, allowedRoles: ["supervisor", "admin"], title: "Client Invoicing & Billing" },
-  { pattern: /^\/expenses/, allowedRoles: ["operator", "supervisor", "admin", "maintenance"], title: "Expense Claims & Reimbursements" },
+  { pattern: /^\/expenses/, allowedRoles: ["operator", "supervisor", "admin", "maintenance", "store"], title: "Expense Claims & Reimbursements" },
   { pattern: /^\/clients/, allowedRoles: ["supervisor", "admin"], title: "Client Accounts CRM" },
   { pattern: /^\/clinical/, allowedRoles: ["supervisor", "admin"], title: "Clinical Cases & PSI Clearances" },
-  { pattern: /^\/chat/, allowedRoles: ["operator", "supervisor", "admin", "maintenance"], title: "Team Chat & Channels" },
-  { pattern: /^\/mail/, allowedRoles: ["operator", "supervisor", "admin"], title: "Company Mail & Inboxes" },
+  { pattern: /^\/chat/, allowedRoles: ["operator", "supervisor", "admin", "maintenance", "store"], title: "Team Chat & Channels" },
+  { pattern: /^\/mail/, allowedRoles: ["operator", "supervisor", "admin", "maintenance", "store"], title: "Company Mail & Inboxes" },
   { pattern: /^\/orders/, allowedRoles: ["supervisor", "admin"], title: "Work Orders & Runcards" },
   { pattern: /^\/supervisor/, allowedRoles: ["supervisor", "admin"], title: "Supervisor Dispatch" },
   { pattern: /^\/maintenance/, allowedRoles: ["supervisor", "admin", "maintenance"], title: "Preventative Maintenance" },
   { pattern: /^\/quality\/qc/, allowedRoles: ["supervisor", "admin"], title: "QC Inspection (FAI)" },
   { pattern: /^\/quality\/ncr/, allowedRoles: ["supervisor", "admin"], title: "NCR Disposition Board" },
+  { pattern: /^\/quality\/capa/, allowedRoles: ["supervisor", "admin"], title: "Closed-Loop CAPA" },
+  { pattern: /^\/quality\/traceability/, allowedRoles: ["supervisor", "admin"], title: "Lot & UDI Traceability" },
   { pattern: /^\/safety\/loto/, allowedRoles: ["supervisor", "admin", "maintenance"], title: "LOTO Safety Isolation" },
-  { pattern: /^\/store\/raw-materials/, allowedRoles: ["supervisor", "admin"], title: "Raw Material Store" },
-  { pattern: /^\/store\/tooling/, allowedRoles: ["supervisor", "admin"], title: "Tooling & Accessories Crib" },
+  { pattern: /^\/store\/raw-materials/, allowedRoles: ["supervisor", "admin", "store"], title: "Raw Material Store" },
+  { pattern: /^\/store\/tooling/, allowedRoles: ["supervisor", "admin", "store"], title: "Tooling & Accessories Crib" },
+  { pattern: /^\/vendors/, allowedRoles: ["supervisor", "admin", "store"], title: "Vendors & Suppliers" },
   { pattern: /^\/cleanroom/, allowedRoles: ["supervisor", "admin"], title: "Cleanroom Environmental Telemetry" },
 
   // Operator, Supervisor, Admin (Floor Execution)
@@ -72,4 +76,11 @@ export function getRouteTitle(pathname: string): string {
     typeof p.pattern === "string" ? p.pattern === pathname : p.pattern.test(pathname)
   );
   return matched?.title || "Operational Terminal";
+}
+
+export function getAllowedRoles(pathname: string): TerminalRole[] {
+  const matched = routePermissions.find((p) =>
+    typeof p.pattern === "string" ? p.pattern === pathname : p.pattern.test(pathname)
+  );
+  return matched?.allowedRoles || ["admin"];
 }

@@ -9,6 +9,8 @@ import { Archetype, TerminalOperator } from "@/types/mesh-terminal";
 import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import { CommunicationModulesCard } from "@/components/settings/communication-modules-card";
 import { CompanySetupWizard } from "@/components/settings/company-setup-wizard";
+import { SyncDiagnosticsDrawer } from "@/components/settings/sync-diagnostics-drawer";
+import { useCompanyProfile } from "@/lib/company-profile-store";
 import {
   Settings,
   ShieldCheck,
@@ -30,10 +32,12 @@ import {
 } from "lucide-react";
 
 export default function SettingsPage() {
+  const companyProfile = useCompanyProfile();
   const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
   const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(["manufacturing"]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
   const [isWizardOpen, setIsWizardOpen] = useState(false);
+  const [isSyncDrawerOpen, setIsSyncDrawerOpen] = useState(false);
 
   useEffect(() => {
     try {
@@ -215,9 +219,19 @@ export default function SettingsPage() {
                 <div>Host: <strong>http://localhost:3001</strong></div>
                 <div>Status: <span className="text-emerald-600 font-semibold">Serving Live</span></div>
               </div>
-              <div className="mt-3 pt-2 border-t border-border/50 flex items-center gap-1.5 text-[11px] text-amber-600 font-medium">
-                <CloudOff className="h-3.5 w-3.5" />
-                <span>Cloudflare Deploy: Staged post-testing</span>
+              <div className="mt-3 pt-2 border-t border-border/50 flex items-center justify-between">
+                <div className="flex items-center gap-1.5 text-[11px] text-amber-600 font-medium">
+                  <CloudOff className="h-3.5 w-3.5" />
+                  <span>Cloudflare: Edge Mock</span>
+                </div>
+                <Button
+                  size="xs"
+                  variant="outline"
+                  onClick={() => setIsSyncDrawerOpen(true)}
+                  className="h-6 text-[10px] gap-1 px-2 active:scale-[0.97]"
+                >
+                  <Server className="h-3 w-3 text-primary" /> Sync Queue
+                </Button>
               </div>
             </CardContent>
           </Card>
@@ -363,27 +377,27 @@ export default function SettingsPage() {
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div className="p-3 bg-muted/40 rounded-xl space-y-1">
                   <span className="text-muted-foreground text-[10px] uppercase font-bold tracking-wider">Legal Entity</span>
-                  <div className="font-semibold text-sm">Jayon Surgical Systems Pvt. Ltd.</div>
-                  <div className="text-muted-foreground">Medical Device Manufacturing Division</div>
+                  <div className="font-semibold text-sm">{companyProfile.companyName}</div>
+                  <div className="text-muted-foreground">{companyProfile.facilityUnit}</div>
                 </div>
 
                 <div className="p-3 bg-muted/40 rounded-xl space-y-1">
                   <span className="text-muted-foreground text-[10px] uppercase font-bold tracking-wider">Quality Standard</span>
                   <div className="font-semibold text-sm flex items-center gap-1.5 text-emerald-600">
-                    <ShieldCheck className="h-4 w-4" /> ISO 13485:2016 Certified
+                    <ShieldCheck className="h-4 w-4" /> {companyProfile.qualityStandard}
                   </div>
-                  <div className="text-muted-foreground">Class C/D Implantable Medical Devices</div>
+                  <div className="text-muted-foreground">Certified Production Facility</div>
                 </div>
 
                 <div className="p-3 bg-muted/40 rounded-xl space-y-1">
                   <span className="text-muted-foreground text-[10px] uppercase font-bold tracking-wider">Facility Unit</span>
-                  <div className="font-semibold text-sm">Unit 1: Implants, CNC & Cleanroom</div>
+                  <div className="font-semibold text-sm">{companyProfile.facilityUnit}</div>
                   <div className="text-muted-foreground">Cleanroom Ambient: ISO Class 7 Validated</div>
                 </div>
 
                 <div className="p-3 bg-muted/40 rounded-xl space-y-1">
                   <span className="text-muted-foreground text-[10px] uppercase font-bold tracking-wider">UDI Barcode Issuing Agency</span>
-                  <div className="font-semibold text-sm">GS1 India (Prefix: 8901234)</div>
+                  <div className="font-semibold text-sm">GS1 (Prefix: {companyProfile.gs1Prefix})</div>
                   <div className="text-muted-foreground">DataMatrix 2D & GS1-128 Compliant</div>
                 </div>
               </div>
@@ -464,6 +478,11 @@ export default function SettingsPage() {
       <CompanySetupWizard
         isOpen={isWizardOpen}
         onClose={() => setIsWizardOpen(false)}
+      />
+
+      <SyncDiagnosticsDrawer
+        isOpen={isSyncDrawerOpen}
+        onClose={() => setIsSyncDrawerOpen(false)}
       />
     </MeshShell>
   );

@@ -18,6 +18,7 @@ import {
 } from "@/components/maintenance/maintenance-tables";
 import { MaintenanceStore, initialBreakdowns } from "@/lib/maintenance-store";
 import { MeshStore } from "@/lib/mesh-store";
+import { invokeDiagnosticAgent, DiagnosticAgentResult } from "@/lib/edge-ai-client";
 import {
   Wrench,
   Clock,
@@ -40,6 +41,8 @@ export default function MaintenancePage() {
   const [isBreakdownModalOpen, setIsBreakdownModalOpen] = useState(false);
   const [signingTask, setSigningTask] = useState<MaintenanceTask | null>(null);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+  const [aiDiagnosis, setAiDiagnosis] = useState<{ ticketId: string; machineCode: string; result: DiagnosticAgentResult } | null>(null);
+  const [isDiagnosing, setIsDiagnosing] = useState(false);
 
   useEffect(() => {
     setTasks(MaintenanceStore.getTasks());
@@ -118,6 +121,21 @@ export default function MaintenancePage() {
       MeshStore.setMachineStatus(target.machineCode, "idle");
     }
     showToast("Breakdown ticket marked resolved");
+  };
+
+  const handleRunAiDiagnosis = async (log: BreakdownLog) => {
+    setIsDiagnosing(true);
+    try {
+      const result = await invokeDiagnosticAgent({
+        ticketId: log.id,
+        machineId: log.machineCode,
+        description: log.symptomDescription,
+      });
+      setAiDiagnosis({ ticketId: log.id, machineCode: log.machineCode, result });
+      showToast(`Diagnostic AI completed analysis for ${log.machineCode} (${result.source}).`);
+    } finally {
+      setIsDiagnosing(false);
+    }
   };
 
   const filteredTasks = tasks.filter((t) => {
@@ -285,11 +303,85 @@ export default function MaintenancePage() {
         )}
 
         {activeTab === "breakdowns" && (
-          <MaintenanceBreakdownsTable
-            breakdowns={breakdowns}
-            onOpenReport={() => setIsBreakdownModalOpen(true)}
-            onResolve={handleResolveBreakdown}
-          />
+          <div className="space-y-4">
+            {breakdowns.some((b) => b.status !== "resolved") && (
+              <Card className="bg-primary/5 border-primary/25">
+                <CardContent className="p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+                  <div>
+                    <div className="font-bold text-foreground flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-primary" />
+                      <span>AI Diagnostic Agent (Edge Function + pgvector)</span>
+                    </div>
+                    <p className="text-[11px] text-muted-foreground mt-0.5">
+                      Analyze open breakdown symptoms against historical CNC failure modes, required tooling, and spare parts.
+                    </p>
+                  </div>
+                  <Button
+                    size="sm"
+                    disabled={isDiagnosing}
+                    onClick={() => {
+                      const openTicket = breakdowns.find((b) => b.status !== "resolved");
+                      if (openTicket) handleRunAiDiagnosis(openTicket);
+                    }}
+                    className="h-8 text-xs gap-1.5 shrink-0 active:scale-[0.97]"
+                  >
+                    <Sparkles className="h-3.5 w-3.5" />
+                    {isDiagnosing ? "Diagnosing..." : "Diagnose Latest Open Ticket"}
+                  </Button>
+                </CardContent>
+              </Card>
+            )}
+
+            {aiDiagnosis && (
+              <Card className="border-indigo-500/30 bg-indigo-500/5">
+                <CardHeader className="pb-2 pt-3 px-4">
+                  <div className="flex items-center justify-between">
+                    <CardTitle className="text-sm font-bold flex items-center gap-2">
+                      <Sparkles className="h-4 w-4 text-indigo-500" />
+                      AI Diagnosis — {aiDiagnosis.machineCode}
+                    </CardTitle>
+                    <Badge variant="outline" className="text-[10px] font-mono">
+                      Source: {aiDiagnosis.result.source} | Confidence: {Math.round(aiDiagnosis.result.confidence * 100)}%
+                    </Badge>
+                  </div>
+                </CardHeader>
+                <CardContent className="px-4 pb-4 space-y-3 text-xs">
+                  <div className="grid grid-cols-1 md:grid-cols-3 gap-2.5">
+                    {aiDiagnosis.result.failure_modes.map((fm, idx) => (
+                      <div key={idx} className="p-2.5 rounded-xl bg-background/80 border border-border/70">
+                        <div className="flex items-center justify-between font-bold text-foreground">
+                          <span>{fm.name}</span>
+                          <Badge variant="outline" className="text-[10px] font-mono">
+                            {Math.round(fm.probability * 100)}%
+                          </Badge>
+                        </div>
+                        <p className="text-[11px] text-muted-foreground mt-1">{fm.description}</p>
+                      </div>
+                    ))}
+                  </div>
+                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                    <div className="p-2.5 rounded-xl bg-background/60 border border-border/60">
+                      <span className="font-semibold text-foreground">Tools Needed:</span>{" "}
+                      <span className="text-muted-foreground">{aiDiagnosis.result.tools_needed.join(", ")}</span>
+                    </div>
+                    <div className="p-2.5 rounded-xl bg-background/60 border border-border/60">
+                      <span className="font-semibold text-foreground">Parts Needed:</span>{" "}
+                      <span className="text-muted-foreground">{aiDiagnosis.result.parts_needed.join(", ")}</span>
+                    </div>
+                  </div>
+                  <div className="p-2.5 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-700 dark:text-emerald-400 font-medium">
+                    Recommended Action: {aiDiagnosis.result.recommended_action}
+                  </div>
+                </CardContent>
+              </Card>
+            )}
+
+            <MaintenanceBreakdownsTable
+              breakdowns={breakdowns}
+              onOpenReport={() => setIsBreakdownModalOpen(true)}
+              onResolve={handleResolveBreakdown}
+            />
+          </div>
         )}
 
         {activeTab === "spares" && (

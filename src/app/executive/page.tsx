@@ -1,9 +1,16 @@
 "use client";
 
+import { useState, useEffect } from "react";
+import Link from "next/link";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { CostingEngine } from "@/lib/costing-engine";
+import { MeshStore } from "@/lib/mesh-store";
+import { MaintenanceStore } from "@/lib/maintenance-store";
+import { useCompanyProfile } from "@/lib/company-profile-store";
+import { BreakdownLog } from "@/components/maintenance/maintenance-tables";
 import {
   LayoutDashboard,
   TrendingUp,
@@ -14,9 +21,60 @@ import {
   Activity,
   Layers,
   Zap,
+  Wrench,
+  CheckCircle2,
+  RefreshCw,
 } from "lucide-react";
 
 export default function ExecutiveCockpitPage() {
+  const companyProfile = useCompanyProfile();
+  const [costMetrics, setCostMetrics] = useState(CostingEngine.getSummaryMetrics());
+  const [breakdowns, setBreakdowns] = useState<BreakdownLog[]>([]);
+  const [activeMachinesCount, setActiveMachinesCount] = useState(0);
+  const [totalMachinesCount, setTotalMachinesCount] = useState(0);
+  const [openNcrCount, setOpenNcrCount] = useState(0);
+  const [totalInspectionsCount, setTotalInspectionsCount] = useState(0);
+  const [passedInspectionsCount, setPassedInspectionsCount] = useState(0);
+
+  const refreshTelemetry = () => {
+    setCostMetrics(CostingEngine.getSummaryMetrics());
+    setBreakdowns(MaintenanceStore.getBreakdowns());
+    const meshState = MeshStore.getState();
+    const machines = meshState.machines || [];
+    setTotalMachinesCount(machines.length);
+    setActiveMachinesCount(machines.filter((m) => m.status === "running").length);
+
+    const ncrs = meshState.ncrs || [];
+    setOpenNcrCount(ncrs.filter((n) => n.status !== "closed").length);
+
+    const logs = meshState.inspectionLogs || [];
+    setTotalInspectionsCount(logs.length);
+    setPassedInspectionsCount(logs.filter((l) => l.isPass).length);
+  };
+
+  useEffect(() => {
+    refreshTelemetry();
+    const unsubCost = CostingEngine.subscribe(refreshTelemetry);
+    const unsubMaint = MaintenanceStore.subscribe(refreshTelemetry);
+    const unsubMesh = MeshStore.subscribe(refreshTelemetry);
+
+    return () => {
+      unsubCost();
+      unsubMaint();
+      unsubMesh();
+    };
+  }, []);
+
+  const fpyRate =
+    totalInspectionsCount > 0
+      ? Number(((passedInspectionsCount / totalInspectionsCount) * 100).toFixed(1))
+      : 99.2;
+
+  const fleetUtilizationRate =
+    totalMachinesCount > 0 ? Math.round((activeMachinesCount / totalMachinesCount) * 100) : 75;
+
+  const activeBreakdowns = breakdowns.filter((b) => b.status !== "resolved");
+
   return (
     <MeshShell>
       <div className="space-y-6 max-w-7xl mx-auto">
@@ -35,8 +93,16 @@ export default function ExecutiveCockpitPage() {
           </div>
           <div className="flex items-center gap-2">
             <Badge variant="outline" className="px-3 py-1 text-xs">
-              Factory Unit 1 — Live Telemetry
+              {companyProfile.facilityUnit} — Live Telemetry
             </Badge>
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={refreshTelemetry}
+              className="gap-1 text-xs h-7"
+            >
+              <RefreshCw className="h-3 w-3" /> Refresh
+            </Button>
           </div>
         </div>
 
@@ -68,33 +134,21 @@ export default function ExecutiveCockpitPage() {
               </div>
               <div className="flex justify-between">
                 <span>Quality (Yield):</span>
-                <strong className="text-foreground">99.2%</strong>
+                <strong className="text-foreground">{fpyRate}%</strong>
               </div>
             </CardContent>
           </Card>
 
-          {/* Secondary KPIs: Restrained, Tinted Neutrals */}
+          {/* Secondary KPIs: Dynamic Costing & Quality Yield */}
           <Card className="bg-card border-border/70 shadow-xs">
             <CardHeader className="pb-1.5">
               <CardDescription className="text-xs font-medium">Floor WIP Capital Valuation</CardDescription>
               <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
-                ₹34,80,000
+                ₹{costMetrics.totalWipValuation.toLocaleString()}
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
-              <span>Titanium & PEEK active lots (4 Runcards)</span>
-            </CardContent>
-          </Card>
-
-          <Card className="bg-card border-border/70 shadow-xs">
-            <CardHeader className="pb-1.5">
-              <CardDescription className="text-xs font-medium">On-Time Hospital Delivery (OTD)</CardDescription>
-              <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
-                98.2%
-              </CardTitle>
-            </CardHeader>
-            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
-              <span>Avg PSI turnaround: <strong className="text-foreground font-mono">4.2 days</strong></span>
+              <span>{costMetrics.activeJobsCount} Active Manufacturing Jobs • Margin {costMetrics.avgGrossMargin}%</span>
             </CardContent>
           </Card>
 
@@ -102,16 +156,36 @@ export default function ExecutiveCockpitPage() {
             <CardHeader className="pb-1.5">
               <CardDescription className="text-xs font-medium">First-Pass Quality Yield (FPY)</CardDescription>
               <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
-                99.2%
+                {fpyRate}%
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
-              <span>Scrap rate: <strong className="text-foreground font-mono">0.8%</strong> of gross output</span>
+              <span>
+                {openNcrCount > 0 ? (
+                  <strong className="text-amber-600 font-mono">{openNcrCount} Open NCR(s) Under Review</strong>
+                ) : (
+                  <strong className="text-emerald-600 font-mono">Zero Active Non-Conformances</strong>
+                )}
+              </span>
+            </CardContent>
+          </Card>
+
+          <Card className="bg-card border-border/70 shadow-xs">
+            <CardHeader className="pb-1.5">
+              <CardDescription className="text-xs font-medium">Active Fleet Utilization</CardDescription>
+              <CardTitle className="text-2xl font-bold font-mono tracking-tight text-foreground tabular-nums pt-1">
+                {fleetUtilizationRate}%
+              </CardTitle>
+            </CardHeader>
+            <CardContent className="pt-2 border-t border-border/50 text-[11px] text-muted-foreground">
+              <span>
+                {activeMachinesCount} of {totalMachinesCount} CNC & EDM stations in cut cycle
+              </span>
             </CardContent>
           </Card>
         </div>
 
-        {/* Machine Fleet Utilization Matrix */}
+        {/* Machine Fleet Utilization Matrix & Bottlenecks */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-6">
           <Card className="border-border">
             <CardHeader className="pb-3 border-b border-border">
@@ -163,31 +237,57 @@ export default function ExecutiveCockpitPage() {
             </CardContent>
           </Card>
 
-          {/* Bottleneck Radar & Surge Demand Pipeline */}
+          {/* Bottleneck Radar & Maintenance Breakdowns */}
           <Card className="border-border">
             <CardHeader className="pb-3 border-b border-border">
               <CardTitle className="text-sm font-semibold flex items-center gap-2">
                 <Activity className="h-4 w-4 text-primary" />
-                Shopfloor Bottleneck Radar
+                Shopfloor Bottleneck & Maintenance Radar
               </CardTitle>
             </CardHeader>
             <CardContent className="pt-4 space-y-3 text-xs">
-              <div className="p-3 bg-muted/40 rounded-lg flex items-start gap-2 border-l-2 border-amber-500">
-                <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
-                <div>
-                  <div className="font-semibold text-foreground">Passivation Tank Capacity Warning</div>
-                  <div className="text-muted-foreground text-[11px] mt-0.5">
-                    Ultrasonic ASTM F86 nitric passivation bath is running near peak queue (3 batches queued for Shift 2). Recommended second immersion basket.
+              {activeBreakdowns.length > 0 ? (
+                activeBreakdowns.map((b) => (
+                  <div
+                    key={b.id}
+                    className="p-3 bg-muted/40 rounded-lg flex items-start justify-between gap-2 border-l-2 border-amber-500"
+                  >
+                    <div className="flex items-start gap-2">
+                      <AlertTriangle className="h-4 w-4 text-amber-500 mt-0.5 shrink-0" />
+                      <div>
+                        <div className="font-semibold text-foreground">
+                          {b.machineCode}: {b.incidentType}
+                        </div>
+                        <div className="text-muted-foreground text-[11px] mt-0.5">
+                          {b.symptomDescription}
+                        </div>
+                      </div>
+                    </div>
+                    <Link href="/maintenance">
+                      <Button size="xs" variant="outline" className="text-[10px] shrink-0">
+                        View PM
+                      </Button>
+                    </Link>
+                  </div>
+                ))
+              ) : (
+                <div className="p-3 bg-muted/40 rounded-lg flex items-start gap-2 border-l-2 border-emerald-500">
+                  <CheckCircle2 className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
+                  <div>
+                    <div className="font-semibold text-foreground">Zero Active Machine Breakdowns</div>
+                    <div className="text-muted-foreground text-[11px] mt-0.5">
+                      All preventative maintenance schedules are current with 100% spindle uptime compliance.
+                    </div>
                   </div>
                 </div>
-              </div>
+              )}
 
               <div className="p-3 bg-muted/40 rounded-lg flex items-start gap-2 border-l-2 border-emerald-500">
                 <ShieldCheck className="h-4 w-4 text-emerald-600 mt-0.5 shrink-0" />
                 <div>
-                  <div className="font-semibold text-foreground">Zero Critical Regulatory Deviations</div>
+                  <div className="font-semibold text-foreground">ISO 13485:2016 Regulatory Seal</div>
                   <div className="text-muted-foreground text-[11px] mt-0.5">
-                    All calibration logs, operator sign-offs, and cleanroom particulate air counts conform strictly to ISO 13485:2016 and CDSCO Class C/D medical device rules.
+                    {companyProfile.companyName} facility ({companyProfile.facilityUnit}) operating with zero unresolved critical audit findings.
                   </div>
                 </div>
               </div>

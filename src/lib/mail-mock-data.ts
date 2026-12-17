@@ -1,6 +1,6 @@
 // MESH MAIL — Production-Ready Mock Data
 // Realistic clinical surgeries, supplier directories, and plant calendar events
-// Jayon Surgical Systems MES Enterprise Communication Platform
+// Enterprise Manufacturing Systems MES Enterprise Communication Platform
 
 import { CalendarEvent, ContactEntry, MailFolderInfo } from "@/types/mesh-mail";
 
@@ -24,7 +24,7 @@ export const initialCalendarEvents: CalendarEvent[] = [
     endTime: "2026-11-13 12:00",
     location: "Apollo Specialty Hospital — Operation Theatre 3",
     organizer: "Dr. Sarah Chen (Apollo Hospitals)",
-    attendees: ["Dr. Sarah Chen", "Arun Nair (Jayon Bio-Design)", "Clinical Support Lead"],
+    attendees: ["Dr. Sarah Chen", "Arun Nair (Bio-Design)", "Clinical Support Lead"],
     linkedRuncardId: "RC-2026-001",
     isConfirmed: true,
   },
@@ -35,7 +35,7 @@ export const initialCalendarEvents: CalendarEvent[] = [
     category: "audit",
     startTime: "2026-11-16 09:00",
     endTime: "2026-11-16 17:00",
-    location: "Jayon Surgical Systems Unit 1 — Main Conference Room & Cleanroom",
+    location: "Enterprise Manufacturing Systems Unit 1 — Main Conference Room & Cleanroom",
     organizer: "Marcus Weber (TUV Rheinland)",
     attendees: ["Marcus Weber", "Arun Nair", "Priya Sharma", "Quality Management Rep"],
     isConfirmed: true,
@@ -137,7 +137,7 @@ export const initialContacts: ContactEntry[] = [
     category: "auditor",
     specialtyOrRole: "Lead Medical Device Auditor (ISO 13485 & MDR 2017/745)",
     address: "Tillystrasse 2, 90431 Nuremberg, Germany",
-    notes: "Assigned Notified Body auditor for Jayon Surgical annual surveillance evaluations.",
+    notes: "Assigned Notified Body auditor for Enterprise Manufacturing annual surveillance evaluations.",
     isStarred: true,
   },
   {
@@ -155,12 +155,12 @@ export const initialContacts: ContactEntry[] = [
   {
     id: "ct-08",
     name: "Priya Sharma",
-    email: "priya.sharma@jayon-surgical.com",
+    email: "priya.sharma@enterprise-mfg.local",
     phone: "+91 94440 98123",
-    organization: "Jayon Surgical Systems Pvt. Ltd.",
+    organization: "Enterprise Manufacturing Systems",
     category: "staff",
     specialtyOrRole: "Plant Quality & Shift 1 Supervisor",
-    address: "Jayon Unit 1, Chennai",
+    address: "Plant Unit 1, Chennai",
     notes: "In-charge of DHR release, cleanroom particle validation, and supervisor dispatch.",
     isStarred: true,
   },

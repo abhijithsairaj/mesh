@@ -59,12 +59,18 @@ export interface RawMaterialLot {
   id: string;
   lotNumber: string;
   materialName: string;
-  grade: MaterialGrade;
-  shape: "round_bar" | "square_bar" | "sheet" | "powder";
+  materialType?: string;
+  grade?: MaterialGrade;
+  shape?: "round_bar" | "square_bar" | "sheet" | "powder";
   dimensions: string; // e.g. "Dia 16mm x 3000mm"
   supplier: string;
   heatNumber: string;
-  mtcDocUrl: string; // Mill Test Certificate URL
+  mtcDocUrl?: string; // Mill Test Certificate URL
+  millCountry?: string;
+  composition?: Record<string, number>;
+  tensileStrengthMpa?: number;
+  yieldStrengthMpa?: number;
+  elongationPercent?: number;
   qtyReceived: number;
   qtyRemaining: number;
   unit: "bars" | "kg" | "meters";
@@ -111,10 +117,13 @@ export type RuncardStage =
   | "in_process_qc"
   | "deburring"
   | "cleaning_passivation"
+  | "ultrasonic_cleaning"
   | "buffing_finishing"
+  | "buffing_polishing"
   | "laser_marking"
   | "final_qc"
   | "qa_dhr_release"
+  | "qa_edhr_release"
   | "cleanroom_packing"
   | "dispatch_delivery";
 
@@ -141,12 +150,15 @@ export interface Runcard {
   patientInitials?: string;
   hospitalName?: string;
   batchQty: number;
+  targetQty?: number;
   completedQty: number;
   scrapQty: number;
+  cycleTimeMinutes?: number;
   currentStage: RuncardStage;
   priority: "emergency" | "high" | "normal";
   materialLotId: string;
   materialLotNumber: string;
+  assignedMachineId?: string;
   cadFileUrl?: string;
   camProgramCode?: string;
   gCodeFileUrl?: string;
@@ -154,7 +166,11 @@ export interface Runcard {
   ncrCount: number;
   createdAt: string;
   targetCompletionDate: string;
+  dueDate?: string;
+  status?: string;
 }
+
+export type RunCard = Runcard;
 
 export interface InspectionLog {
   id: string;
@@ -180,7 +196,9 @@ export interface NCRRecord {
   defectCategory: "dimensional" | "burr" | "scratch" | "porosity" | "thread_defect" | "foreign_matter";
   description: string;
   affectedQty: number;
+  quantityAffected?: number;
   disposition: "quarantine" | "rework" | "scrap" | "concession";
+  status?: "open" | "under_review" | "closed" | string;
   inspectorName: string;
   createdAt: string;
   resolvedAt?: string;
@@ -312,6 +330,15 @@ export interface Qualification {
   status: "certified" | "expiring_soon" | "expired";
 }
 
+export interface MandatoryTrainingAck {
+  id: string;
+  documentRef: string;
+  title: string;
+  triggeredAt: string;
+  acknowledged: boolean;
+  acknowledgedAt?: string;
+}
+
 export interface EmployeeCompetency {
   id: string;
   badgeId: string;
@@ -319,4 +346,5 @@ export interface EmployeeCompetency {
   department: string;
   role: string;
   qualifications: Qualification[];
+  pendingTrainings?: MandatoryTrainingAck[];
 }

@@ -11,6 +11,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { initialToolItems } from "@/lib/mock-data";
 import { ToolItem } from "@/types/mesh";
+import { InventoryStore } from "@/lib/inventory-store";
+import { ToolRequisitionsCard } from "@/components/store/tool-requisitions-card";
 import {
   Wrench,
   Search,
@@ -27,11 +29,12 @@ import {
 } from "lucide-react";
 
 export default function ToolingStorePage() {
-  const [tools, setTools] = useState<ToolItem[]>(initialToolItems);
+  const [tools, setTools] = useState<ToolItem[]>([]);
   const [search, setSearch] = useState("");
   const [categoryFilter, setCategoryFilter] = useState("all");
   const [requests, setRequests] = useState<ItemRequest[]>([]);
   const [isRegisterOpen, setIsRegisterOpen] = useState(false);
+  const [toastMessage, setToastMessage] = useState<string | null>(null);
 
   // New Tool Form State
   const [newToolCode, setNewToolCode] = useState("EM-088");
@@ -42,37 +45,54 @@ export default function ToolingStorePage() {
   const [newCabinetLoc, setNewCabinetLoc] = useState("Cabinet C-03");
 
   useEffect(() => {
+    setTools(InventoryStore.getToolItems());
     setRequests(MeshStore.getItemRequests());
-    const unsub = MeshStore.subscribe(() => {
+    const unsubTools = InventoryStore.subscribe(() => {
+      setTools(InventoryStore.getToolItems());
+    });
+    const unsubMesh = MeshStore.subscribe(() => {
       setRequests(MeshStore.getItemRequests());
     });
-    return unsub;
+    return () => {
+      unsubTools();
+      unsubMesh();
+    };
   }, []);
 
   const pendingRequests = requests.filter((r) => r.status === "pending" || r.status === "in_pull");
 
-  const handleFulfillRequest = (id: string) => {
+  const showToast = (msg: string) => {
+    setToastMessage(msg);
+    setTimeout(() => setToastMessage(null), 3500);
+  };
+
+  const handleFulfillRequest = (id: string, toolName?: string, quantity?: number) => {
     MeshStore.fulfillItemRequest(id);
+    const targetName = toolName || requests.find((r) => r.id === id)?.itemName || "";
+    const qty = quantity || 1;
+    if (targetName) {
+      const matched = InventoryStore.decrementToolStock(targetName, qty);
+      showToast(
+        matched
+          ? `Issued ${qty}x ${targetName} and decremented Tool Crib stock.`
+          : `Requisition fulfilled for ${targetName} (non-catalog item).`
+      );
+    }
+  };
+
+  const handleIssueToMachine = (tool: ToolItem) => {
+    if (tool.qtyInStock <= 0) return;
+    InventoryStore.decrementToolStock(tool.toolCode, 1);
+    showToast(`Issued 1x ${tool.toolCode} (${tool.name}) to shopfloor.`);
   };
 
   const handleIndexInsert = (toolId: string) => {
-    setTools((prev) =>
-      prev.map((t) => {
-        if (t.id === toolId) {
-          return {
-            ...t,
-            lifeCycleUsageHours: 0,
-          };
-        }
-        return t;
-      })
-    );
+    InventoryStore.indexInsert(toolId);
   };
 
   const handleRegisterTool = (e: React.FormEvent) => {
     e.preventDefault();
-    const newTool: ToolItem = {
-      id: `tool-${Date.now().toString().slice(-4)}`,
+    InventoryStore.addToolItem({
       toolCode: newToolCode,
       name: newToolName,
       category: newToolCategory,
@@ -83,8 +103,7 @@ export default function ToolingStorePage() {
       cabinetLocation: newCabinetLoc,
       lifeCycleUsageHours: 0,
       maxLifeHours: 120,
-    };
-    setTools((prev) => [newTool, ...prev]);
+    });
     setIsRegisterOpen(false);
   };
 
@@ -97,9 +116,34 @@ export default function ToolingStorePage() {
     return matchesCategory && matchesSearch;
   });
 
+  const cuttingTools = tools.filter((t) => t.category === "end_mill" || t.category === "thread_whirling_insert");
+  const totalInStock = cuttingTools.reduce((sum, t) => sum + t.qtyInStock, 0);
+  const totalInUse = tools.reduce((sum, t) => sum + t.qtyInUse, 0);
+  const edmUnits = tools
+    .filter((t) => t.category === "edm_wire_spool" || t.category === "sinker_electrode")
+    .reduce((sum, t) => sum + t.qtyInStock, 0);
+  const calibratedCount = tools.filter((t) => Boolean(t.calibrationDue)).length;
+  const lifeTracked = tools.filter((t) => t.maxLifeHours && t.lifeCycleUsageHours !== undefined);
+  const avgLifePercent =
+    lifeTracked.length > 0
+      ? Math.round(
+          lifeTracked.reduce((sum, t) => sum + ((t.lifeCycleUsageHours || 0) / (t.maxLifeHours || 1)) * 100, 0) /
+            lifeTracked.length
+        )
+      : 0;
+
   return (
     <MeshShell>
       <div className="space-y-6 max-w-7xl mx-auto">
+        {toastMessage && (
+          <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-xs text-emerald-800 dark:text-emerald-200 flex items-center justify-between animate-in fade-in">
+            <span className="font-semibold">{toastMessage}</span>
+            <button type="button" onClick={() => setToastMessage(null)} className="text-muted-foreground hover:text-foreground">
+              <X className="h-3.5 w-3.5" />
+            </button>
+          </div>
+        )}
+
         {/* Header */}
         <div className="flex flex-col md:flex-row md:items-center justify-between gap-4">
           <div>
@@ -125,17 +169,17 @@ export default function ToolingStorePage() {
           <Card className="bg-card">
             <CardHeader className="pb-1">
               <CardDescription className="text-xs">Active Cutting Tools</CardDescription>
-              <CardTitle className="text-xl font-bold">52 In Stock</CardTitle>
+              <CardTitle className="text-xl font-bold">{totalInStock} In Stock</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-[11px] text-muted-foreground">11 Currently Loaded in Machines</p>
+              <p className="text-[11px] text-muted-foreground">{totalInUse} Currently Loaded in Machines</p>
             </CardContent>
           </Card>
 
           <Card className="bg-card">
             <CardHeader className="pb-1">
               <CardDescription className="text-xs">EDM Wire & Electrodes</CardDescription>
-              <CardTitle className="text-xl font-bold">20 Units</CardTitle>
+              <CardTitle className="text-xl font-bold">{edmUnits} Units</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-[11px] text-emerald-600 font-medium">Spools & T15 Torx Electrodes</p>
@@ -148,10 +192,10 @@ export default function ToolingStorePage() {
                 <span>Calibration Status</span>
                 <CheckCircle2 className="h-3.5 w-3.5 text-emerald-600" />
               </CardDescription>
-              <CardTitle className="text-xl font-bold text-emerald-600">All Valid</CardTitle>
+              <CardTitle className="text-xl font-bold text-emerald-600">{calibratedCount} Valid</CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-[11px] text-muted-foreground">Next calibration due in 96 days</p>
+              <p className="text-[11px] text-muted-foreground">Calibrated instruments tracked</p>
             </CardContent>
           </Card>
 
@@ -161,7 +205,7 @@ export default function ToolingStorePage() {
                 <span>Tool Life Cycle Monitor</span>
                 <Hourglass className="h-3.5 w-3.5 text-blue-600" />
               </CardDescription>
-              <CardTitle className="text-xl font-bold">47% Avg Life</CardTitle>
+              <CardTitle className="text-xl font-bold">{avgLifePercent}% Avg Life</CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-[11px] text-muted-foreground">Auto-warning at 85% life limit</p>
@@ -170,53 +214,7 @@ export default function ToolingStorePage() {
         </div>
 
         {/* Live Requisitions & Shopfloor Demand Feed */}
-        {pendingRequests.length > 0 && (
-          <Card className="border-amber-500/40 bg-amber-500/5">
-            <CardHeader className="pb-2">
-              <div className="flex items-center justify-between">
-                <CardTitle className="text-sm font-semibold flex items-center gap-2 text-amber-700 dark:text-amber-400">
-                  <PackageCheck className="h-4 w-4" />
-                  Active Shopfloor Tooling & Insert Requisitions ({pendingRequests.length} Pending)
-                </CardTitle>
-                <Badge variant="warning" className="text-[10px]">
-                  Requires Store Pull
-                </Badge>
-              </div>
-            </CardHeader>
-            <CardContent className="space-y-2 text-xs">
-              <div className="grid grid-cols-1 md:grid-cols-2 gap-2">
-                {pendingRequests.map((req) => (
-                  <div
-                    key={req.id}
-                    className="p-3 bg-card rounded-xl border border-border flex items-center justify-between gap-3 shadow-2xs"
-                  >
-                    <div className="space-y-0.5">
-                      <div className="flex items-center gap-2">
-                        <span className="font-bold text-foreground">{req.itemName}</span>
-                        <Badge variant="outline" className="text-[9px] uppercase font-mono">
-                          {req.urgency}
-                        </Badge>
-                      </div>
-                      <div className="text-[11px] text-muted-foreground flex items-center gap-3">
-                        <span>Qty: <strong>{req.quantity} {req.unit}</strong></span>
-                        <span>Operator: <strong>{req.requestedBy}</strong></span>
-                        {req.runcardId && <span>Runcard: <strong className="font-mono">{req.runcardId}</strong></span>}
-                      </div>
-                    </div>
-
-                    <Button
-                      size="xs"
-                      onClick={() => handleFulfillRequest(req.id)}
-                      className="gap-1 text-xs shrink-0 bg-emerald-600 hover:bg-emerald-700 text-white font-semibold"
-                    >
-                      <Check className="h-3 w-3" /> Issue Tool
-                    </Button>
-                  </div>
-                ))}
-              </div>
-            </CardContent>
-          </Card>
-        )}
+        <ToolRequisitionsCard requests={requests} onFulfill={handleFulfillRequest} />
 
         {/* Filter and Table */}
         <Card>
@@ -343,7 +341,13 @@ export default function ToolingStorePage() {
                               <RotateCcw className="h-3 w-3" /> Index Insert
                             </Button>
                           ) : (
-                            <Button variant="secondary" size="xs" className="gap-1 text-[11px] active:scale-[0.97]">
+                            <Button
+                              variant="secondary"
+                              size="xs"
+                              disabled={tool.qtyInStock <= 0}
+                              onClick={() => handleIssueToMachine(tool)}
+                              className="gap-1 text-[11px] active:scale-[0.97]"
+                            >
                               Issue to Machine
                             </Button>
                           )}

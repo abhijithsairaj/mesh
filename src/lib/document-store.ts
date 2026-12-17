@@ -95,7 +95,7 @@ export const initialDocuments: ControlledDocument[] = [
   {
     id: "doc-06",
     documentNumber: "QM-ISO-001",
-    title: "Jayon Surgical Corporate Quality Manual & Device History Record (DHR) Architecture",
+    title: "Corporate Quality Manual & Device History Record (DHR) Architecture",
     category: "quality_manual",
     revision: "Rev E",
     effectiveDate: "2026-01-15",

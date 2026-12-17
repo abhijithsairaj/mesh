@@ -328,6 +328,34 @@ export class MeshStore {
     return this.getState().runcards;
   }
 
+  public static getRunCards(): Runcard[] {
+    return this.getRuncards();
+  }
+
+  public static createRuncard(runcard: Runcard): Runcard {
+    const state = this.getState();
+    this.saveState({ ...state, runcards: [runcard, ...state.runcards] });
+    SyncEngine.enqueueOrPush("runcards", "insert", runcard);
+    return runcard;
+  }
+
+  public static syncRuncardProgress(
+    runcardId: string,
+    acceptedDelta: number,
+    scrapDelta: number,
+    isCompleted: boolean
+  ) {
+    const state = this.getState();
+    const updated = state.runcards.map((r) => {
+      if (r.id !== runcardId && r.workOrderNumber !== runcardId) return r;
+      const completedQty = Math.min(r.batchQty, (r.completedQty || 0) + acceptedDelta);
+      const scrapQty = (r.scrapQty || 0) + scrapDelta;
+      const nextStage = isCompleted && r.currentStage === "machining_production" ? "deburring" : r.currentStage;
+      return { ...r, completedQty, scrapQty, currentStage: nextStage };
+    });
+    this.saveState({ ...state, runcards: updated });
+  }
+
   public static advanceRuncardStage(
     runcardId: string,
     currentStage: Runcard["currentStage"],
@@ -341,6 +369,22 @@ export class MeshStore {
     );
     this.saveState({ ...state, runcards: updated });
     SyncEngine.enqueueOrPush("runcards", "update", { runcardId, currentStage, ...(metadata || {}) });
+  }
+
+  public static advanceRunCardStage(
+    runcardId: string,
+    currentStage: Runcard["currentStage"],
+    metadata?: Record<string, any>
+  ) {
+    return this.advanceRuncardStage(runcardId, currentStage, metadata);
+  }
+
+  public static signAuditTrail(sig: any): void {
+    const state = this.getState();
+    this.saveState({
+      ...state,
+      auditSignatures: [sig, ...state.auditSignatures],
+    });
   }
 
   // ═══════════════════════════════════════════════════════════

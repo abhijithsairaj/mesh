@@ -1,18 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import {
   initialTechPacks,
-  initialCMTStages,
   initialCostingEntries,
-  initialCreatorRequests,
-  initialSampleRequests,
 } from "@/lib/terminal-mock-data";
 import { TechPack, CMTStage, CostingEntry, CreatorRequest, SampleRequest } from "@/types/mesh-terminal";
-import { SyncEngine } from "@/lib/sync-engine";
+import { ArchetypePodsStore } from "@/lib/archetype-pods-store";
 import { ApparelTechpackCards } from "@/components/apparel/apparel-techpack-cards";
 import {
   ApparelCMTTable,
@@ -32,31 +29,29 @@ import {
 
 export default function ApparelPodPage() {
   const [techPacks] = useState<TechPack[]>(initialTechPacks);
-  const [cmtStages, setCmtStages] = useState<CMTStage[]>(initialCMTStages);
+  const [cmtStages, setCmtStages] = useState<CMTStage[]>([]);
   const [costing] = useState<CostingEntry[]>(initialCostingEntries);
-  const [creatorRequests] = useState<CreatorRequest[]>(initialCreatorRequests);
-  const [samples, setSamples] = useState<SampleRequest[]>(initialSampleRequests);
+  const [creatorRequests, setCreatorRequests] = useState<CreatorRequest[]>([]);
+  const [samples, setSamples] = useState<SampleRequest[]>([]);
 
   const [activeTab, setActiveTab] = useState<"techpacks" | "cmt" | "costing" | "creators" | "samples">("techpacks");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  const handleAdvanceCMT = async (stageId: string) => {
-    const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const updated = cmtStages.map((s) => {
-      if (s.id === stageId) {
-        return {
-          ...s,
-          completedUnits: s.targetUnits - s.scrapUnits,
-          status: "completed" as const,
-          completedAt: nowStr,
-        };
-      }
-      return s;
+  useEffect(() => {
+    setCmtStages(ArchetypePodsStore.getCMTStages());
+    setCreatorRequests(ArchetypePodsStore.getCreatorRequests());
+    setSamples(ArchetypePodsStore.getSamples());
+    const unsub = ArchetypePodsStore.subscribe(() => {
+      setCmtStages(ArchetypePodsStore.getCMTStages());
+      setCreatorRequests(ArchetypePodsStore.getCreatorRequests());
+      setSamples(ArchetypePodsStore.getSamples());
     });
-    setCmtStages(updated);
+    return unsub;
+  }, []);
 
-    const res = await SyncEngine.enqueueOrPush("cmt_stages", "update", { id: stageId, status: "completed" });
-    setToastMessage(`CMT Stage marked completed. (${res.message})`);
+  const handleAdvanceCMT = (stageId: string) => {
+    ArchetypePodsStore.advanceCMTStage(stageId);
+    setToastMessage(`CMT Stage marked completed and synced.`);
     setTimeout(() => setToastMessage(null), 3000);
   };
 

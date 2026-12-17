@@ -1,12 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { initialJobCostingRecords } from "@/lib/mock-data";
+import { CostingEngine } from "@/lib/costing-engine";
 import { JobCostingRecord } from "@/types/mesh";
 import {
   Coins,
@@ -21,12 +21,29 @@ import {
 } from "lucide-react";
 
 export default function JobCostingPage() {
-  const [costRecords] = useState<JobCostingRecord[]>(initialJobCostingRecords);
+  const [costRecords, setCostRecords] = useState<JobCostingRecord[]>([]);
 
-  const totalWipCost = costRecords.reduce((sum, r) => sum + r.totalManufacturingCostINR, 0);
-  const avgMargin = (
-    costRecords.reduce((sum, r) => sum + r.grossMarginPercent, 0) / costRecords.length
-  ).toFixed(1);
+  useEffect(() => {
+    setCostRecords(CostingEngine.getJobCostingRecords());
+    const unsub = CostingEngine.subscribe(() => {
+      setCostRecords(CostingEngine.getJobCostingRecords());
+    });
+    return unsub;
+  }, []);
+
+  const metrics = CostingEngine.getSummaryMetrics();
+
+  const handleExportCsv = () => {
+    const csvContent = CostingEngine.exportCostLedgerCsv();
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `job_costing_ledger_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+  };
 
   return (
     <MeshShell>
@@ -45,7 +62,12 @@ export default function JobCostingPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={handleExportCsv}
+              className="gap-1.5 text-xs active:scale-[0.97]"
+            >
               <Download className="h-3.5 w-3.5" /> Export Cost Ledger (CSV)
             </Button>
           </div>
@@ -60,11 +82,11 @@ export default function JobCostingPage() {
                 <Coins className="h-4 w-4 text-primary" />
               </CardDescription>
               <CardTitle className="text-3xl font-extrabold tracking-tight text-foreground pt-1">
-                ₹{totalWipCost.toLocaleString()}
+                ₹{metrics.totalWipValuation.toLocaleString()}
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-xs text-muted-foreground">Across 4 active production runcards</p>
+              <p className="text-xs text-muted-foreground">Across {costRecords.length} active production runcards</p>
             </CardContent>
           </Card>
 
@@ -75,7 +97,7 @@ export default function JobCostingPage() {
                 <TrendingUp className="h-4 w-4 text-emerald-600" />
               </CardDescription>
               <CardTitle className="text-3xl font-extrabold tracking-tight text-emerald-600 pt-1">
-                {avgMargin}%
+                {metrics.avgGrossMargin}%
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -86,15 +108,15 @@ export default function JobCostingPage() {
           <Card className="bg-card/80 border-border/80 shadow-xs">
             <CardHeader className="pb-2">
               <CardDescription className="text-xs font-medium flex items-center justify-between">
-                <span>Custom PSI Unit Cost</span>
+                <span>Closed Jobs / Batches</span>
                 <Scale className="h-4 w-4 text-blue-600" />
               </CardDescription>
               <CardTitle className="text-3xl font-extrabold tracking-tight text-blue-600 pt-1">
-                ₹38,600
+                {metrics.closedJobsCount} Closed
               </CardTitle>
             </CardHeader>
             <CardContent>
-              <p className="text-xs text-muted-foreground">Cranial Mesh Ti (Sales: ₹85,000)</p>
+              <p className="text-xs text-muted-foreground">{metrics.activeJobsCount} Active in MES Shop Floor</p>
             </CardContent>
           </Card>
 

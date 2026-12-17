@@ -2,7 +2,8 @@
 
 // MESH UNIFIED SHIFT WORK TIMER STORE
 // Cross-Component & Multi-Tab Synchronized Punch Clock
-// Jayon Surgical Systems MES Enterprise Platform
+
+import { TimesheetStore } from "./timesheet-store";
 
 export interface ShiftTimerState {
   elapsedSeconds: number;
@@ -140,6 +141,30 @@ class ShiftTimerStoreClass {
   public resetTimer() {
     this.init();
     this.state.elapsedSeconds = 0;
+    this.notify(true);
+  }
+
+  public logSessionToTimesheet(operatorName: string, badgeId: string, stationCode = "VMC-5AX-01"): void {
+    this.init();
+    if (this.state.elapsedSeconds <= 0) return;
+    const hours = Number((this.state.elapsedSeconds / 3600).toFixed(2));
+    TimesheetStore.addRecord({
+      id: `ts-${Date.now()}`,
+      operatorName,
+      badgeId,
+      stationCode,
+      runcardId: this.state.currentRuncard,
+      clockIn: new Date(Date.now() - this.state.elapsedSeconds * 1000).toISOString(),
+      clockOut: new Date().toISOString(),
+      setupHours: 0,
+      runHours: hours,
+      idleHours: 0,
+      totalHours: hours,
+      activityType: "run",
+    });
+    this.state.elapsedSeconds = 0;
+    this.state.isRunning = false;
+    this.ensureTicker();
     this.notify(true);
   }
 

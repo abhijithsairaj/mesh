@@ -1,18 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import {
-  initialStockItems,
-  initialPOSItems,
-  initialPOSOrders,
-  initialShiftHandoffs,
-  initialChecklists,
-} from "@/lib/terminal-mock-data";
+import { initialPOSItems } from "@/lib/terminal-mock-data";
 import { POSItem, POSOrder, StockItem, ShiftHandoff, ChecklistItem } from "@/types/mesh-terminal";
-import { SyncEngine } from "@/lib/sync-engine";
+import { ArchetypePodsStore } from "@/lib/archetype-pods-store";
 import { HospitalityPOSTerminal } from "@/components/hospitality/hospitality-pos-terminal";
 import {
   HospitalityInventoryTable,
@@ -31,14 +25,29 @@ import {
 } from "lucide-react";
 
 export default function HospitalityPodPage() {
-  const [stockItems, setStockItems] = useState<StockItem[]>(initialStockItems);
-  const [posOrders, setPosOrders] = useState<POSOrder[]>(initialPOSOrders);
-  const [handoffs, setHandoffs] = useState<ShiftHandoff[]>(initialShiftHandoffs);
-  const [checklists, setChecklists] = useState<ChecklistItem[]>(initialChecklists);
+  const [stockItems, setStockItems] = useState<StockItem[]>([]);
+  const [posOrders, setPosOrders] = useState<POSOrder[]>([]);
+  const [handoffs, setHandoffs] = useState<ShiftHandoff[]>([]);
+  const [checklists, setChecklists] = useState<ChecklistItem[]>([]);
 
   const [activeTab, setActiveTab] = useState<"pos" | "inventory" | "handoff" | "checklists">("pos");
   const [cart, setCart] = useState<{ item: POSItem; quantity: number }[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setStockItems(ArchetypePodsStore.getStockItems());
+    setPosOrders(ArchetypePodsStore.getPOSOrders());
+    setHandoffs(ArchetypePodsStore.getHandoffs());
+    setChecklists(ArchetypePodsStore.getChecklists());
+
+    const unsub = ArchetypePodsStore.subscribe(() => {
+      setStockItems(ArchetypePodsStore.getStockItems());
+      setPosOrders(ArchetypePodsStore.getPOSOrders());
+      setHandoffs(ArchetypePodsStore.getHandoffs());
+      setChecklists(ArchetypePodsStore.getChecklists());
+    });
+    return unsub;
+  }, []);
 
   const hourlySales = [
     { hour: "7 AM", revenue: 840 },
@@ -142,23 +151,13 @@ export default function HospitalityPodPage() {
     setToastMessage(`Order #${newOrder.orderNumber} closed. Inventory auto-depleted.`);
     setTimeout(() => setToastMessage(null), 3000);
 
-    await SyncEngine.enqueueOrPush("pos_orders", "insert", newOrder);
+    ArchetypePodsStore.addPOSOrder(newOrder);
   };
 
-  const handleToggleChecklist = async (id: string) => {
-    const updated = checklists.map((c) =>
-      c.id === id
-        ? {
-            ...c,
-            isCompleted: !c.isCompleted,
-            completedBy: !c.isCompleted ? "Priya Sharma" : undefined,
-            completedAt: !c.isCompleted ? new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }) : undefined,
-          }
-        : c
-    );
-    setChecklists(updated);
+  const handleToggleChecklist = (id: string) => {
+    ArchetypePodsStore.toggleChecklistItem(id);
     setToastMessage("Safety & sanitation checklist updated.");
-    setTimeout(() => setToastMessage(null), 3000);
+    setTimeout(() => setToastMessage(null), 2500);
   };
 
   const belowParCount = stockItems.filter((s) => s.status !== "ok").length;

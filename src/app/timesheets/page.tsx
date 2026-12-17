@@ -7,11 +7,12 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { initialOperatorTimeRecords } from "@/lib/mock-data";
-import { OperatorTimeRecord } from "@/types/mesh";
+import { OperatorTimeRecord, Machine, Runcard } from "@/types/mesh";
+import { TerminalOperator } from "@/types/mesh-terminal";
 import { TimesheetStore } from "@/lib/timesheet-store";
 import { ShiftTimerStore } from "@/lib/timer-store";
-import { OperatorStore } from "@/lib/operator-store";
+import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
+import { MeshStore } from "@/lib/mesh-store";
 import {
   Timer,
   Play,
@@ -31,7 +32,11 @@ import {
 } from "lucide-react";
 
 export default function TimesheetsPage() {
-  const [records, setRecords] = useState<OperatorTimeRecord[]>(initialOperatorTimeRecords);
+  const [records, setRecords] = useState<OperatorTimeRecord[]>([]);
+  const [roster, setRoster] = useState<TerminalOperator[]>([]);
+  const [machines, setMachines] = useState<Machine[]>([]);
+  const [runcards, setRuncards] = useState<Runcard[]>([]);
+  const [activeOperator, setActiveOperator] = useState<TerminalOperator>(defaultBaseOperators[0]);
 
   // Kiosk punch-card state
   const [selectedStation, setSelectedStation] = useState("VMC-5AX-01");
@@ -47,12 +52,21 @@ export default function TimesheetsPage() {
   useEffect(() => {
     const syncOp = () => {
       const activeOp = OperatorStore.getActiveOperator();
+      setRoster(OperatorStore.getRoster());
       if (activeOp) {
+        setActiveOperator(activeOp);
         setSelectedOperator(`${activeOp.name} (${activeOp.badgeId})`);
       }
     };
     syncOp();
     const unsubOp = OperatorStore.subscribe(syncOp);
+
+    setMachines(MeshStore.getMachines());
+    setRuncards(MeshStore.getRuncards());
+    const unsubMesh = MeshStore.subscribe(() => {
+      setMachines(MeshStore.getMachines());
+      setRuncards(MeshStore.getRuncards());
+    });
 
     setRecords(TimesheetStore.getRecords());
     const unsubTimesheet = TimesheetStore.subscribe(() => {
@@ -69,18 +83,20 @@ export default function TimesheetsPage() {
       setElapsedSeconds(state.elapsedSeconds);
     });
 
-    const opHandler = (e: any) => {
+    const opHandler = (e: CustomEvent<TerminalOperator>) => {
       if (e.detail) {
+        setActiveOperator(e.detail);
         setSelectedOperator(`${e.detail.name} (${e.detail.badgeId})`);
       }
     };
-    window.addEventListener("mesh-operator-changed", opHandler);
+    window.addEventListener("mesh-operator-changed", opHandler as EventListener);
 
     return () => {
       unsubOp();
+      unsubMesh();
       unsubTimesheet();
       unsubTimer();
-      window.removeEventListener("mesh-operator-changed", opHandler);
+      window.removeEventListener("mesh-operator-changed", opHandler as EventListener);
     };
   }, []);
 
@@ -128,10 +144,46 @@ export default function TimesheetsPage() {
     setElapsedSeconds(0);
   };
 
-  const totalLoggedHours = records.reduce((sum, r) => sum + r.totalHours, 0);
-  const totalRunHours = records.reduce((sum, r) => sum + r.runHours, 0);
-  const totalSetupHours = records.reduce((sum, r) => sum + r.setupHours, 0);
+  const isOperatorScoped = activeOperator.role === "operator";
+  const visibleRecords = isOperatorScoped
+    ? records.filter(
+        (r) =>
+          r.badgeId === activeOperator.badgeId ||
+          r.operatorName.toLowerCase().includes(activeOperator.name.toLowerCase())
+      )
+    : records;
+
+  const totalLoggedHours = visibleRecords.reduce((sum, r) => sum + r.totalHours, 0);
+  const totalRunHours = visibleRecords.reduce((sum, r) => sum + r.runHours, 0);
+  const totalSetupHours = visibleRecords.reduce((sum, r) => sum + r.setupHours, 0);
   const runEfficiencyPct = ((totalRunHours / (totalLoggedHours || 1)) * 100).toFixed(1);
+  const uniqueOperatorsCount = new Set(visibleRecords.map((r) => r.badgeId)).size;
+
+  const handleExportCsv = () => {
+    const headers = ["Badge ID", "Operator", "Station", "Runcard", "Activity", "Clock In", "Clock Out", "Setup (h)", "Run (h)", "Total (h)"];
+    const rows = visibleRecords.map((r) => [
+      r.badgeId,
+      `"${r.operatorName}"`,
+      r.stationCode,
+      r.runcardId,
+      r.activityType,
+      r.clockIn,
+      r.clockOut || "Active",
+      r.setupHours.toFixed(2),
+      r.runHours.toFixed(2),
+      r.totalHours.toFixed(2),
+    ]);
+    const csv = [headers.join(","), ...rows.map((row) => row.join(","))].join("\n");
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = `operator_timesheets_${new Date().toISOString().slice(0, 10)}.csv`;
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <MeshShell>
@@ -151,7 +203,7 @@ export default function TimesheetsPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+            <Button variant="outline" size="sm" onClick={handleExportCsv} className="gap-1.5 text-xs active:scale-[0.97]">
               <Download className="h-3.5 w-3.5" />
               Export Timesheets (CSV)
             </Button>
@@ -197,7 +249,7 @@ export default function TimesheetsPage() {
                 <UserCheck className="h-4 w-4 text-blue-600" />
               </CardDescription>
               <CardTitle className="text-3xl font-extrabold tracking-tight text-blue-600 pt-1">
-                3 Operators
+                {uniqueOperatorsCount} {uniqueOperatorsCount === 1 ? "Operator" : "Operators"}
               </CardTitle>
             </CardHeader>
             <CardContent>
@@ -251,15 +303,11 @@ export default function TimesheetsPage() {
                   onChange={(e) => setSelectedStation(e.target.value)}
                   className="w-full h-10 px-3 rounded-lg border border-border/80 bg-background text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary"
                 >
-                  <option value="SWISS-01">SWISS-01 (Star Swiss Sliding Headstock)</option>
-                  <option value="VMC-5AX-01">VMC-5AX-01 (DMG Mori 5-Axis VMC)</option>
-                  <option value="WEDM-01">WEDM-01 (Sodick Wire Cutting EDM)</option>
-                  <option value="SEDM-01">SEDM-01 (Sparking Sinker EDM)</option>
-                  <option value="TURN-01">TURN-01 (Mazak CNC Turning Centre)</option>
-                  <option value="LATHE-GD02">LATHE-GD02 (Geedee Precision Toolroom)</option>
-                  <option value="GRD-01">GRD-01 (Surface & Cylindrical Grinding)</option>
-                  <option value="DEBURR-01">DEBURR-01 (Precision Deburring Station)</option>
-                  <option value="LMARK-01">LMARK-01 (Fiber Laser Marking & UDI)</option>
+                  {machines.map((m) => (
+                    <option key={m.id} value={m.code}>
+                      {m.code} ({m.name})
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -271,13 +319,17 @@ export default function TimesheetsPage() {
                 <select
                   value={selectedOperator}
                   onChange={(e) => setSelectedOperator(e.target.value)}
-                  className="w-full h-10 px-3 rounded-lg border border-border/80 bg-background text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary"
+                  disabled={isOperatorScoped}
+                  className="w-full h-10 px-3 rounded-lg border border-border/80 bg-background text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary disabled:opacity-70"
                 >
-                  <option value="Arun Nair (OP-881)">Arun Nair (OP-881) — Senior CNC</option>
-                  <option value="K. Anand (OP-882)">K. Anand (OP-882) — Swiss Lead</option>
-                  <option value="M. Faisal (OP-884)">M. Faisal (OP-884) — Wire EDM</option>
-                  <option value="Sneha Patel (OP-885)">Sneha Patel (OP-885) — Laser / Finishing</option>
-                  <option value="Sunil Verma (CL-202)">Sunil Verma (CL-202) — Cleanroom Tech</option>
+                  {roster.map((op) => {
+                    const label = `${op.name} (${op.badgeId})`;
+                    return (
+                      <option key={op.id} value={label}>
+                        {label} — {op.role.toUpperCase()}
+                      </option>
+                    );
+                  })}
                 </select>
               </div>
 
@@ -291,10 +343,11 @@ export default function TimesheetsPage() {
                   onChange={(e) => setSelectedRuncard(e.target.value)}
                   className="w-full h-10 px-3 rounded-lg border border-border/80 bg-background text-xs font-medium focus:outline-none focus:ring-1 focus:ring-primary"
                 >
-                  <option value="RC-2026-001">RC-2026-001 (Patient 3D Cranial Ti)</option>
-                  <option value="RC-2026-002">RC-2026-002 (Cervical Cage PEEK 12mm)</option>
-                  <option value="RC-2026-003">RC-2026-003 (Distal Radius Plate 5-Hole)</option>
-                  <option value="RC-2026-005">RC-2026-005 (Cortical Screws 3.5mm)</option>
+                  {runcards.map((rc) => (
+                    <option key={rc.id} value={rc.id}>
+                      {rc.id} ({rc.productName})
+                    </option>
+                  ))}
                 </select>
               </div>
 
@@ -374,7 +427,7 @@ export default function TimesheetsPage() {
                 </CardDescription>
               </div>
               <Badge variant="outline" className="text-xs font-mono">
-                Shift 1 Records: {records.length}
+                Shift Records: {visibleRecords.length}
               </Badge>
             </div>
           </CardHeader>
@@ -395,7 +448,7 @@ export default function TimesheetsPage() {
                 </TableRow>
               </TableHeader>
               <TableBody>
-                {records.map((rec) => (
+                {visibleRecords.map((rec) => (
                   <TableRow key={rec.id}>
                     <TableCell className="font-mono text-xs font-bold text-foreground">
                       {rec.badgeId}

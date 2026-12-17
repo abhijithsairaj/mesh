@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { initialEmployeeCompetencies } from "@/lib/mock-data";
 import { EmployeeCompetency, Qualification } from "@/types/mesh";
+import { CompetencyStore } from "@/lib/competency-store";
 import {
   Award,
   ShieldCheck,
@@ -24,15 +25,23 @@ import {
 } from "lucide-react";
 
 export default function CompetencyMatrixPage() {
-  const [employees, setEmployees] = useState<EmployeeCompetency[]>(initialEmployeeCompetencies);
+  const [employees, setEmployees] = useState<EmployeeCompetency[]>([]);
   const [selectedDept, setSelectedDept] = useState<string>("all");
   const [showAddModal, setShowAddModal] = useState(false);
 
   // New Qualification Form State
-  const [targetEmployeeId, setTargetEmployeeId] = useState<string>(initialEmployeeCompetencies[0].id);
+  const [targetEmployeeId, setTargetEmployeeId] = useState<string>("emp-01");
   const [newSkillName, setNewSkillName] = useState("");
   const [newCertDate, setNewCertDate] = useState("2026-10-16");
   const [newExpiryDate, setNewExpiryDate] = useState("2028-10-16");
+
+  useEffect(() => {
+    setEmployees(CompetencyStore.getEmployees());
+    const unsub = CompetencyStore.subscribe(() => {
+      setEmployees(CompetencyStore.getEmployees());
+    });
+    return unsub;
+  }, []);
 
   const filteredEmployees =
     selectedDept === "all"
@@ -56,16 +65,21 @@ export default function CompetencyMatrixPage() {
       status: "certified",
     };
 
-    setEmployees((prev) =>
-      prev.map((emp) =>
-        emp.id === targetEmployeeId
-          ? { ...emp, qualifications: [...emp.qualifications, newQual] }
-          : emp
-      )
-    );
-
+    CompetencyStore.addQualification(targetEmployeeId, newQual);
     setNewSkillName("");
     setShowAddModal(false);
+  };
+
+  const handleExportCsv = () => {
+    const csvContent = CompetencyStore.exportAuditRegisterCsv();
+    const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.setAttribute("href", url);
+    link.setAttribute("download", `iso13485_training_matrix_${new Date().toISOString().slice(0, 10)}.csv`);
+    document.body.appendChild(link);
+    link.click();
+    document.body.removeChild(link);
   };
 
   return (
@@ -89,9 +103,10 @@ export default function CompetencyMatrixPage() {
             <Button
               variant="outline"
               size="sm"
-              className="gap-1.5 text-xs"
+              onClick={handleExportCsv}
+              className="gap-1.5 text-xs active:scale-[0.97]"
             >
-              <Download className="h-3.5 w-3.5" /> Export Audit Register
+              <Download className="h-3.5 w-3.5" /> Export Audit Register (CSV)
             </Button>
             <Button
               size="sm"
@@ -165,6 +180,50 @@ export default function CompetencyMatrixPage() {
             </CardContent>
           </Card>
         </div>
+
+        {/* Mandatory ECN / SOP Training Acknowledgements */}
+        {employees.some((e) => (e.pendingTrainings || []).some((t) => !t.acknowledged)) && (
+          <Card className="bg-amber-500/5 border-amber-500/30">
+            <CardHeader className="pb-2 pt-3 px-4">
+              <CardTitle className="text-sm font-bold flex items-center gap-2 text-amber-700 dark:text-amber-400">
+                <AlertTriangle className="h-4 w-4" />
+                Pending ECN / SOP Read &amp; Understood Sign-Offs (Poka-Yoke Active)
+              </CardTitle>
+              <CardDescription className="text-[11px]">
+                Triggered automatically when an Engineering Change Notice becomes effective. Operators are gated until acknowledged.
+              </CardDescription>
+            </CardHeader>
+            <CardContent className="px-4 pb-4 space-y-2">
+              {employees.flatMap((emp) =>
+                (emp.pendingTrainings || [])
+                  .filter((t) => !t.acknowledged)
+                  .map((trn) => (
+                    <div
+                      key={trn.id}
+                      className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 p-2.5 rounded-xl bg-background/80 border border-border/70 text-xs"
+                    >
+                      <div>
+                        <span className="font-bold text-foreground">{emp.name}</span>{" "}
+                        <span className="text-muted-foreground">({emp.badgeId})</span> —{" "}
+                        <Badge variant="outline" className="font-mono text-[10px] mr-1">
+                          {trn.documentRef}
+                        </Badge>
+                        <span>{trn.title}</span>
+                      </div>
+                      <Button
+                        size="sm"
+                        variant="outline"
+                        onClick={() => CompetencyStore.acknowledgeTraining(emp.id, trn.id)}
+                        className="h-7 text-[11px] shrink-0 active:scale-[0.97]"
+                      >
+                        Acknowledge &amp; Clear Gate
+                      </Button>
+                    </div>
+                  ))
+              )}
+            </CardContent>
+          </Card>
+        )}
 
         {/* Department Filter Bar */}
         <div className="flex items-center gap-2 border-b border-border/80 pb-3 overflow-x-auto text-xs">

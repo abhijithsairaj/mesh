@@ -5,13 +5,8 @@ import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  initialRunOfShowCues,
-  initialRosterEntries,
-  initialVendorRouting,
-  initialBudgetLines,
-} from "@/lib/terminal-mock-data";
 import { RunOfShowCue, RosterEntry, VendorRoutingRecord, BudgetLine } from "@/types/mesh-terminal";
+import { ArchetypePodsStore } from "@/lib/archetype-pods-store";
 import { SyncEngine } from "@/lib/sync-engine";
 import { EventCuesTable } from "@/components/events/event-cues-table";
 import {
@@ -32,14 +27,29 @@ import {
 } from "lucide-react";
 
 export default function EventsPodPage() {
-  const [cues, setCues] = useState<RunOfShowCue[]>(initialRunOfShowCues);
-  const [roster, setRoster] = useState<RosterEntry[]>(initialRosterEntries);
-  const [vendors, setVendors] = useState<VendorRoutingRecord[]>(initialVendorRouting);
-  const [budget, setBudget] = useState<BudgetLine[]>(initialBudgetLines);
+  const [cues, setCues] = useState<RunOfShowCue[]>([]);
+  const [roster, setRoster] = useState<RosterEntry[]>([]);
+  const [vendors, setVendors] = useState<VendorRoutingRecord[]>([]);
+  const [budget, setBudget] = useState<BudgetLine[]>([]);
 
   const [activeTab, setActiveTab] = useState<"cues" | "roster" | "vendors" | "budget">("cues");
   const [liveClock, setLiveClock] = useState("");
   const [toastMessage, setToastMessage] = useState<string | null>(null);
+
+  useEffect(() => {
+    setCues(ArchetypePodsStore.getCues());
+    setRoster(ArchetypePodsStore.getRoster());
+    setVendors(ArchetypePodsStore.getVendors());
+    setBudget(ArchetypePodsStore.getBudget());
+
+    const unsub = ArchetypePodsStore.subscribe(() => {
+      setCues(ArchetypePodsStore.getCues());
+      setRoster(ArchetypePodsStore.getRoster());
+      setVendors(ArchetypePodsStore.getVendors());
+      setBudget(ArchetypePodsStore.getBudget());
+    });
+    return unsub;
+  }, []);
 
   useEffect(() => {
     const updateTime = () => {
@@ -54,25 +64,10 @@ export default function EventsPodPage() {
   const activeCue = cues.find((c) => c.status === "live") || cues[0];
   const nextCue = cues.find((c) => c.status === "pending");
 
-  const handleTakeLive = async (cueId: string) => {
-    const updated = cues.map((c) => {
-      if (c.id === cueId) return { ...c, status: "live" as const };
-      if (c.status === "live") return { ...c, status: "done" as const };
-      return c;
-    });
-    setCues(updated);
-    setToastMessage(`Cue #${cues.find((c) => c.id === cueId)?.cueNumber} is now LIVE ON-AIR.`);
+  const handleTakeLive = (cueId: string) => {
+    ArchetypePodsStore.takeCueLive(cueId);
+    setToastMessage(`Cue #${cues.find((c) => c.id === cueId)?.cueNumber || cueId} is now LIVE ON-AIR.`);
     setTimeout(() => setToastMessage(null), 3000);
-
-    const targetCue = updated.find((c) => c.id === cueId);
-    if (targetCue) {
-      await SyncEngine.enqueueOrPush("run_of_show_cues", "update", {
-        id: targetCue.id,
-        status: "live",
-        cueNumber: targetCue.cueNumber,
-        title: targetCue.title,
-      });
-    }
   };
 
   const handleWrapLive = async (cueId: string) => {

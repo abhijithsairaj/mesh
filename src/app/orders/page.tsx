@@ -4,12 +4,12 @@ import { useState, useEffect } from "react";
 import Link from "next/link";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { MeshStore } from "@/lib/mesh-store";
-import { SyncEngine } from "@/lib/sync-engine";
+import { MachinePanelStore } from "@/lib/machine-panel-store";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { Runcard, RuncardStage, NCRRecord } from "@/types/mesh";
+import { Machine, Runcard, RuncardStage, NCRRecord } from "@/types/mesh";
 import {
   Box,
   Plus,
@@ -32,15 +32,17 @@ const allStages: { key: RuncardStage; label: string; href: string }[] = [
   { key: "machining_production", label: "Machine", href: "/production" },
   { key: "deburring", label: "Deburr", href: "/operations/deburring" },
   { key: "cleaning_passivation", label: "Clean", href: "/operations/cleaning" },
+  { key: "buffing_finishing", label: "Buff", href: "/operations/buffing" },
   { key: "laser_marking", label: "Laser", href: "/operations/laser-marking" },
-  { key: "final_qc", label: "QC", href: "/quality/qc" },
-  { key: "qa_dhr_release", label: "QA DHR", href: "/quality/qa" },
+  { key: "in_process_qc", label: "QC", href: "/quality/qc" },
+  { key: "qa_edhr_release", label: "QA DHR", href: "/quality/qa" },
   { key: "cleanroom_packing", label: "Pack", href: "/packaging" },
   { key: "dispatch_delivery", label: "Dispatch", href: "/dispatch" },
 ];
 
 export default function WorkOrdersHubPage() {
   const [runcards, setRuncards] = useState<Runcard[]>([]);
+  const [machines, setMachines] = useState<Machine[]>([]);
   const [ncrs, setNcrs] = useState<NCRRecord[]>([]);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
@@ -48,6 +50,8 @@ export default function WorkOrdersHubPage() {
   // New Work Order Form State
   const [productName, setProductName] = useState("Custom PEEK Cranial Flap");
   const [batchQty, setBatchQty] = useState(1);
+  const [targetMachineId, setTargetMachineId] = useState("m-05");
+  const [cycleTimeMinutes, setCycleTimeMinutes] = useState(12);
   const [materialLot, setMaterialLot] = useState("LOT-PEEK-2026-041");
   const [priority, setPriority] = useState<Runcard["priority"]>("high");
   const [patientInitials, setPatientInitials] = useState("K.V.");
@@ -55,9 +59,11 @@ export default function WorkOrdersHubPage() {
 
   useEffect(() => {
     setRuncards(MeshStore.getState().runcards);
+    setMachines(MeshStore.getMachines());
     setNcrs(MeshStore.getNcrs());
     const unsub = MeshStore.subscribe(() => {
       setRuncards(MeshStore.getState().runcards);
+      setMachines(MeshStore.getMachines());
       setNcrs(MeshStore.getNcrs());
     });
     return unsub;
@@ -72,22 +78,12 @@ export default function WorkOrdersHubPage() {
       return;
     }
 
-    let advancedStage: RuncardStage | null = null;
-    const updated = state.runcards.map((rc) => {
-      if (rc.id === runcardId) {
-        const curIdx = allStages.findIndex((s) => s.key === rc.currentStage);
-        if (curIdx < allStages.length - 1) {
-          const nextStage = allStages[curIdx + 1].key;
-          advancedStage = nextStage;
-          return { ...rc, currentStage: nextStage };
-        }
-      }
-      return rc;
-    });
-
-    (MeshStore as any).saveState({ ...state, runcards: updated });
-    if (advancedStage) {
-      SyncEngine.enqueueOrPush("runcards", "update", { runcardId, currentStage: advancedStage });
+    const currentRc = state.runcards.find((r) => r.id === runcardId);
+    if (!currentRc) return;
+    const curIdx = allStages.findIndex((s) => s.key === currentRc.currentStage);
+    if (curIdx >= 0 && curIdx < allStages.length - 1) {
+      const nextStage = allStages[curIdx + 1].key;
+      MeshStore.advanceRuncardStage(runcardId, nextStage);
     }
   };
 
@@ -118,11 +114,24 @@ export default function WorkOrdersHubPage() {
       createdAt: new Date().toISOString().substring(0, 10),
     };
 
-    (MeshStore as any).saveState({
-      ...state,
-      runcards: [newRuncard, ...state.runcards],
+    MeshStore.createRuncard(newRuncard);
+
+    // Sync queued Run Card to MachinePanelStore
+    MachinePanelStore.addRunCard({
+      runCardNo: newId,
+      productName,
+      partNumber: "IMP-PSI-099",
+      machineId: targetMachineId || "m-05",
+      cycleTimeMinutes: cycleTimeMinutes > 0 ? cycleTimeMinutes : 12,
+      runCardQty: batchQty,
+      previousShiftCompletedQty: 0,
+      confirmedQty: 0,
+      balanceQty: batchQty,
+      status: "queued",
     });
 
+    setToastMessage(`Work Order ${newWoNum} (${newId}) created and queued in Design Review & Machine Panel.`);
+    setTimeout(() => setToastMessage(null), 4000);
     setIsModalOpen(false);
   };
 
@@ -394,6 +403,40 @@ export default function WorkOrdersHubPage() {
                     <option value="high">High</option>
                     <option value="emergency">Emergency PSI</option>
                   </select>
+                </div>
+              </div>
+
+              <div className="grid grid-cols-2 gap-3">
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    Target Machine
+                  </label>
+                  <select
+                    value={targetMachineId}
+                    onChange={(e) => setTargetMachineId(e.target.value)}
+                    className="w-full bg-muted/40 border border-border rounded-xl p-2 text-xs text-foreground outline-none font-mono"
+                  >
+                    {machines.map((m) => (
+                      <option key={m.id} value={m.id}>
+                        {m.code} ({m.name})
+                      </option>
+                    ))}
+                  </select>
+                </div>
+
+                <div>
+                  <label className="text-[11px] font-semibold text-muted-foreground block mb-1">
+                    Cycle Time (min/pc)
+                  </label>
+                  <Input
+                    type="number"
+                    min="1"
+                    step="0.5"
+                    value={cycleTimeMinutes}
+                    onChange={(e) => setCycleTimeMinutes(Number(e.target.value) || 12)}
+                    required
+                    className="text-xs h-8 font-mono"
+                  />
                 </div>
               </div>
 

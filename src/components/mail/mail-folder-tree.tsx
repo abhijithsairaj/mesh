@@ -82,7 +82,7 @@ export function MailFolderTree({
             </span>
           </div>
           <span className="text-[10px] font-mono text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
-            Jayon Core
+            Workspace Core
           </span>
         </div>
 

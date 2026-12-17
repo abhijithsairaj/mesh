@@ -3,6 +3,8 @@
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
+import { TerminalRole } from "@/types/mesh-terminal";
+import { isRouteAllowed } from "@/lib/rbac";
 import {
   Box,
   AlertTriangle,
@@ -14,8 +16,8 @@ import {
   Zap,
 } from "lucide-react";
 
-export function QuickLaunchpadWidget() {
-  const actions = [
+export function QuickLaunchpadWidget({ userRole = "operator" }: { userRole?: TerminalRole }) {
+  const allActions = [
     {
       id: "orders",
       title: "Work Orders & Runcards",
@@ -71,6 +73,8 @@ export function QuickLaunchpadWidget() {
       color: "text-purple-600 bg-purple-500/10 border-purple-500/20",
     },
   ];
+
+  const actions = allActions.filter((act) => !act.href || isRouteAllowed(act.href, userRole));
 
   return (
     <Card className="rounded-2xl border border-border/80 bg-card/80 shadow-xs taste-card overflow-hidden">

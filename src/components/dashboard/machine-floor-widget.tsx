@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
@@ -27,6 +27,14 @@ interface MachineFloorWidgetProps {
 export function MachineFloorWidget({ operator }: MachineFloorWidgetProps) {
   const [machines, setMachines] = useState<Machine[]>(MeshStore.getMachines());
   const [filterType, setFilterType] = useState<string>("all");
+
+  useEffect(() => {
+    setMachines(MeshStore.getMachines());
+    const unsub = MeshStore.subscribe(() => {
+      setMachines(MeshStore.getMachines());
+    });
+    return unsub;
+  }, []);
 
   const isOperator = operator.role === "operator";
   const boundList = operator.boundMachines || [];

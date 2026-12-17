@@ -1,5 +1,5 @@
 // MESH COLLABORATION HUB — Production-Ready Mock Data
-// Realistic Jayon Surgical Systems implant shopfloor & hospital correspondence
+// Realistic Enterprise Manufacturing Systems implant shopfloor & hospital correspondence
 
 import { ChatChannel, ChatMessage, ChatUser, EmailThread } from "@/types/mesh-chat";
 
@@ -335,8 +335,8 @@ export const initialEmailThreads: EmailThread[] = [
     subject: "RE: Custom Cranial PSI Fitting Confirmation [RC-2026-001] - Apollo Hospitals",
     participants: [
       { name: "Dr. Sarah Chen", email: "s.chen@apollohospitals.org", isInternal: false, role: "Chief Neurosurgeon" },
-      { name: "Arun Nair", email: "arun.nair@jayon-surgical.com", isInternal: true, role: "Bio-Design Lead" },
-      { name: "Priya Sharma", email: "p.sharma@jayon-surgical.com", isInternal: true, role: "Production Supervisor" },
+      { name: "Arun Nair", email: "arun.nair@enterprise-mfg.local", isInternal: true, role: "Bio-Design Lead" },
+      { name: "Priya Sharma", email: "p.sharma@enterprise-mfg.local", isInternal: true, role: "Production Supervisor" },
     ],
     lastMessageDate: "Today, 10:45 AM",
     unread: true,
@@ -347,18 +347,18 @@ export const initialEmailThreads: EmailThread[] = [
       {
         id: "em-01",
         threadId: "eth-001",
-        from: { name: "Arun Nair", email: "arun.nair@jayon-surgical.com", isInternal: true },
+        from: { name: "Arun Nair", email: "arun.nair@enterprise-mfg.local", isInternal: true },
         to: [{ name: "Dr. Sarah Chen", email: "s.chen@apollohospitals.org", isInternal: false }],
         date: "2026-11-10 14:20",
         subject: "Custom Cranial PSI Fitting Confirmation [RC-2026-001] - Apollo Hospitals",
-        bodyHtml: `<p>Dear Dr. Chen,</p><p>We have completed the 5-axis contoured machining and preliminary 3D optical CMM coordinate verification for the customized titanium cranial implant (Batch RC-2026-001). The thickness across the pterional apex is machined to 1.20mm nominal.</p><p>Please find attached the 3D STL mesh rendering and the dimensional inspection certificate for your clinical sign-off prior to ultrasonic passivation and sterile packaging.</p><p>Best regards,<br><strong>Arun Nair</strong><br>Bio-Design Engineering Lead<br>Jayon Surgical Systems Ltd.</p>`,
+        bodyHtml: `<p>Dear Dr. Chen,</p><p>We have completed the 5-axis contoured machining and preliminary 3D optical CMM coordinate verification for the customized titanium cranial implant (Batch RC-2026-001). The thickness across the pterional apex is machined to 1.20mm nominal.</p><p>Please find attached the 3D STL mesh rendering and the dimensional inspection certificate for your clinical sign-off prior to ultrasonic passivation and sterile packaging.</p><p>Best regards,<br><strong>Arun Nair</strong><br>Bio-Design Engineering Lead<br>Enterprise Manufacturing Systems Ltd.</p>`,
         cleanChatText: "We have completed the 5-axis contoured machining and 3D optical CMM scan for the customized cranial implant (RC-2026-001). The thickness is machined to 1.20mm nominal. Attached is the 3D STL model for your sign-off before sterile barrier packaging.",
       },
       {
         id: "em-02",
         threadId: "eth-001",
         from: { name: "Dr. Sarah Chen", email: "s.chen@apollohospitals.org", isInternal: false },
-        to: [{ name: "Arun Nair", email: "arun.nair@jayon-surgical.com", isInternal: true }],
+        to: [{ name: "Arun Nair", email: "arun.nair@enterprise-mfg.local", isInternal: true }],
         date: "2026-11-11 10:45",
         subject: "RE: Custom Cranial PSI Fitting Confirmation [RC-2026-001] - Apollo Hospitals",
         bodyHtml: `<p>Dear Arun,</p><p>Thank you for the quick turnaround. I have reviewed the 3D contour overlay against the patient's thin-slice CT dicom data. The sagittal curvature matches the bone defect margins perfectly.</p><p>You have clinical clearance to proceed with ASTM F86 passivation and sterile Tyvek packaging. Surgery is scheduled for Friday morning, so please coordinate expedited cold-chain courier dispatch.</p><p>Sincerely,<br><strong>Dr. Sarah Chen, MD, FRCS</strong><br>Consultant Neurosurgeon<br>Apollo Specialty Hospital</p>`,
@@ -367,8 +367,8 @@ export const initialEmailThreads: EmailThread[] = [
       {
         id: "em-03",
         threadId: "eth-001",
-        from: { name: "Priya Sharma", email: "p.sharma@jayon-surgical.com", isInternal: true },
-        to: [{ name: "Arun Nair", email: "arun.nair@jayon-surgical.com", isInternal: true }],
+        from: { name: "Priya Sharma", email: "p.sharma@enterprise-mfg.local", isInternal: true },
+        to: [{ name: "Arun Nair", email: "arun.nair@enterprise-mfg.local", isInternal: true }],
         date: "2026-11-11 10:48",
         subject: "Internal Note: Ultrasonic Passivation Scheduling",
         bodyHtml: "",
@@ -383,7 +383,7 @@ export const initialEmailThreads: EmailThread[] = [
     subject: "Mill Test Certificate (MTC) Batch #CP-8842 - Ti-6Al-4V ELI Bars (Carpenter Tech)",
     participants: [
       { name: "Danielle Vance", email: "dvance@carpentertechnology.com", isInternal: false, role: "Technical Sales Metallurgist" },
-      { name: "Arun Nair", email: "arun.nair@jayon-surgical.com", isInternal: true, role: "Quality / Store Lead" },
+      { name: "Arun Nair", email: "arun.nair@enterprise-mfg.local", isInternal: true, role: "Quality / Store Lead" },
     ],
     lastMessageDate: "Yesterday, 16:30 PM",
     unread: false,
@@ -394,7 +394,7 @@ export const initialEmailThreads: EmailThread[] = [
         id: "em-11",
         threadId: "eth-002",
         from: { name: "Danielle Vance", email: "dvance@carpentertechnology.com", isInternal: false },
-        to: [{ name: "Arun Nair", email: "arun.nair@jayon-surgical.com", isInternal: true }],
+        to: [{ name: "Arun Nair", email: "arun.nair@enterprise-mfg.local", isInternal: true }],
         date: "2026-11-10 16:30",
         subject: "Mill Test Certificate (MTC) Batch #CP-8842 - Ti-6Al-4V ELI Bars (Carpenter Tech)",
         bodyHtml: `<p>Hello Arun,</p><p>Per your purchase order PO-2026-088, please find attached the Certified Material Test Report (CMTR) for Heat #H-7719 of medical-grade ASTM F136 Titanium 6Al-4V ELI 16mm round bar stock.</p><p>Spectrometry chemical analysis confirms Oxygen is at 0.11% (spec max 0.13%) and Iron is at 0.16% (spec max 0.25%). Tensile yield strength achieved is 895 MPa.</p><p>Regards,<br><strong>Danielle Vance</strong><br>Carpenter Technology Corporation</p>`,
@@ -408,7 +408,7 @@ export const initialEmailThreads: EmailThread[] = [
     subject: "TUV Rheinland Surveillance Audit Plan & Document Request [ISO 13485:2016]",
     participants: [
       { name: "Marcus Weber", email: "m.weber@de.tuv.com", isInternal: false, role: "Lead Auditor Medical Devices" },
-      { name: "Arun Nair", email: "arun.nair@jayon-surgical.com", isInternal: true, role: "Management Representative" },
+      { name: "Arun Nair", email: "arun.nair@enterprise-mfg.local", isInternal: true, role: "Management Representative" },
     ],
     lastMessageDate: "Nov 09, 11:15 AM",
     unread: false,
@@ -419,10 +419,10 @@ export const initialEmailThreads: EmailThread[] = [
         id: "em-21",
         threadId: "eth-003",
         from: { name: "Marcus Weber", email: "m.weber@de.tuv.com", isInternal: false },
-        to: [{ name: "Arun Nair", email: "arun.nair@jayon-surgical.com", isInternal: true }],
+        to: [{ name: "Arun Nair", email: "arun.nair@enterprise-mfg.local", isInternal: true }],
         date: "2026-11-09 11:15",
         subject: "TUV Rheinland Surveillance Audit Plan & Document Request [ISO 13485:2016]",
-        bodyHtml: `<p>Dear Mr. Nair,</p><p>Attached is the confirmed audit timetable for the upcoming annual surveillance audit for Jayon Surgical Systems Unit 1. Focus areas include Clause 7.5.1 Control of Production, Clause 7.5.6 Validation of Processes for Sterility (Tyvek seal integrity), and Clause 8.3 Control of Nonconforming Product.</p><p>Please prepare the eDHR dossiers for the last 5 implant releases.</p><p>Kind regards,<br><strong>Marcus Weber</strong><br>TUV Rheinland LGA Products GmbH</p>`,
+        bodyHtml: `<p>Dear Mr. Nair,</p><p>Attached is the confirmed audit timetable for the upcoming annual surveillance audit for Enterprise Manufacturing Systems Unit 1. Focus areas include Clause 7.5.1 Control of Production, Clause 7.5.6 Validation of Processes for Sterility (Tyvek seal integrity), and Clause 8.3 Control of Nonconforming Product.</p><p>Please prepare the eDHR dossiers for the last 5 implant releases.</p><p>Kind regards,<br><strong>Marcus Weber</strong><br>TUV Rheinland LGA Products GmbH</p>`,
         cleanChatText: "Attached is the confirmed surveillance audit schedule for Unit 1. Focus areas are Cl. 7.5.1 (Production Control), Cl. 7.5.6 (Sterile Packaging Validation), and Cl. 8.3 (NCR Control). Please have eDHR dossiers ready for the last 5 implant batches.",
       },
     ],

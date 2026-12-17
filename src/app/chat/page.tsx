@@ -75,7 +75,7 @@ export default function ChatHubPage() {
 
   return (
     <MeshShell>
-      <div className="h-[calc(100vh-6rem)] -m-6 flex overflow-hidden rounded-2xl border border-border/70 shadow-sm bg-card/60 backdrop-blur-md">
+      <div className="h-[calc(100vh-3.5rem)] flex overflow-hidden bg-card/60 backdrop-blur-md">
         {/* Left Column: Chatto Channel Sidebar */}
         <ChatSidebar
           channels={storeState.channels}

@@ -111,7 +111,7 @@ export default function MeshMailPage() {
 
   return (
     <MeshShell>
-      <div className="h-[calc(100vh-6rem)] -m-6 flex overflow-hidden rounded-2xl border border-border/70 shadow-sm bg-card/60 backdrop-blur-md">
+      <div className="h-[calc(100vh-3.5rem)] flex overflow-hidden bg-card/60 backdrop-blur-md">
         {/* Pane 1: Mail Navigation & Folder Tree */}
         <MailFolderTree
           folders={mailState.folders}

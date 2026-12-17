@@ -1,15 +1,16 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { initialMaterialLots } from "@/lib/mock-data";
+import { InventoryStore } from "@/lib/inventory-store";
 import { RawMaterialLot } from "@/types/mesh";
 import { MtcSpectrometryModal } from "@/components/store/mtc-spectrometry-modal";
+import { NewGrnModal, TareScaleModal } from "@/components/store/grn-and-scale-modals";
 import {
   Warehouse,
   FileCheck2,
@@ -23,10 +24,20 @@ import {
 } from "lucide-react";
 
 export default function RawMaterialsStorePage() {
-  const [lots, setLots] = useState<RawMaterialLot[]>(initialMaterialLots);
+  const [lots, setLots] = useState<RawMaterialLot[]>([]);
   const [filter, setFilter] = useState<string>("all");
   const [search, setSearch] = useState("");
   const [selectedMtcLot, setSelectedMtcLot] = useState<RawMaterialLot | null>(null);
+  const [isGrnOpen, setIsGrnOpen] = useState(false);
+  const [isScaleOpen, setIsScaleOpen] = useState(false);
+
+  useEffect(() => {
+    setLots(InventoryStore.getMaterialLots());
+    const unsub = InventoryStore.subscribe(() => {
+      setLots(InventoryStore.getMaterialLots());
+    });
+    return unsub;
+  }, []);
 
   const filteredLots = lots.filter((lot) => {
     const matchesFilter = filter === "all" || lot.status === filter;
@@ -38,18 +49,7 @@ export default function RawMaterialsStorePage() {
   });
 
   const handleReleaseQuarantine = (lotId: string) => {
-    setLots((prev) =>
-      prev.map((lot) =>
-        lot.id === lotId
-          ? {
-              ...lot,
-              status: "active",
-              storageBin: "Rack B-01 (Released to Active)",
-              qcApprovedBy: "Dr. K. Swaminathan (QA Head) - Approved Just Now",
-            }
-          : lot
-      )
-    );
+    InventoryStore.releaseQuarantine(lotId, "Dr. K. Swaminathan (QA Head)");
   };
 
   return (
@@ -69,10 +69,19 @@ export default function RawMaterialsStorePage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+            <Button
+              variant="outline"
+              size="sm"
+              onClick={() => setIsScaleOpen(true)}
+              className="gap-1.5 text-xs active:scale-[0.97]"
+            >
               <Scale className="h-3.5 w-3.5" /> Bar Stock Tare Scale
             </Button>
-            <Button size="sm" className="gap-1.5 text-xs">
+            <Button
+              size="sm"
+              onClick={() => setIsGrnOpen(true)}
+              className="gap-1.5 text-xs active:scale-[0.97]"
+            >
               <Plus className="h-3.5 w-3.5" /> New GRN Material Intake
             </Button>
           </div>
@@ -110,7 +119,12 @@ export default function RawMaterialsStorePage() {
           <Card className="bg-card">
             <CardHeader className="pb-1">
               <CardDescription className="text-xs">Titanium Gr 23 ELI Stock</CardDescription>
-              <CardTitle className="text-xl font-bold">112 Bars</CardTitle>
+              <CardTitle className="text-xl font-bold">
+                {lots
+                  .filter((l) => l.materialType === "titanium")
+                  .reduce((sum, l) => sum + l.qtyRemaining, 0)}{" "}
+                Bars
+              </CardTitle>
             </CardHeader>
             <CardContent>
               <p className="text-[11px] text-emerald-600 font-medium">Safe Level (Par: 50)</p>
@@ -250,6 +264,12 @@ export default function RawMaterialsStorePage() {
             onReleaseQuarantine={handleReleaseQuarantine}
           />
         )}
+
+        {/* GRN New Material Intake Modal */}
+        <NewGrnModal isOpen={isGrnOpen} onClose={() => setIsGrnOpen(false)} />
+
+        {/* Bar Stock Tare Scale Modal */}
+        <TareScaleModal isOpen={isScaleOpen} onClose={() => setIsScaleOpen(false)} />
       </div>
     </MeshShell>
   );

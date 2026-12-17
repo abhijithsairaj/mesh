@@ -3,7 +3,7 @@ import "./globals.css";
 import { KioskGate } from "@/components/kiosk/kiosk-gate";
 
 export const metadata: Metadata = {
-  title: "MESH - Enterprise Manufacturing & Operations | Jayon Surgical",
+  title: "MESH - Enterprise Manufacturing & Operations Platform",
   description: "Enterprise MES, Quality Management, Machine Fleet & Compliance System",
 };
 

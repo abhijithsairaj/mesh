@@ -59,9 +59,9 @@ export const allNavGroups: NavGroup[] = [
     label: "Main Dashboard",
     archetype: "universal",
     items: [
-      { title: "User Dashboard", href: "/dashboard", icon: LayoutDashboard, badge: "Live", roles: ["operator", "supervisor", "admin", "maintenance"] },
-      { title: "Projects & Tasks / To-Do", href: "/projects", icon: FolderKanban, badge: "4 Active", roles: ["operator", "supervisor", "admin", "maintenance"] },
-      { title: "SOP & Document Vault", href: "/documents", icon: BookOpen, badge: "ISO 13485", roles: ["operator", "supervisor", "admin", "maintenance"] },
+      { title: "User Dashboard", href: "/dashboard", icon: LayoutDashboard, roles: ["operator", "supervisor", "admin", "maintenance", "store"] },
+      { title: "Projects & Tasks", href: "/projects", icon: FolderKanban, roles: ["operator", "supervisor", "admin", "maintenance", "store"] },
+      { title: "SOP & Document Vault", href: "/documents", icon: BookOpen, roles: ["operator", "supervisor", "admin", "maintenance", "store"] },
     ],
   },
 
@@ -71,7 +71,7 @@ export const allNavGroups: NavGroup[] = [
     archetype: "manufacturing",
     items: [
       { title: "Executive Cockpit", href: "/executive", icon: LayoutDashboard, roles: ["admin"] },
-      { title: "Work Orders & Runcards", href: "/orders", icon: Box, badge: "4 Active", roles: ["supervisor", "admin"] },
+      { title: "Work Orders & Runcards", href: "/orders", icon: Box, roles: ["supervisor", "admin"] },
       { title: "Job Costing & Valuation", href: "/costing", icon: Coins, roles: ["admin"] },
     ],
   },
@@ -79,18 +79,19 @@ export const allNavGroups: NavGroup[] = [
     label: "Engineering & CAD/CAM",
     archetype: "manufacturing",
     items: [
-      { title: "Bio-Design Review", href: "/engineering/design", icon: Compass, badge: "1 New", roles: ["admin"] },
+      { title: "Bio-Design Review", href: "/engineering/design", icon: Compass, roles: ["admin"] },
       { title: "CAM & Machine Setup", href: "/engineering/cam", icon: FileCode, roles: ["admin"] },
-      { title: "ECN Change Control", href: "/engineering/ecn", icon: GitPullRequest, badge: "2 ECN", roles: ["admin"] },
+      { title: "ECN Change Control", href: "/engineering/ecn", icon: GitPullRequest, roles: ["admin"] },
+      { title: "Multi-Level BOM", href: "/engineering/bom", icon: Box, roles: ["admin", "supervisor", "store"] },
     ],
   },
   {
     label: "Inventory & Tool Crib",
     archetype: "manufacturing",
     items: [
-      { title: "Raw Material Store", href: "/store/raw-materials", icon: Warehouse, badge: "1 Q-Hold", roles: ["supervisor", "admin"] },
-      { title: "Tools & Accessories", href: "/store/tooling", icon: Wrench, roles: ["supervisor", "admin"] },
-      { title: "Vendors & Supply Chain", href: "/vendors", icon: Truck, roles: ["supervisor", "admin"] },
+      { title: "Raw Material Store", href: "/store/raw-materials", icon: Warehouse, roles: ["supervisor", "admin", "store"] },
+      { title: "Tools & Accessories", href: "/store/tooling", icon: Wrench, roles: ["supervisor", "admin", "store"] },
+      { title: "Vendors & Supply Chain", href: "/vendors", icon: Truck, roles: ["supervisor", "admin", "store"] },
     ],
   },
   {
@@ -98,9 +99,9 @@ export const allNavGroups: NavGroup[] = [
     archetype: "manufacturing",
     items: [
       { title: "Supervisor Dispatch", href: "/supervisor", icon: CalendarClock, roles: ["supervisor", "admin"] },
-      { title: "Machine Fleet Kiosk", href: "/production", icon: Cpu, badge: "8 Running", roles: ["operator", "supervisor", "admin", "maintenance"] },
+      { title: "Machine Fleet Kiosk", href: "/production", icon: Cpu, roles: ["operator", "supervisor", "admin", "maintenance"] },
       { title: "Operator Timesheets", href: "/timesheets", icon: Timer, roles: ["operator", "supervisor", "admin"] },
-      { title: "Preventative Maintenance", href: "/maintenance", icon: Wrench, badge: "2 Due", roles: ["operator", "supervisor", "admin", "maintenance"] },
+      { title: "Preventative Maintenance", href: "/maintenance", icon: Wrench, roles: ["supervisor", "admin", "maintenance"] },
     ],
   },
   {
@@ -119,6 +120,8 @@ export const allNavGroups: NavGroup[] = [
     items: [
       { title: "QC Inspection (FAI / Final)", href: "/quality/qc", icon: CheckCircle2, roles: ["supervisor", "admin"] },
       { title: "NCR Disposition Board", href: "/quality/ncr", icon: AlertTriangle, badge: "1 Logged", roles: ["supervisor", "admin"] },
+      { title: "Closed-Loop CAPA", href: "/quality/capa", icon: ShieldAlert, roles: ["supervisor", "admin"] },
+      { title: "Lot & UDI Traceability", href: "/quality/traceability", icon: GitPullRequest, roles: ["supervisor", "admin"] },
       { title: "QA eDHR Batch Release", href: "/quality/qa", icon: FileBadge, roles: ["admin"] },
       { title: "LOTO Safety & Isolation PIN", href: "/safety/loto", icon: ShieldAlert, badge: "1 Active", roles: ["supervisor", "admin", "maintenance"] },
       { title: "Competency & Certifications", href: "/compliance/competency", icon: Award, roles: ["admin"] },
@@ -197,15 +200,13 @@ export const allNavGroups: NavGroup[] = [
         title: "Team Chat & Channels",
         href: "/chat",
         icon: MessageSquare,
-        badge: "Live",
-        roles: ["operator", "supervisor", "admin", "maintenance"],
+        roles: ["operator", "supervisor", "admin", "maintenance", "store"],
       },
       {
         title: "Company Mail & Inboxes",
         href: "/mail",
         icon: Mail,
-        badge: "2 New",
-        roles: ["operator", "supervisor", "admin"],
+        roles: ["operator", "supervisor", "admin", "maintenance", "store"],
       },
     ],
   },
@@ -213,8 +214,8 @@ export const allNavGroups: NavGroup[] = [
     label: "Administration & Roster",
     archetype: "universal",
     items: [
-      { title: "Operators & Terminal Roster", href: "/people", icon: Users, badge: "4 Active", roles: ["admin"] },
-      { title: "Leave & Time-Off Approvals", href: "/time-off", icon: CalendarDays, badge: "HRM", roles: ["operator", "supervisor", "admin", "maintenance"] },
+      { title: "Operators & Roster", href: "/people", icon: Users, roles: ["admin"] },
+      { title: "Leave & Time-Off", href: "/time-off", icon: CalendarDays, roles: ["operator", "supervisor", "admin", "maintenance", "store"] },
     ],
   },
 ];

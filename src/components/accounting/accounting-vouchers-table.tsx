@@ -66,7 +66,7 @@ export function AccountingVouchersTable({
             <CardDescription className="text-xs">{getDescription()}</CardDescription>
           </div>
           <Badge variant="outline" className="text-xs font-mono">
-            {activeTab === "sales" ? "HSN 9021 | 12% IGST" : "Ledger: Jayon Unit 1"}
+            {activeTab === "sales" ? "HSN 9021 | 12% IGST" : "Ledger: Active Facility"}
           </Badge>
         </div>
       </CardHeader>

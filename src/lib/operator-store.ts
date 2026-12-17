@@ -35,6 +35,24 @@ export const defaultBaseOperators: TerminalOperator[] = [
     activeArchetypes: ["manufacturing"],
   },
   {
+    id: "op-mnt-01",
+    badgeId: "MNT-001",
+    name: "Suresh Verma (Maintenance Lead)",
+    pin: "2222",
+    role: "maintenance",
+    boundMachines: ["VMC-5AX-01", "WEDM-01", "SWISS-01", "LATHE-GD02"],
+    activeArchetypes: ["manufacturing"],
+  },
+  {
+    id: "op-str-01",
+    badgeId: "STR-001",
+    name: "Rajesh Kumar (Tool Crib & Store)",
+    pin: "3333",
+    role: "store",
+    boundMachines: [],
+    activeArchetypes: ["manufacturing"],
+  },
+  {
     id: "op-admin-mfg",
     badgeId: "ADM-MFG",
     name: "Director Swaminathan (Plant Director)",
@@ -158,6 +176,10 @@ class OperatorStoreClass {
     return this.operators;
   }
 
+  public getOperators(): TerminalOperator[] {
+    return this.getRoster();
+  }
+
   public getActiveOperator(): TerminalOperator {
     this.init();
     return this.activeOperator || this.sanitize(defaultBaseOperators[3]);
@@ -177,6 +199,18 @@ class OperatorStoreClass {
   public verifyPin(enteredPin: string): TerminalOperator | null {
     this.init();
     const matched = this.operators.find((op) => op.pin === enteredPin);
+    return matched || null;
+  }
+
+  public verifyCredentials(badgeIdOrId: string, enteredPin: string): TerminalOperator | null {
+    this.init();
+    const normalizedId = badgeIdOrId.trim().toLowerCase();
+    if (!normalizedId || !enteredPin) return null;
+    const matched = this.operators.find(
+      (op) =>
+        (op.badgeId.toLowerCase() === normalizedId || op.id.toLowerCase() === normalizedId) &&
+        op.pin === enteredPin
+    );
     return matched || null;
   }
 

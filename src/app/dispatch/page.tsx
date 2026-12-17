@@ -1,12 +1,13 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
+import Link from "next/link";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
+import { LogisticsStore, DispatchOrder } from "@/lib/logistics-store";
 import {
   Truck,
   CheckCircle2,
@@ -18,100 +19,42 @@ import {
   ShieldCheck,
   X,
   Printer,
-  Compass,
+  Receipt,
+  ExternalLink,
 } from "lucide-react";
 
-interface DispatchOrder {
-  id: string;
-  surgeOrderId: string;
-  runcardId: string;
-  hospitalName: string;
-  recipientDoctor: string;
-  productName: string;
-  courierPartner: string;
-  trackingNumber: string;
-  status: "ready_to_dispatch" | "in_transit" | "delivered";
-  dispatchedAt?: string;
-  deliveredAt?: string;
-}
-
-const mockDispatches: DispatchOrder[] = [
-  {
-    id: "DISP-9921",
-    surgeOrderId: "SURGE-REQ-9840",
-    runcardId: "RC-2026-001",
-    hospitalName: "AIIMS Neuro Center, New Delhi",
-    recipientDoctor: "Dr. Anita (Neuro Surgery)",
-    productName: "3D Printed Cranial Mesh (Patient: Anita M.)",
-    courierPartner: "BlueDart Critical Care Medical",
-    trackingNumber: "BD-MED-9941029",
-    status: "ready_to_dispatch",
-  },
-  {
-    id: "DISP-9920",
-    surgeOrderId: "SURGE-ORD-5091",
-    runcardId: "RC-2026-002",
-    hospitalName: "Apollo Hospitals, Chennai",
-    recipientDoctor: "Dr. Smith",
-    productName: "Cervical Cage Pro (12mm PEEK) x 48 pcs",
-    courierPartner: "DTDC Priority Express",
-    trackingNumber: "DTDC-7740112",
-    status: "in_transit",
-    dispatchedAt: "2026-10-15 08:30",
-  },
-  {
-    id: "DISP-9918",
-    surgeOrderId: "SURGE-ORD-5088",
-    runcardId: "RC-2026-004",
-    hospitalName: "Max Super Speciality Hospital",
-    recipientDoctor: "Dr. Anita",
-    productName: "Cannulated Cancellous Screws x 120 pcs",
-    courierPartner: "Internal Medical Fleet",
-    trackingNumber: "JY-FLEET-04",
-    status: "delivered",
-    dispatchedAt: "2026-10-14 10:00",
-    deliveredAt: "2026-10-14 15:45",
-  },
-];
-
 export default function DispatchDeliveryPage() {
-  const [orders, setOrders] = useState<DispatchOrder[]>(mockDispatches);
+  const [orders, setOrders] = useState<DispatchOrder[]>([]);
   const [webhookMessage, setWebhookMessage] = useState<string | null>(null);
   const [selectedPodOrder, setSelectedPodOrder] = useState<DispatchOrder | null>(null);
+  const [invoiceNotice, setInvoiceNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setOrders(LogisticsStore.getOrders());
+    const unsub = LogisticsStore.subscribe(() => {
+      setOrders(LogisticsStore.getOrders());
+    });
+    return unsub;
+  }, []);
 
   const handleDispatch = (id: string) => {
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === id
-          ? {
-              ...o,
-              status: "in_transit",
-              dispatchedAt: new Date().toISOString().replace("T", " ").substring(0, 16),
-            }
-          : o
-      )
-    );
-
-    // Trigger decoupled webhook notification
-    setWebhookMessage("Webhook dispatched to Surge: Order status updated to IN_TRANSIT with tracking #BD-MED-9941029");
+    LogisticsStore.dispatchOrder(id);
+    setWebhookMessage("Webhook dispatched to Surge: Order status updated to IN_TRANSIT with live tracking.");
     setTimeout(() => setWebhookMessage(null), 5000);
   };
 
   const handleConfirmDelivery = (id: string) => {
-    setOrders((prev) =>
-      prev.map((o) =>
-        o.id === id
-          ? {
-              ...o,
-              status: "delivered",
-              deliveredAt: new Date().toISOString().replace("T", " ").substring(0, 16),
-            }
-          : o
-      )
-    );
-
+    LogisticsStore.confirmDelivery(id);
     setWebhookMessage("Webhook dispatched to Surge: Order marked DELIVERED with hospital POD signature.");
     setTimeout(() => setWebhookMessage(null), 5000);
+  };
+
+  const handleGenerateInvoice = (orderId: string) => {
+    const invId = LogisticsStore.generateInvoice(orderId);
+    if (invId) {
+      setInvoiceNotice(`Tax invoice ${invId} generated and synced to Accounting & Invoicing!`);
+      setTimeout(() => setInvoiceNotice(null), 5000);
+    }
   };
 
   return (
@@ -131,6 +74,11 @@ export default function DispatchDeliveryPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
+            <Link href="/accounting">
+              <Button variant="outline" size="sm" className="gap-1.5 text-xs">
+                <Receipt className="h-3.5 w-3.5" /> View Invoices & Tally Bridge
+              </Button>
+            </Link>
             <Badge variant="outline" className="px-3 py-1 text-xs">
               Cold / Sterile Chain of Custody
             </Badge>
@@ -145,6 +93,18 @@ export default function DispatchDeliveryPage() {
               {webhookMessage}
             </span>
             <Badge variant="success" className="text-[10px]">Surge Webhook: 200 OK</Badge>
+          </div>
+        )}
+
+        {invoiceNotice && (
+          <div className="p-3 bg-primary/10 border border-primary/20 rounded-lg flex items-center justify-between text-xs text-primary font-semibold">
+            <span className="flex items-center gap-2">
+              <Receipt className="h-4 w-4" />
+              {invoiceNotice}
+            </span>
+            <Link href="/accounting" className="underline text-xs">
+              Open Accounting Ledger &rarr;
+            </Link>
           </div>
         )}
 
@@ -203,35 +163,51 @@ export default function DispatchDeliveryPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="text-right">
-                      {item.status === "ready_to_dispatch" && (
-                        <Button
-                          size="xs"
-                          onClick={() => handleDispatch(item.id)}
-                          className="gap-1 text-xs"
-                        >
-                          <Send className="h-3 w-3" /> Handover & Ship
-                        </Button>
-                      )}
-                      {item.status === "in_transit" && (
-                        <Button
-                          size="xs"
-                          variant="secondary"
-                          onClick={() => handleConfirmDelivery(item.id)}
-                          className="gap-1 text-xs text-emerald-600 font-semibold"
-                        >
-                          <CheckCircle2 className="h-3 w-3" /> Confirm POD Delivery
-                        </Button>
-                      )}
-                      {item.status === "delivered" && (
-                        <Button
-                          variant="ghost"
-                          size="xs"
-                          onClick={() => setSelectedPodOrder(item)}
-                          className="gap-1 text-xs text-muted-foreground hover:text-foreground active:scale-[0.97]"
-                        >
-                          <FileText className="h-3 w-3" /> View POD
-                        </Button>
-                      )}
+                      <div className="flex items-center justify-end gap-1.5">
+                        {item.status === "ready_to_dispatch" && (
+                          <Button
+                            size="xs"
+                            onClick={() => handleDispatch(item.id)}
+                            className="gap-1 text-xs"
+                          >
+                            <Send className="h-3 w-3" /> Ship
+                          </Button>
+                        )}
+                        {item.status === "in_transit" && (
+                          <Button
+                            size="xs"
+                            variant="secondary"
+                            onClick={() => handleConfirmDelivery(item.id)}
+                            className="gap-1 text-xs text-emerald-600 font-semibold"
+                          >
+                            <CheckCircle2 className="h-3 w-3" /> Confirm POD
+                          </Button>
+                        )}
+                        {item.status === "delivered" && (
+                          <Button
+                            variant="ghost"
+                            size="xs"
+                            onClick={() => setSelectedPodOrder(item)}
+                            className="gap-1 text-xs text-muted-foreground hover:text-foreground active:scale-[0.97]"
+                          >
+                            <FileText className="h-3 w-3" /> POD
+                          </Button>
+                        )}
+                        {!item.invoiceGenerated ? (
+                          <Button
+                            variant="outline"
+                            size="xs"
+                            onClick={() => handleGenerateInvoice(item.id)}
+                            className="gap-1 text-xs text-primary hover:bg-primary/10"
+                          >
+                            <Receipt className="h-3 w-3" /> Invoice
+                          </Button>
+                        ) : (
+                          <Badge variant="outline" className="text-[10px] text-emerald-600 border-emerald-500/30">
+                            Invoiced
+                          </Badge>
+                        )}
+                      </div>
                     </TableCell>
                   </TableRow>
                 ))}

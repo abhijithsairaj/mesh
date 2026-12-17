@@ -9,7 +9,7 @@ import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { InspectionLog } from "@/types/mesh";
+import { InspectionLog, RunCard } from "@/types/mesh";
 import { SpcControlChart } from "@/components/qc/spc-control-chart";
 import {
   CheckCircle2,
@@ -23,12 +23,15 @@ import {
   ArrowRight,
   Bluetooth,
   Radio,
+  FileCheck,
 } from "lucide-react";
 
 export default function QualityControlPage() {
   const [logs, setLogs] = useState<InspectionLog[]>([]);
+  const [runCards, setRunCards] = useState<RunCard[]>([]);
   const [autoLaunchNcr, setAutoLaunchNcr] = useState(true);
   const [ncrNotice, setNcrNotice] = useState<string | null>(null);
+  const [releaseNotice, setReleaseNotice] = useState<string | null>(null);
 
   // New inspection form states
   const [runcardId, setRuncardId] = useState("RC-2026-001");
@@ -41,8 +44,10 @@ export default function QualityControlPage() {
 
   useEffect(() => {
     setLogs(MeshStore.getState().inspectionLogs);
+    setRunCards(MeshStore.getRunCards());
     const unsub = MeshStore.subscribe(() => {
       setLogs(MeshStore.getState().inspectionLogs);
+      setRunCards(MeshStore.getRunCards());
     });
     return unsub;
   }, []);
@@ -75,6 +80,19 @@ export default function QualityControlPage() {
     }
   };
 
+  const handleReleaseToQa = () => {
+    const hasFail = logs.some((l) => l.runcardId === runcardId && !l.isPass);
+    if (hasFail) {
+      setReleaseNotice(`Cannot release ${runcardId}: failed dimensional inspection logged. Review NCR first.`);
+      setTimeout(() => setReleaseNotice(null), 5000);
+      return;
+    }
+
+    MeshStore.advanceRunCardStage(runcardId, "qa_edhr_release");
+    setReleaseNotice(`Lot ${runcardId} dimensional checks verified. Advanced to QA Regulatory eDHR Release!`);
+    setTimeout(() => setReleaseNotice(null), 6000);
+  };
+
   const handleReadBluetoothGauge = () => {
     // Simulates Mitutoyo U-WAVE Bluetooth wireless caliper/micrometer input
     const jitter = Math.random() * 0.035 - 0.015;
@@ -99,11 +117,30 @@ export default function QualityControlPage() {
             </p>
           </div>
           <div className="flex items-center gap-2">
-            <Badge variant="success" className="px-2.5 py-0.5 text-xs font-semibold">
+            <Button
+              size="sm"
+              onClick={handleReleaseToQa}
+              className="gap-1.5 text-xs font-semibold bg-emerald-600 hover:bg-emerald-700 text-white active:scale-[0.97]"
+            >
+              <FileCheck className="h-3.5 w-3.5" /> Release Lot to QA eDHR
+            </Button>
+            <Badge variant="success" className="px-2.5 py-1 text-xs font-semibold">
               Metrology Calibration: 100% Current
             </Badge>
           </div>
         </div>
+
+        {releaseNotice && (
+          <div className="p-3.5 rounded-2xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 text-xs font-semibold flex items-center justify-between">
+            <div className="flex items-center gap-2">
+              <CheckCircle2 className="h-4 w-4" />
+              <span>{releaseNotice}</span>
+            </div>
+            <Link href="/quality/qa" className="underline hover:opacity-80">
+              Go to QA Release Page &rarr;
+            </Link>
+          </div>
+        )}
 
         {/* Input Form & Real-time Tolerance Calculator */}
         <div className="grid grid-cols-1 lg:grid-cols-3 gap-6">
@@ -125,10 +162,15 @@ export default function QualityControlPage() {
                     onChange={(e) => setRuncardId(e.target.value)}
                     className="w-full bg-muted/40 border border-border/80 rounded-lg p-2 font-mono text-xs text-foreground outline-none focus:ring-1 focus:ring-primary"
                   >
-                    <option value="RC-2026-001">RC-2026-001: Cranial Mesh Ti (PSI)</option>
-                    <option value="RC-2026-002">RC-2026-002: Cervical Cage Pro (PEEK)</option>
-                    <option value="RC-2026-003">RC-2026-003: Distal Radius Plate (Ti)</option>
-                    <option value="RC-2026-005">RC-2026-005: Cortical Screws (Swiss CNC)</option>
+                    {runCards.length > 0 ? (
+                      runCards.map((rc) => (
+                        <option key={rc.id} value={rc.id}>
+                          {rc.id}: {rc.productName} ({rc.currentStage.replace(/_/g, " ")})
+                        </option>
+                      ))
+                    ) : (
+                      <option value="RC-2026-001">RC-2026-001: Cranial Mesh Ti (PSI)</option>
+                    )}
                   </select>
                 </div>
 
@@ -206,7 +248,7 @@ export default function QualityControlPage() {
                   </select>
                 </div>
 
-                {/* Instant Live Tolerance Evaluation with Concentric Radius */}
+                {/* Instant Live Tolerance Evaluation */}
                 <div
                   className={`p-2.5 rounded-lg border flex items-center justify-between ${
                     isPass

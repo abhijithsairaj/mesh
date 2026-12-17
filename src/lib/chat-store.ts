@@ -20,6 +20,8 @@ import {
 } from "./chat-mock-data";
 import { dispatchSlashCommand } from "./chat-agent-dispatcher";
 import { MeshStore } from "./mesh-store";
+import { OperatorStore } from "./operator-store";
+import { CompanyProfileStore } from "./company-profile-store";
 
 export interface ChatStoreState {
   channels: ChatChannel[];
@@ -53,6 +55,22 @@ class ChatStoreClass {
 
   constructor() {
     this.state = this.loadInitialState();
+    if (typeof window !== "undefined") {
+      OperatorStore.subscribe(() => {
+        const op = OperatorStore.getActiveOperator();
+        if (op) {
+          this.state.currentUser = {
+            id: op.id,
+            name: op.name,
+            role: op.role,
+            badgeId: op.badgeId,
+            avatarUrl: op.avatarUrl || "",
+            presence: "online",
+          };
+          this.notify();
+        }
+      });
+    }
   }
 
   private loadInitialState(): ChatStoreState {
@@ -411,11 +429,13 @@ class ChatStoreClass {
     this.persist();
   }
 
-  public sendEmailReply(threadId: string, text: string, isInternalNote: boolean = false): EmailMessage {
+  public sendEmailReply(threadId: string, text: string, isInternalNote = false): EmailMessage {
     const thread = this.state.emailThreads.find((t) => t.id === threadId);
     if (!thread) throw new Error("Email thread not found");
 
-    const senderEmail = `${this.state.currentUser.name.toLowerCase().replace(/\s+/g, ".")}@jayon-surgical.com`;
+    const comp = CompanyProfileStore.getProfile();
+    const domain = comp.email ? comp.email.split("@")[1] || "mesh.local" : "mesh.local";
+    const senderEmail = `${this.state.currentUser.name.toLowerCase().replace(/\s+/g, ".")}@${domain}`;
 
     const newMsg: EmailMessage = {
       id: "em-" + Date.now().toString(36),
@@ -429,7 +449,7 @@ class ChatStoreClass {
       to: thread.participants.filter((p) => !p.isInternal),
       date: new Date().toISOString().replace("T", " ").substring(0, 16),
       subject: `RE: ${thread.subject}`,
-      bodyHtml: `<p>${text.replace(/\n/g, "<br/>")}</p><p>Regards,<br><strong>${this.state.currentUser.name}</strong><br>Jayon Surgical Systems Ltd.</p>`,
+      bodyHtml: `<p>${text.replace(/\n/g, "<br/>")}</p><p>Regards,<br><strong>${this.state.currentUser.name}</strong><br>${comp.companyName}</p>`,
       cleanChatText: text,
       isInternalNote,
     };
@@ -454,7 +474,9 @@ class ChatStoreClass {
     body: string,
     inboxCategory: "surgeons" | "procurement" | "compliance" = "surgeons"
   ): EmailThread {
-    const senderEmail = `${this.state.currentUser.name.toLowerCase().replace(/\s+/g, ".")}@jayon-surgical.com`;
+    const comp = CompanyProfileStore.getProfile();
+    const domain = comp.email ? comp.email.split("@")[1] || "mesh.local" : "mesh.local";
+    const senderEmail = `${this.state.currentUser.name.toLowerCase().replace(/\s+/g, ".")}@${domain}`;
 
     const newThread: EmailThread = {
       id: "eth-" + Date.now().toString(36),
@@ -476,7 +498,7 @@ class ChatStoreClass {
           to: [{ name: recipientName, email: recipientEmail, isInternal: false }],
           date: new Date().toISOString().replace("T", " ").substring(0, 16),
           subject,
-          bodyHtml: `<p>${body.replace(/\n/g, "<br/>")}</p><p>Best regards,<br><strong>${this.state.currentUser.name}</strong><br>Jayon Surgical Systems Ltd.</p>`,
+          bodyHtml: `<p>${body.replace(/\n/g, "<br/>")}</p><p>Best regards,<br><strong>${this.state.currentUser.name}</strong><br>${comp.companyName}</p>`,
           cleanChatText: body,
         },
       ],

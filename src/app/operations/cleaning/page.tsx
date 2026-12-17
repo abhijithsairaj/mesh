@@ -6,9 +6,10 @@ import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/com
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { initialCleaningBatches } from "@/lib/mock-data";
-import { CleaningBatch } from "@/types/mesh";
+import { CleaningBatch, RunCard } from "@/types/mesh";
 import { PassivationCertModal, NewCleaningBatchModal } from "@/components/operations/passivation-modals";
+import { MeshStore } from "@/lib/mesh-store";
+import { OperationsStore } from "@/lib/operations-store";
 import {
   Droplets,
   Timer,
@@ -19,14 +20,38 @@ import {
   Play,
   RotateCcw,
   Eye,
+  CheckCheck,
+  ShieldCheck,
+  Layers,
+  Sparkles,
 } from "lucide-react";
 
 export default function CleaningPassivationPage() {
-  const [batches, setBatches] = useState<CleaningBatch[]>(initialCleaningBatches);
+  const [batches, setBatches] = useState<CleaningBatch[]>([]);
   const [selectedCertBatch, setSelectedCertBatch] = useState<CleaningBatch | null>(null);
   const [isNewBatchOpen, setIsNewBatchOpen] = useState(false);
   const [activeCycleTime, setActiveCycleTime] = useState<number>(842);
   const [isCycleRunning, setIsCycleRunning] = useState(true);
+
+  // Live Runcard state
+  const [runCards, setRunCards] = useState<RunCard[]>([]);
+  const [selectedRuncardId, setSelectedRuncardId] = useState("RC-2026-001");
+  const [signOffNotice, setSignOffNotice] = useState<string | null>(null);
+
+  useEffect(() => {
+    setRunCards(MeshStore.getRunCards());
+    setBatches(OperationsStore.getCleaningBatches());
+    const unsubMesh = MeshStore.subscribe(() => {
+      setRunCards(MeshStore.getRunCards());
+    });
+    const unsubOps = OperationsStore.subscribe(() => {
+      setBatches(OperationsStore.getCleaningBatches());
+    });
+    return () => {
+      unsubMesh();
+      unsubOps();
+    };
+  }, []);
 
   useEffect(() => {
     if (!isCycleRunning) return;
@@ -37,8 +62,19 @@ export default function CleaningPassivationPage() {
   }, [isCycleRunning]);
 
   const handleAddNewBatch = (newBatch: CleaningBatch) => {
-    setBatches((prev) => [newBatch, ...prev]);
+    OperationsStore.addCleaningBatch(newBatch);
   };
+
+  const handleSignOffRuncardPassivation = () => {
+    OperationsStore.signOffCleaning(selectedRuncardId, "S. Raman (Chemical Passivation Lead)");
+    setSignOffNotice(
+      `Runcard ${selectedRuncardId} passivated per ASTM F86 and transitioned to Buffing & Polishing stage!`
+    );
+    setTimeout(() => setSignOffNotice(null), 6000);
+  };
+
+  const activeRuncard = runCards.find((r) => r.id === selectedRuncardId);
+  const cleaningRecord = OperationsStore.getCleaning(selectedRuncardId);
 
   return (
     <MeshShell>
@@ -79,7 +115,7 @@ export default function CleaningPassivationPage() {
                   </span>
                 </div>
                 <p className="text-[11px] text-muted-foreground">
-                  40 kHz Ultrasonic Sweep active • Citric Acid 20.5% • Bath Temp: 55.2°C • Basket RC-2026-001
+                  40 kHz Ultrasonic Sweep active • Citric Acid 20.5% • Bath Temp: 55.2°C • Basket {selectedRuncardId}
                 </p>
               </div>
             </div>
@@ -101,6 +137,81 @@ export default function CleaningPassivationPage() {
             </div>
           </div>
         )}
+
+        {/* Runcard Ultrasonic Station Execution Card */}
+        <Card className="border-border bg-card">
+          <CardHeader className="pb-3 border-b border-border">
+            <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+              <CardTitle className="text-sm font-semibold flex items-center gap-2">
+                <Sparkles className="h-4 w-4 text-primary" />
+                Live Runcard Passivation Verification & Stage Sign-off
+              </CardTitle>
+              <div className="flex items-center gap-2">
+                <span className="text-xs text-muted-foreground font-medium">Select Active Runcard:</span>
+                <select
+                  value={selectedRuncardId}
+                  onChange={(e) => setSelectedRuncardId(e.target.value)}
+                  className="bg-muted/40 border border-border rounded-md px-2 py-1 text-xs font-mono font-medium text-foreground outline-none focus:ring-1 focus:ring-primary"
+                >
+                  {runCards.map((rc) => (
+                    <option key={rc.id} value={rc.id}>
+                      {rc.id} - {rc.productName} ({rc.currentStage.replace(/_/g, " ")})
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          </CardHeader>
+          <CardContent className="pt-4 space-y-4 text-xs">
+            {signOffNotice && (
+              <div className="p-3 rounded-xl bg-emerald-500/10 border border-emerald-500/30 text-emerald-600 dark:text-emerald-400 font-semibold flex items-center gap-2">
+                <CheckCircle2 className="h-4 w-4 shrink-0" />
+                <span>{signOffNotice}</span>
+              </div>
+            )}
+
+            <div className="grid grid-cols-1 md:grid-cols-4 gap-4">
+              <div className="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-1">
+                <span className="text-[11px] text-muted-foreground block">Active Stage in MES</span>
+                <Badge variant="outline" className="text-xs font-mono capitalize">
+                  {activeRuncard?.currentStage.replace(/_/g, " ") || "ultrasonic_cleaning"}
+                </Badge>
+              </div>
+              <div className="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-1">
+                <span className="text-[11px] text-muted-foreground block">Bath Temperature</span>
+                <span className="text-sm font-bold font-mono text-foreground">
+                  {cleaningRecord.bathTempC}°C (Spec: 50–60°C)
+                </span>
+              </div>
+              <div className="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-1">
+                <span className="text-[11px] text-muted-foreground block">Rinse Water Conductivity</span>
+                <span className="text-sm font-bold font-mono text-emerald-600">
+                  {cleaningRecord.rinseConductivityUs} µS/cm (&lt; 5.0 µS)
+                </span>
+              </div>
+              <div className="p-3 rounded-xl border border-border/70 bg-muted/20 space-y-1">
+                <span className="text-[11px] text-muted-foreground block">Passivation Status</span>
+                <span className="text-sm font-bold text-foreground">
+                  {cleaningRecord.signedOff ? "Certified Passivated" : "Awaiting Sign-off"}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex items-center justify-between pt-2 border-t border-border/60">
+              <div className="text-[11px] text-muted-foreground">
+                Signing off permanently seals the ASTM F86 chemical report in the eDHR package and advances lot to Buffing & Polishing.
+              </div>
+              <Button
+                size="sm"
+                onClick={handleSignOffRuncardPassivation}
+                className="gap-1.5 text-xs font-semibold active:scale-[0.97]"
+              >
+                <CheckCheck className="h-3.5 w-3.5" />
+                {cleaningRecord.signedOff ? "Re-sign Ultrasonic Passivation" : "Sign-off Ultrasonic Passivation"}
+              </Button>
+            </div>
+          </CardContent>
+        </Card>
 
         {/* Tank Stage Status Cards */}
         <div className="grid grid-cols-1 md:grid-cols-4 gap-4">

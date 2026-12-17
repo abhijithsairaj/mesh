@@ -2,9 +2,11 @@
 
 import { useState, useEffect } from "react";
 import Link from "next/link";
+import { usePathname } from "next/navigation";
 import { MeshStore } from "@/lib/mesh-store";
+import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import { Machine } from "@/types/mesh";
-import { ItemRequestCategory, MachineFault } from "@/types/mesh-terminal";
+import { ItemRequestCategory, MachineFault, TerminalOperator } from "@/types/mesh-terminal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { KioskFaultModal } from "./kiosk-fault-modal";
@@ -23,15 +25,38 @@ import {
 } from "lucide-react";
 
 export function KioskActionBar() {
+  const pathname = usePathname();
   const [machines, setMachines] = useState<Machine[]>([]);
+  const [currentOp, setCurrentOp] = useState<TerminalOperator>(defaultBaseOperators[3]);
   const [activeModal, setActiveModal] = useState<"fault" | "request" | "zpl" | "scanner" | null>(null);
+
+  const isShopfloorRoute =
+    pathname.startsWith("/production") ||
+    pathname.startsWith("/orders") ||
+    pathname.startsWith("/operations") ||
+    pathname.startsWith("/quality") ||
+    pathname.startsWith("/safety") ||
+    pathname.startsWith("/store") ||
+    pathname.startsWith("/maintenance") ||
+    pathname.startsWith("/packaging") ||
+    pathname.startsWith("/cleanroom");
 
   useEffect(() => {
     setMachines(MeshStore.getMachines());
-    const unsub = MeshStore.subscribe(() => {
+    setCurrentOp(OperatorStore.getActiveOperator());
+
+    const unsubMesh = MeshStore.subscribe(() => {
       setMachines(MeshStore.getMachines());
     });
-    return unsub;
+
+    const unsubOp = OperatorStore.subscribe(() => {
+      setCurrentOp(OperatorStore.getActiveOperator());
+    });
+
+    return () => {
+      unsubMesh();
+      unsubOp();
+    };
   }, []);
 
   const handleFlagFault = (
@@ -49,7 +74,7 @@ export function KioskActionBar() {
       category,
       severity,
       note || "Emergency station halt logged via Kiosk bottom bar",
-      "Kiosk Operator"
+      currentOp ? `${currentOp.name} (${currentOp.badgeId})` : "Kiosk Operator"
     );
   };
 
@@ -66,16 +91,18 @@ export function KioskActionBar() {
       itemName,
       qty,
       unit,
-      "Kiosk Operator",
+      currentOp ? `${currentOp.name} (${currentOp.badgeId})` : "Kiosk Operator",
       urgency,
       runcardId
     );
   };
 
+  if (!isShopfloorRoute) return null;
+
   return (
     <>
-      {/* Floating Kiosk Dock */}
-      <div className="fixed bottom-4 left-1/2 -translate-x-1/2 z-30 w-[95%] max-w-4xl bg-card/85 backdrop-blur-md border border-border/80 rounded-2xl shadow-xl px-4 py-2.5 flex items-center justify-between gap-3 text-xs">
+      {/* Non-overlapping Sticky Shopfloor Dock */}
+      <div className="shrink-0 z-20 w-full bg-card/90 backdrop-blur-md border-t border-border/70 px-4 sm:px-6 py-2.5 flex items-center justify-between gap-3 text-xs">
         {/* Left Status Indicators */}
         <div className="flex items-center gap-3">
           <div className="flex items-center gap-2">

@@ -8,7 +8,7 @@ export type Archetype =
   | "apparel"
   | "hospitality";
 
-export type TerminalRole = "operator" | "supervisor" | "maintenance" | "admin";
+export type TerminalRole = "operator" | "supervisor" | "maintenance" | "admin" | "store";
 
 export interface TerminalOperator {
   id: string;
@@ -227,6 +227,7 @@ export interface ChecklistItem {
 
 export interface LOTORecord {
   id: string;
+  machineId?: string;
   lockoutNumber: string;
   machineCode: string;
   machineName: string;
@@ -274,7 +275,7 @@ export interface ECNRecord {
 // KIOSK FLOOR & EXECUTION ACTIONS
 // ═══════════════════════════════════════════════════════════
 
-export type ItemRequestCategory = "material" | "tool" | "stationary" | "damage" | "admin";
+export type ItemRequestCategory = "material" | "tool" | "tooling" | "stationary" | "damage" | "admin";
 export type ItemRequestStatus = "pending" | "in_pull" | "fulfilled" | "cancelled";
 
 export interface ItemRequest {

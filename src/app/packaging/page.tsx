@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import Link from "next/link";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
@@ -8,8 +8,10 @@ import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { ESignatureModal } from "@/components/kiosk/e-signature-modal";
 import { ElectronicSignatureRecord } from "@/types/mesh-terminal";
-import { SyncEngine } from "@/lib/sync-engine";
 import { MeshStore } from "@/lib/mesh-store";
+import { LogisticsStore } from "@/lib/logistics-store";
+import { useCompanyProfile } from "@/lib/company-profile-store";
+import { RunCard } from "@/types/mesh";
 import {
   PackageCheck,
   Printer,
@@ -24,17 +26,44 @@ import {
 } from "lucide-react";
 
 export default function CleanroomPackagingPage() {
+  const companyProfile = useCompanyProfile();
+  const [runCards, setRunCards] = useState<RunCard[]>([]);
+  const [selectedRuncardId, setSelectedRuncardId] = useState("RC-2026-001");
   const [isPacked, setIsPacked] = useState(false);
   const [labelPrinted, setLabelPrinted] = useState(false);
   const [showSignModal, setShowSignModal] = useState(false);
   const [signatureRecord, setSignatureRecord] = useState<ElectronicSignatureRecord | null>(null);
 
+  useEffect(() => {
+    setRunCards(MeshStore.getRunCards());
+    const unsub = MeshStore.subscribe(() => {
+      setRunCards(MeshStore.getRunCards());
+    });
+    return unsub;
+  }, []);
+
+  const activeRuncard = runCards.find((r) => r.id === selectedRuncardId) || {
+    id: selectedRuncardId,
+    productName: "3D Cranial Titanium Mesh",
+    currentStage: "cleanroom_packing",
+  };
+
   const handleSignatureSuccess = (sig: ElectronicSignatureRecord) => {
     setIsPacked(true);
     setSignatureRecord(sig);
-    MeshStore.advanceRuncardStage("RC-2026-001", "dispatch_delivery", {
-      packagingSignedBy: sig.signerName,
-      packagingSignatureHash: sig.hash,
+
+    MeshStore.advanceRunCardStage(selectedRuncardId, "dispatch_delivery");
+
+    // Automatically create consignment dispatch record in LogisticsStore
+    LogisticsStore.addOrder({
+      surgeOrderId: `SURGE-REQ-${Math.floor(1000 + Math.random() * 9000)}`,
+      runcardId: selectedRuncardId,
+      hospitalName: "AIIMS Neuro Center, New Delhi",
+      recipientDoctor: "Dr. Anita (Neuro Surgery)",
+      productName: activeRuncard.productName,
+      courierPartner: "BlueDart Critical Care Medical",
+      trackingNumber: `BD-MED-${Math.floor(1000000 + Math.random() * 9000000)}`,
+      status: "ready_to_dispatch",
     });
   };
 
@@ -54,7 +83,25 @@ export default function CleanroomPackagingPage() {
               ISO Class 7 Cleanroom Double-Tyvek Pouching, Heat-Seal Validation & UDI Thermal Label Printing.
             </p>
           </div>
-          <div className="flex items-center gap-2">
+          <div className="flex items-center gap-3">
+            <div className="flex items-center gap-2">
+              <span className="text-xs text-muted-foreground font-medium">Active Lot:</span>
+              <select
+                value={selectedRuncardId}
+                onChange={(e) => {
+                  setSelectedRuncardId(e.target.value);
+                  setIsPacked(false);
+                  setSignatureRecord(null);
+                }}
+                className="bg-muted/40 border border-border rounded-md px-2 py-1 text-xs font-mono font-medium text-foreground outline-none focus:ring-1 focus:ring-primary"
+              >
+                {runCards.map((rc) => (
+                  <option key={rc.id} value={rc.id}>
+                    {rc.id} - {rc.productName}
+                  </option>
+                ))}
+              </select>
+            </div>
             <Badge variant="success" className="px-3 py-1 text-xs">
               Cleanroom Ambient: Class 7 Certified (21°C / 42% RH)
             </Badge>
@@ -93,7 +140,7 @@ export default function CleanroomPackagingPage() {
 
               <div className="space-y-2">
                 <div className="font-semibold text-[11px] uppercase text-muted-foreground">
-                  Sterile Barrier Checklist
+                  Sterile Barrier Checklist ({selectedRuncardId})
                 </div>
                 <label className="flex items-center gap-2 text-xs">
                   <input type="checkbox" defaultChecked className="rounded text-primary" />
@@ -161,8 +208,8 @@ export default function CleanroomPackagingPage() {
               <div className="w-full max-w-md border-2 border-black bg-white text-black p-4 rounded shadow-sm font-sans space-y-3">
                 <div className="flex justify-between items-start border-b border-black pb-2">
                   <div>
-                    <div className="font-black text-sm tracking-tight uppercase">JAYON SURGICAL SYSTEMS</div>
-                    <div className="text-[10px] text-gray-700">Patient-Specific 3D Cranial Titanium Mesh</div>
+                    <div className="font-black text-sm tracking-tight uppercase">{companyProfile.companyName}</div>
+                    <div className="text-[10px] text-gray-700">{activeRuncard.productName}</div>
                   </div>
                   <div className="text-right">
                     <span className="text-[9px] font-bold border border-black px-1 uppercase">STERILE R</span>
@@ -179,8 +226,8 @@ export default function CleanroomPackagingPage() {
                     <span className="font-mono text-xs font-bold">LOT-TI-26-881</span>
                   </div>
                   <div>
-                    <span className="font-bold block">Patient Ref:</span>
-                    <span className="font-mono">Anita M. (AIIMS)</span>
+                    <span className="font-bold block">Runcard ID:</span>
+                    <span className="font-mono">{selectedRuncardId}</span>
                   </div>
                   <div>
                     <span className="font-bold block">Use By / Expiry:</span>
@@ -191,7 +238,7 @@ export default function CleanroomPackagingPage() {
                 <div className="border-t border-black pt-2 flex items-center justify-between">
                   <div>
                     <div className="text-[8px] font-mono tracking-tighter">
-                      (01)08901234567890(17)311015(10)LOT-TI-26-881(21)DRP05-001
+                      (01)08901234567890(17)311015(10)LOT-TI-26-881(21){selectedRuncardId}
                     </div>
                     {/* Simulated 1D Barcode */}
                     <div className="h-6 w-52 bg-repeat-x flex items-center gap-[2px] mt-1">
@@ -238,9 +285,9 @@ export default function CleanroomPackagingPage() {
         isOpen={showSignModal}
         onClose={() => setShowSignModal(false)}
         onSigned={handleSignatureSuccess}
-        title="Sterile Barrier Packaging Authorization"
+        title={`Sterile Barrier Packaging Authorization (${selectedRuncardId})`}
         meaning="Quality Release"
-        runcardId="RC-2026-001"
+        runcardId={selectedRuncardId}
         stepName="Cleanroom Double-Tyvek Heat-Sealing"
       />
     </MeshShell>

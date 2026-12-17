@@ -39,10 +39,8 @@ export default function PeopleDirectoryPage() {
     return unsub;
   }, []);
 
-  const handleSimulateSwitch = (op: TerminalOperator) => {
-    OperatorStore.setActiveOperator(op);
-    setToastMessage(`Switched active terminal operator to ${op.name} (${op.badgeId}).`);
-    setTimeout(() => setToastMessage(null), 3000);
+  const handleSimulateSwitch = () => {
+    window.dispatchEvent(new Event("mesh-open-profile-switcher"));
   };
 
   const handleAddOperator = (newOp: TerminalOperator) => {
@@ -254,7 +252,7 @@ export default function PeopleDirectoryPage() {
                       </Badge>
                     </TableCell>
                     <TableCell className="font-mono text-xs text-muted-foreground tracking-widest">
-                      •••• <span className="text-[10px] text-muted-foreground/60">({op.pin})</span>
+                      ••••
                     </TableCell>
                     <TableCell>
                       <div className="flex flex-wrap gap-1">
@@ -301,10 +299,10 @@ export default function PeopleDirectoryPage() {
                         <Button
                           size="sm"
                           variant="outline"
-                          onClick={() => handleSimulateSwitch(op)}
+                          onClick={handleSimulateSwitch}
                           className="h-7 text-xs gap-1 border-border/80"
                         >
-                          <UserCheck className="h-3 w-3" /> Select
+                          <KeyRound className="h-3 w-3" /> Switch (PIN)
                         </Button>
                       </div>
                     </TableCell>

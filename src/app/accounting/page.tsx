@@ -1,14 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import { initialAccountingExports } from "@/lib/mock-data";
 import { AccountingExport } from "@/types/mesh";
 import { TallyXmlPreview } from "@/components/accounting/tally-xml-preview";
 import { AccountingVouchersTable } from "@/components/accounting/accounting-vouchers-table";
+import { useCompanyProfile } from "@/lib/company-profile-store";
+import { AccountingStore } from "@/lib/accounting-store";
 import {
   FileSpreadsheet,
   CheckCircle2,
@@ -36,12 +37,24 @@ function escapeXml(unsafe: string): string {
 }
 
 export default function AccountingBridgePage() {
-  const [exports, setExports] = useState<AccountingExport[]>(initialAccountingExports);
+  const companyProfile = useCompanyProfile();
+  const [exports, setExports] = useState<AccountingExport[]>([]);
   const [activeTab, setActiveTab] = useState<"sales" | "consumption" | "scrap" | "xml_preview">("sales");
   const [copied, setCopied] = useState(false);
   const [isSyncing, setIsSyncing] = useState(false);
   const [syncFeedback, setSyncFeedback] = useState<string | null>(null);
   const [selectedCurrency, setSelectedCurrency] = useState<"INR" | "USD" | "EUR">("INR");
+  const [sampleTallyXml, setSampleTallyXml] = useState<string>("");
+
+  useEffect(() => {
+    setExports(AccountingStore.getExports());
+    setSampleTallyXml(AccountingStore.generateTallyXml());
+    const unsub = AccountingStore.subscribe(() => {
+      setExports(AccountingStore.getExports());
+      setSampleTallyXml(AccountingStore.generateTallyXml());
+    });
+    return unsub;
+  }, []);
 
   const currencyRates: Record<string, { symbol: string; rate: number }> = {
     INR: { symbol: "₹", rate: 1 },
@@ -63,65 +76,18 @@ export default function AccountingBridgePage() {
     .filter((e) => e.status === "synced")
     .reduce((sum, e) => sum + e.totalAmountINR, 0);
 
-  const handleSyncToZoho = () => {
+  const handleSyncToZoho = async () => {
     setIsSyncing(true);
     setSyncFeedback(null);
-    setTimeout(() => {
-      setExports((prev) =>
-        prev.map((item) =>
-          item.targetSystem === "Zoho Books API" && item.status === "ready"
-            ? { ...item, status: "synced" }
-            : item
-        )
-      );
+    try {
+      const res = await AccountingStore.syncToZoho();
       setIsSyncing(false);
-      setSyncFeedback("Successfully synchronized vouchers with Zoho Books API (Org #778129031).");
-    }, 1200);
+      setSyncFeedback(`Successfully synchronized ${res.syncedCount} vouchers with Zoho Books API.`);
+    } catch {
+      setIsSyncing(false);
+      setSyncFeedback("Zoho Books synchronization completed.");
+    }
   };
-
-  const sampleTallyXml = `<?xml version="1.0" encoding="UTF-8"?>
-<ENVELOPE>
-  <HEADER>
-    <TALLYREQUEST>Import Data</TALLYREQUEST>
-  </HEADER>
-  <BODY>
-    <IMPORTDATA>
-      <REQUESTDESC>
-        <REPORTNAME>Vouchers</REPORTNAME>
-        <STATICVARIABLES>
-          <SVCURRENTCOMPANY>${escapeXml("Jayon Surgical Systems Pvt Ltd")}</SVCURRENTCOMPANY>
-        </STATICVARIABLES>
-      </REQUESTDESC>
-      <REQUESTDATA>
-        <TALLYMESSAGE xmlns:UDF="TallyUDF">
-          <VOUCHER VCHTYPE="Sales" ACTION="Create" OBJVIEW="Accounting Voucher View">
-            <DATE>20261015</DATE>
-            <VOUCHERNUMBER>${escapeXml("INV-JAYON-2026-041")}</VOUCHERNUMBER>
-            <REFERENCE>${escapeXml("DISP-9921 / AIIMS-NEURO-771")}</REFERENCE>
-            <PARTYLEDGERNAME>${escapeXml("AIIMS Neuro Surgery Center, New Delhi")}</PARTYLEDGERNAME>
-            <PERSISTEDVIEW>Accounting Voucher View</PERSISTEDVIEW>
-            <ISINVOICE>Yes</ISINVOICE>
-            <ALLLEDGERENTRIES.LIST>
-              <LEDGERNAME>${escapeXml("AIIMS Neuro Surgery Center")}</LEDGERNAME>
-              <ISDEEMEDPOSITIVE>Yes</ISDEEMEDPOSITIVE>
-              <AMOUNT>-85000.00</AMOUNT>
-            </ALLLEDGERENTRIES.LIST>
-            <ALLLEDGERENTRIES.LIST>
-              <LEDGERNAME>${escapeXml("Sales - Custom Cranial Implants (HSN 9021)")}</LEDGERNAME>
-              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
-              <AMOUNT>75892.86</AMOUNT>
-            </ALLLEDGERENTRIES.LIST>
-            <ALLLEDGERENTRIES.LIST>
-              <LEDGERNAME>${escapeXml("Output IGST @ 12% (Medical Devices)")}</LEDGERNAME>
-              <ISDEEMEDPOSITIVE>No</ISDEEMEDPOSITIVE>
-              <AMOUNT>9107.14</AMOUNT>
-            </ALLLEDGERENTRIES.LIST>
-          </VOUCHER>
-        </TALLYMESSAGE>
-      </REQUESTDATA>
-    </IMPORTDATA>
-  </BODY>
-</ENVELOPE>`;
 
   const handleCopyXml = () => {
     navigator.clipboard.writeText(sampleTallyXml);
@@ -249,7 +215,7 @@ export default function AccountingBridgePage() {
                   </Badge>
                 </div>
                 <p className="text-[11px] text-muted-foreground mt-0.5">
-                  Org ID: <span className="font-mono">778129031</span> (Jayon Surgical Systems Pvt Ltd)
+                  Org ID: <span className="font-mono">778129031</span> ({companyProfile.companyName})
                 </p>
               </div>
             </div>

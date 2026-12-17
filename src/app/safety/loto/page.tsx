@@ -1,16 +1,15 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { MeshShell } from "@/components/layout/mesh-shell";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from "@/components/ui/table";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
-import { initialLOTORecords, initialSafetyIncidents } from "@/lib/terminal-mock-data";
 import { LOTORecord, SafetyIncident } from "@/types/mesh-terminal";
-import { SyncEngine } from "@/lib/sync-engine";
-import { LotoReleaseModal, FileIncidentModal } from "@/components/safety/safety-modals";
+import { SafetyStore } from "@/lib/safety-store";
+import { LotoReleaseModal, FileIncidentModal, InitiateLotoModal } from "@/components/safety/safety-modals";
 import {
   ShieldAlert,
   Lock,
@@ -24,13 +23,26 @@ import {
 } from "lucide-react";
 
 export default function LOTOSafetyPage() {
-  const [lotoRecords, setLotoRecords] = useState<LOTORecord[]>(initialLOTORecords);
-  const [incidents, setIncidents] = useState<SafetyIncident[]>(initialSafetyIncidents);
+  const [lotoRecords, setLotoRecords] = useState<LOTORecord[]>([]);
+  const [incidents, setIncidents] = useState<SafetyIncident[]>([]);
   const [toastMessage, setToastMessage] = useState<string | null>(null);
 
-  // Release LOTO modal state
+  // Modals state
   const [releaseLotoId, setReleaseLotoId] = useState<string | null>(null);
   const [showIncidentModal, setShowIncidentModal] = useState(false);
+  const [showInitiateModal, setShowInitiateModal] = useState(false);
+
+  useEffect(() => {
+    setLotoRecords(SafetyStore.getLotoRecords());
+    setIncidents(SafetyStore.getIncidents());
+
+    const unsub = SafetyStore.subscribe(() => {
+      setLotoRecords(SafetyStore.getLotoRecords());
+      setIncidents(SafetyStore.getIncidents());
+    });
+
+    return () => unsub();
+  }, []);
 
   const handleOpenRelease = (id: string) => {
     setReleaseLotoId(id);
@@ -39,32 +51,30 @@ export default function LOTOSafetyPage() {
   const handleConfirmReleaseWithPin = (enteredPin: string): boolean => {
     if (!releaseLotoId) return false;
 
-    const target = lotoRecords.find((l) => l.id === releaseLotoId);
-    if (!target) return false;
-
-    if (enteredPin !== target.verificationPin) {
+    const res = SafetyStore.releaseLoto(releaseLotoId, enteredPin, "Operator Verified");
+    if (!res.success) {
       return false;
     }
 
-    const nowStr = new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
-    const updated = lotoRecords.map((l) =>
-      l.id === releaseLotoId
-        ? {
-            ...l,
-            status: "released" as const,
-            releasedBy: "Operator Verified",
-            releaseTimestamp: nowStr,
-          }
-        : l
-    );
-
-    setLotoRecords(updated);
     setReleaseLotoId(null);
-
-    SyncEngine.enqueueOrPush("loto_records", "update", { id: releaseLotoId, status: "released" });
-    setToastMessage(`LOTO on ${target.machineCode} released successfully. Energy restored.`);
+    setToastMessage(`LOTO released successfully. Machine safety interlock cleared.`);
     setTimeout(() => setToastMessage(null), 3500);
     return true;
+  };
+
+  const handleInitiateLotoSubmit = (data: {
+    machineId?: string;
+    machineCode: string;
+    machineName: string;
+    reason: string;
+    lockTagNumber: string;
+    lockedBy: string;
+    expectedClearanceHours: number;
+    verificationPin: string;
+  }) => {
+    SafetyStore.initiateLoto(data);
+    setToastMessage(`LOTO Isolation applied on ${data.machineCode}. Machine locked out.`);
+    setTimeout(() => setToastMessage(null), 3500);
   };
 
   const handleCreateIncidentSubmit = (data: {
@@ -73,21 +83,15 @@ export default function LOTOSafetyPage() {
     location: string;
     description: string;
   }) => {
-    const newInc: SafetyIncident = {
-      id: `inc-${Date.now().toString().slice(-4)}`,
-      incidentNumber: `INC-2026-${Math.floor(100 + Math.random() * 900)}`,
+    const newInc = SafetyStore.fileIncident({
       type: data.type,
       severity: data.severity,
       location: data.location,
       description: data.description,
       reportedBy: "Operator (EMP-001)",
-      reportedAt: new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" }),
-      status: "open",
-    };
+    });
 
-    setIncidents([newInc, ...incidents]);
     setShowIncidentModal(false);
-    SyncEngine.enqueueOrPush("incidents", "insert", newInc);
     setToastMessage(`Safety Incident ${newInc.incidentNumber} logged.`);
     setTimeout(() => setToastMessage(null), 3500);
   };
@@ -113,8 +117,16 @@ export default function LOTOSafetyPage() {
           <div className="flex items-center gap-2">
             <Button
               size="sm"
+              variant="outline"
+              onClick={() => setShowInitiateModal(true)}
+              className="gap-1.5 text-xs font-semibold border-rose-500/30 text-rose-600 hover:bg-rose-500/10 active:scale-[0.97]"
+            >
+              <Lock className="h-3.5 w-3.5" /> Initiate LOTO Isolation
+            </Button>
+            <Button
+              size="sm"
               onClick={() => setShowIncidentModal(true)}
-              className="gap-1.5 text-xs font-semibold shadow-xs"
+              className="gap-1.5 text-xs font-semibold shadow-xs active:scale-[0.97]"
             >
               <Plus className="h-3.5 w-3.5" /> File Incident Report
             </Button>
@@ -353,6 +365,15 @@ export default function LOTOSafetyPage() {
             isOpen={showIncidentModal}
             onClose={() => setShowIncidentModal(false)}
             onSubmit={handleCreateIncidentSubmit}
+          />
+        )}
+
+        {/* Modal: Initiate LOTO Isolation */}
+        {showInitiateModal && (
+          <InitiateLotoModal
+            isOpen={showInitiateModal}
+            onClose={() => setShowInitiateModal(false)}
+            onSubmit={handleInitiateLotoSubmit}
           />
         )}
       </div>

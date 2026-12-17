@@ -7,6 +7,13 @@ import { TerminalOperator } from "@/types/mesh-terminal";
 import { MachinePanelStore } from "@/lib/machine-panel-store";
 import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
 import { MeshStore } from "@/lib/mesh-store";
+import { SafetyStore } from "@/lib/safety-store";
+import { CompetencyStore } from "@/lib/competency-store";
+import { InventoryStore } from "@/lib/inventory-store";
+import { evaluateMachineInterlocks, PokaYokeResult } from "@/lib/poka-yoke";
+import { invokeVelocityMonitor } from "@/lib/edge-ai-client";
+import { LOTORecord } from "@/types/mesh-terminal";
+import Link from "next/link";
 import { MachineLiveStatusHeader } from "./machine-live-status-header";
 import { RunCardBoardTab } from "./tabs/runcard-board-tab";
 import { ProductionLogTab } from "./tabs/production-log-tab";
@@ -15,6 +22,7 @@ import { OeeReportTab } from "./tabs/oee-report-tab";
 import { DowntimeQuickModal } from "./modals/downtime-quick-modal";
 import { QualityIssueModal } from "./modals/quality-issue-modal";
 import { AddRunCardModal } from "./modals/add-runcard-modal";
+import { ProfileSwitcherModal } from "@/components/layout/profile-switcher-modal";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import {
@@ -26,6 +34,7 @@ import {
   Boxes,
   UserCheck,
   X,
+  Lock,
 } from "lucide-react";
 
 export type MachinePanelTab = "runcard_board" | "production_log" | "quality_capa" | "oee_report";
@@ -52,6 +61,10 @@ export function MachinePanelView({
   const [activeRunCard, setActiveRunCard] = useState<MachineRunCard | null>(null);
   const [shiftLog, setShiftLog] = useState(MachinePanelStore.getShiftLog(selectedMachineId));
   const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[0]);
+  const [lotoRecords, setLotoRecords] = useState<LOTORecord[]>([]);
+  const [interlockAlert, setInterlockAlert] = useState<string | null>(null);
+  const [velocityBanner, setVelocityBanner] = useState<string | null>(null);
+  const [, setInterlockTick] = useState(0);
 
   // Modals state
   const [isDowntimeOpen, setIsDowntimeOpen] = useState(false);
@@ -82,11 +95,28 @@ export function MachinePanelView({
       if (activeOp) setOperator(activeOp);
     } catch {}
 
+    setLotoRecords(SafetyStore.getLotoRecords());
+
     const unsubOp = OperatorStore.subscribe(() => {
       const activeOp = OperatorStore.getActiveOperator();
       if (activeOp) setOperator(activeOp);
     });
-    return unsubOp;
+
+    const unsubSafety = SafetyStore.subscribe(() => {
+      setLotoRecords(SafetyStore.getLotoRecords());
+      setInterlockTick((t) => t + 1);
+    });
+    const unsubComp = CompetencyStore.subscribe(() => setInterlockTick((t) => t + 1));
+    const unsubInv = InventoryStore.subscribe(() => setInterlockTick((t) => t + 1));
+    const unsubMesh = MeshStore.subscribe(() => setInterlockTick((t) => t + 1));
+
+    return () => {
+      unsubOp();
+      unsubSafety();
+      unsubComp();
+      unsubInv();
+      unsubMesh();
+    };
   }, []);
 
   if (!currentMachine) {
@@ -107,8 +137,21 @@ export function MachinePanelView({
     setSelectedMachineId(m.id);
   };
 
+  const interlockResult: PokaYokeResult = evaluateMachineInterlocks(
+    currentMachine,
+    operator,
+    activeRunCard
+  );
+
   const handleToggleMachineStatus = () => {
     const nextStatus = currentMachine.status === "running" ? "idle" : "running";
+    if (nextStatus === "running" && !interlockResult.canRun) {
+      setInterlockAlert(
+        `Poka-Yoke Interlock Blocked: ${interlockResult.checks[0]?.title} — resolve before starting cycle.`
+      );
+      setTimeout(() => setInterlockAlert(null), 5000);
+      return;
+    }
     MeshStore.updateMachineStatus(currentMachine.id, nextStatus);
   };
 
@@ -121,6 +164,13 @@ export function MachinePanelView({
     status: RunCardStatus,
     reason?: string
   ) => {
+    if (status === "running" && !interlockResult.canRun) {
+      setInterlockAlert(
+        `Poka-Yoke Interlock Blocked: ${interlockResult.checks[0]?.title} — resolve before running.`
+      );
+      setTimeout(() => setInterlockAlert(null), 5000);
+      return;
+    }
     MachinePanelStore.updateRunCardStatus(runCardId, status, reason);
   };
 
@@ -132,6 +182,21 @@ export function MachinePanelView({
     entry: Omit<ProductionIntervalEntry, "id" | "acceptedQty" | "shortfall">
   ) => {
     MachinePanelStore.addProductionEntry(currentMachine.id, entry);
+    if (entry.achievedQty > 0 && entry.cycleTime > 0) {
+      const baseline = activeRunCard?.cycleTimeMinutes || 12;
+      invokeVelocityMonitor({
+        taskId: activeRunCard?.id || "rc-active",
+        stepId: `step-${Date.now()}`,
+        machineId: currentMachine.code,
+        actualCycleMinutes: entry.cycleTime,
+        baselineCycleMinutes: baseline,
+      }).then((res) => {
+        if (res.alert_triggered) {
+          setVelocityBanner(res.message);
+          setTimeout(() => setVelocityBanner(null), 8000);
+        }
+      });
+    }
   };
 
   const handleDeleteIntervalRow = (entryId: string) => {
@@ -164,6 +229,12 @@ export function MachinePanelView({
     { id: "quality_capa", label: "Quality & CAPA", icon: ShieldAlert, count: shiftLog.qualityCorrections.length },
     { id: "oee_report", label: "OEE Report (Auto-Calculated)", icon: Gauge },
   ];
+
+  const activeLoto = lotoRecords.find(
+    (l) =>
+      l.status === "active_locked" &&
+      (l.machineId === currentMachine.id || l.machineCode.toLowerCase() === currentMachine.code.toLowerCase())
+  );
 
   return (
     <div className="space-y-4">
@@ -202,6 +273,76 @@ export function MachinePanelView({
         onOpenQualityIssue={() => setIsQualityIssueOpen(true)}
         onToggleStatus={handleToggleMachineStatus}
       />
+
+      {/* Active LOTO Interlock Warning Banner */}
+      {activeLoto && (
+        <div className="p-3 rounded-2xl bg-rose-500/10 border border-rose-500/30 text-rose-600 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in">
+          <div className="flex items-center gap-2.5">
+            <div className="h-8 w-8 rounded-xl bg-rose-500/20 text-rose-600 flex items-center justify-center shrink-0">
+              <Lock className="h-4 w-4" />
+            </div>
+            <div>
+              <div className="font-bold uppercase tracking-wider flex items-center gap-2">
+                <span>OSHA LOTO Physical Isolation Interlock</span>
+                <Badge variant="outline" className="text-[9px] bg-rose-500/20 text-rose-600 border-rose-500/40 font-mono">
+                  TAG: {activeLoto.lockoutNumber}
+                </Badge>
+              </div>
+              <p className="text-[11px] text-muted-foreground mt-0.5">
+                Locked by <span className="font-semibold text-foreground">{activeLoto.installedBy}</span>: &ldquo;{activeLoto.reason}&rdquo;. Station energy physically isolated.
+              </p>
+            </div>
+          </div>
+          <Link href="/safety/loto" className="shrink-0">
+            <Button size="sm" variant="outline" className="h-7 text-xs border-rose-500/40 text-rose-600 hover:bg-rose-500/20 active:scale-[0.97]">
+              Authorize Release in LOTO Hub
+            </Button>
+          </Link>
+        </div>
+      )}
+
+      {/* Cross-Module Poka-Yoke Interlocks (Competency, Calibration, Quality Hold) */}
+      {!interlockResult.canRun &&
+        interlockResult.checks
+          .filter((c) => c.category !== "loto")
+          .map((check) => (
+            <div
+              key={check.id}
+              className="p-3 rounded-2xl bg-amber-500/10 border border-amber-500/30 text-amber-700 dark:text-amber-400 text-xs flex flex-col sm:flex-row sm:items-center justify-between gap-3 animate-in fade-in"
+            >
+              <div className="flex items-center gap-2.5">
+                <div className="h-8 w-8 rounded-xl bg-amber-500/20 flex items-center justify-center shrink-0">
+                  <ShieldAlert className="h-4 w-4" />
+                </div>
+                <div>
+                  <div className="font-bold uppercase tracking-wider flex items-center gap-2">
+                    <span>Poka-Yoke Gate: {check.title}</span>
+                    <Badge variant="outline" className="text-[9px] border-amber-500/40 font-mono">
+                      BLOCKING
+                    </Badge>
+                  </div>
+                  <p className="text-[11px] text-muted-foreground mt-0.5">{check.detail}</p>
+                </div>
+              </div>
+              <Link href={check.actionHref} className="shrink-0">
+                <Button size="sm" variant="outline" className="h-7 text-xs border-amber-500/40 hover:bg-amber-500/20 active:scale-[0.97]">
+                  {check.actionLabel}
+                </Button>
+              </Link>
+            </div>
+          ))}
+
+      {interlockAlert && (
+        <div className="p-2.5 rounded-xl bg-rose-500/15 border border-rose-500/40 text-rose-600 text-xs font-semibold">
+          {interlockAlert}
+        </div>
+      )}
+
+      {velocityBanner && (
+        <div className="p-2.5 rounded-xl bg-indigo-500/10 border border-indigo-500/30 text-indigo-600 dark:text-indigo-400 text-xs font-medium">
+          ⚡ {velocityBanner}
+        </div>
+      )}
 
       {/* 2. 4-Tab Navigation Strip */}
       <div className="flex items-center gap-1.5 p-1 bg-muted/40 rounded-xl border border-border/70 overflow-x-auto shadow-2xs">
@@ -282,6 +423,8 @@ export function MachinePanelView({
         onClose={() => setIsDowntimeOpen(false)}
         runCardNo={activeRunCard?.runCardNo || "RC-2026-001"}
         productName={activeRunCard?.productName || "Titanium Cranial PSI Plate"}
+        machineId={currentMachine.id}
+        operatorName={activeRunCard?.operatorName || "Machine Operator"}
         onSave={handleAddDowntime}
       />
 
@@ -300,70 +443,13 @@ export function MachinePanelView({
         onSave={handleAddRunCard}
       />
 
-      {/* Operator Switcher Dialog */}
-      {isOperatorModalOpen && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4 animate-in fade-in">
-          <div className="w-full max-w-md rounded-2xl bg-card border border-border p-5 shadow-2xl space-y-4">
-            <div className="flex items-center justify-between pb-2 border-b border-border/70">
-              <div className="flex items-center gap-2 text-foreground font-semibold text-sm">
-                <UserCheck className="h-4 w-4 text-primary" />
-                <span>Switch Terminal Operator</span>
-              </div>
-              <button
-                onClick={() => setIsOperatorModalOpen(false)}
-                className="h-7 w-7 rounded-lg border border-border/60 flex items-center justify-center text-muted-foreground hover:text-foreground"
-              >
-                <X className="h-4 w-4" />
-              </button>
-            </div>
-
-            <div className="space-y-2 max-h-72 overflow-y-auto pr-1">
-              {defaultBaseOperators.map((op) => {
-                const isCurrent = op.id === operator.id;
-                return (
-                  <button
-                    key={op.id}
-                    onClick={() => handleSelectOperator(op)}
-                    className={`w-full p-3 rounded-xl border text-left flex items-center justify-between transition-colors ${
-                      isCurrent
-                        ? "border-primary bg-primary/5"
-                        : "border-border/70 hover:bg-muted/50"
-                    }`}
-                  >
-                    <div>
-                      <div className="flex items-center gap-2">
-                        <span className="font-semibold text-xs text-foreground">{op.name}</span>
-                        <Badge variant="outline" className="text-[10px] uppercase font-mono">
-                          {op.role}
-                        </Badge>
-                      </div>
-                      <span className="text-[11px] text-muted-foreground font-mono">
-                        Badge ID: {op.badgeId}
-                      </span>
-                    </div>
-                    {isCurrent && (
-                      <Badge variant="default" className="text-[10px]">
-                        Active
-                      </Badge>
-                    )}
-                  </button>
-                );
-              })}
-            </div>
-
-            <div className="flex justify-end pt-2 border-t border-border/70">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setIsOperatorModalOpen(false)}
-                className="text-xs"
-              >
-                Cancel
-              </Button>
-            </div>
-          </div>
-        </div>
-      )}
+      {/* Unified PIN-Protected Profile Switcher */}
+      <ProfileSwitcherModal
+        isOpen={isOperatorModalOpen}
+        onClose={() => setIsOperatorModalOpen(false)}
+        currentOperator={operator}
+        onAuthenticated={(verified) => setOperator(verified)}
+      />
     </div>
   );
 }

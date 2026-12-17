@@ -3,6 +3,7 @@
 import { Invoice } from "@/types/mesh-invoicing";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { useCompanyProfile } from "@/lib/company-profile-store";
 import { X, Printer, Download, Building2, CheckCircle2 } from "lucide-react";
 
 interface InvoicePreviewModalProps {
@@ -12,6 +13,7 @@ interface InvoicePreviewModalProps {
 }
 
 export function InvoicePreviewModal({ invoice, onClose, onMarkPaid }: InvoicePreviewModalProps) {
+  const companyProfile = useCompanyProfile();
   if (!invoice) return null;
 
   const handlePrint = () => {
@@ -72,13 +74,13 @@ export function InvoicePreviewModal({ invoice, onClose, onMarkPaid }: InvoicePre
                   M
                 </div>
                 <div>
-                  <h1 className="font-black text-sm tracking-tight text-foreground">JAYON SURGICAL SYSTEMS</h1>
-                  <p className="text-[10px] text-muted-foreground">ISO 13485:2016 Certified Medical Device Facility</p>
+                  <h1 className="font-black text-sm tracking-tight text-foreground uppercase">{companyProfile.companyName}</h1>
+                  <p className="text-[10px] text-muted-foreground">{companyProfile.qualityStandard} Certified Facility</p>
                 </div>
               </div>
               <p className="text-[10px] text-muted-foreground mt-2">
-                Plot 42, Electronic City Phase II, Bangalore 560100, India<br />
-                GSTIN: 29AABCJ8891P1ZX | Email: billing@jayonsurgical.com
+                {companyProfile.address}<br />
+                GSTIN: {companyProfile.gstin} | Email: {companyProfile.email}
               </p>
             </div>
 

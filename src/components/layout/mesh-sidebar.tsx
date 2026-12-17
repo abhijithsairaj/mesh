@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { cn } from "@/lib/utils";
 import { Archetype, TerminalRole, TerminalOperator } from "@/types/mesh-terminal";
 import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
+import { useCompanyProfile } from "@/lib/company-profile-store";
 import { allNavGroups, NavGroup } from "./mesh-nav-data";
 import {
   Building2,
@@ -17,6 +18,7 @@ import {
 
 export function MeshSidebar() {
   const pathname = usePathname();
+  const companyProfile = useCompanyProfile();
   const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
   const [isCollapsed, setIsCollapsed] = useState(false);
   const [activeArchetypes, setActiveArchetypes] = useState<Archetype[]>(["manufacturing"]);
@@ -151,8 +153,8 @@ export function MeshSidebar() {
   return (
     <aside
       className={cn(
-        "border-r border-border/80 bg-card/75 backdrop-blur-md flex flex-col h-screen sticky top-0 select-none transition-[width] duration-200 ease-in-out shrink-0 z-40",
-        isCollapsed ? "w-[68px]" : "w-72"
+        "border-r border-border/70 bg-card/80 backdrop-blur-md flex flex-col h-screen sticky top-0 select-none transition-[width] duration-200 ease-in-out shrink-0 z-40",
+        isCollapsed ? "w-[64px]" : "w-64"
       )}
     >
       {/* Brand Header */}
@@ -167,7 +169,8 @@ export function MeshSidebar() {
                 <span>MESH</span>
               </div>
               <p className="text-[11px] text-muted-foreground flex items-center gap-1 font-medium truncate">
-                <Building2 className="h-3 w-3 text-primary/70 shrink-0" /> Jayon Surgical
+                <Building2 className="h-3 w-3 text-primary/70 shrink-0" />
+                <span className="truncate">{companyProfile.companyName}</span>
               </p>
             </div>
           )}
@@ -295,17 +298,17 @@ export function MeshSidebar() {
         ) : (
           <div
             className={cn(
-              "rounded-lg bg-card border border-border/60 text-xs flex items-center",
+              "rounded-lg bg-card border border-border/60 text-xs flex items-center gap-2",
               isCollapsed ? "justify-center p-2" : "justify-between px-2.5 py-1.5"
             )}
             title={`${operator.name} (${userRole})`}
           >
-            <div className="flex items-center gap-1.5">
+            <div className="flex items-center gap-1.5 min-w-0 flex-1">
               <span className="h-2 w-2 rounded-full bg-emerald-500 shrink-0"></span>
               {!isCollapsed && <span className="font-semibold text-foreground truncate">{operator.name}</span>}
             </div>
             {!isCollapsed && (
-              <span className="text-[9px] uppercase font-mono font-bold text-muted-foreground">
+              <span className="text-[9px] uppercase font-mono font-bold text-muted-foreground shrink-0">
                 {userRole}
               </span>
             )}

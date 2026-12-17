@@ -6,6 +6,7 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Badge } from "@/components/ui/badge";
 import { Invoice, InvoiceLineItem, InvoiceCurrency } from "@/types/mesh-invoicing";
+import { useCompanyProfile } from "@/lib/company-profile-store";
 import { X, Plus, Trash2, Receipt, Building2 } from "lucide-react";
 
 interface NewInvoiceModalProps {
@@ -15,6 +16,7 @@ interface NewInvoiceModalProps {
 }
 
 export function NewInvoiceModal({ isOpen, onClose, onSubmit }: NewInvoiceModalProps) {
+  const companyProfile = useCompanyProfile();
   const [clientName, setClientName] = useState("Apollo Hospitals Neurosciences");
   const [clientEmail, setClientEmail] = useState("procurement@apollohospitals.org");
   const [clientAddress, setClientAddress] = useState("21 Greams Lane, Thousand Lights, Chennai 600006");
@@ -112,7 +114,7 @@ export function NewInvoiceModal({ isOpen, onClose, onSubmit }: NewInvoiceModalPr
             </div>
             <div>
               <h2 className="text-base font-bold text-foreground">Generate Client Invoice</h2>
-              <p className="text-xs text-muted-foreground">Jayon Surgical Systems ERP Billing Module</p>
+              <p className="text-xs text-muted-foreground">{companyProfile.companyName} ERP Billing Module</p>
             </div>
           </div>
           <button

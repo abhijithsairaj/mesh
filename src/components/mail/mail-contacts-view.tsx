@@ -110,7 +110,7 @@ export function MailContactsView({
             categoryFilter === "staff" ? "bg-primary text-primary-foreground font-semibold shadow-2xs" : "bg-muted text-muted-foreground hover:text-foreground"
           }`}
         >
-          🏭 Jayon Plant Staff
+          🏭 Internal Plant Staff
         </button>
       </div>
 

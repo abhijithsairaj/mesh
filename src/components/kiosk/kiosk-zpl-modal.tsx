@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useCompanyProfile } from "@/lib/company-profile-store";
 import { X, Printer, Copy, Check } from "lucide-react";
 
 interface KioskZplModalProps {
@@ -11,6 +12,7 @@ interface KioskZplModalProps {
 }
 
 export function KioskZplModal({ isOpen, onClose }: KioskZplModalProps) {
+  const companyProfile = useCompanyProfile();
   const [zplRuncardId, setZplRuncardId] = useState("RC-2026-001");
   const [zplLotNumber, setZplLotNumber] = useState("LOT-TI-2026-092");
   const [copiedZpl, setCopiedZpl] = useState(false);
@@ -19,22 +21,23 @@ export function KioskZplModal({ isOpen, onClose }: KioskZplModalProps) {
   if (!isOpen) return null;
 
   const generateZplCode = () => {
+    const cleanCompany = companyProfile.companyName.toUpperCase().replace(/[^A-Z0-9\s]/g, "");
     return `^XA
 ^PW812
 ^LL1218
-^FO50,50^A0N,40,40^FDJAYON SURGICAL SYSTEMS^FS
+^FO50,50^A0N,40,40^FD${cleanCompany}^FS
 ^FO50,105^A0N,28,28^FDMEDICAL DEVICE LOT UDI BARCODE^FS
 ^FO50,150^GB712,3,3^FS
 ^FO50,180^A0N,32,32^FDRUNCARD: ${zplRuncardId}^FS
 ^FO50,225^A0N,26,26^FDLOT: ${zplLotNumber} | ASTM F136 Ti-6Al-4V ELI^FS
 ^FO50,270^A0N,24,24^FDPART: CRANIAL MESH 1.5MM | STERILE R1^FS
-^FO50,330^BXN,10,200^FD+H8901234${zplRuncardId}1+$$3261128${zplLotNumber}^FS
-^FO320,350^A0N,24,24^FD(01) 08901234901287^FS
+^FO50,330^BXN,10,200^FD+H${companyProfile.gs1Prefix}${zplRuncardId}1+$$3261128${zplLotNumber}^FS
+^FO320,350^A0N,24,24^FD(01) 0${companyProfile.gs1Prefix}901287^FS
 ^FO320,385^A0N,24,24^FD(17) 291128^FS
 ^FO320,420^A0N,24,24^FD(10) ${zplLotNumber}^FS
 ^FO320,455^A0N,24,24^FD(21) ${zplRuncardId}-001^FS
 ^FO50,580^GB712,2,2^FS
-^FO50,600^A0N,20,20^FDISO 13485:2016 CERTIFIED | FOR PROFESSIONAL SURGICAL USE ONLY^FS
+^FO50,600^A0N,20,20^FD${companyProfile.qualityStandard.toUpperCase()} | FOR PROFESSIONAL SURGICAL USE ONLY^FS
 ^XZ`;
   };
 
@@ -88,9 +91,9 @@ export function KioskZplModal({ isOpen, onClose }: KioskZplModalProps) {
         <div className="p-4 rounded-2xl bg-white text-black border-2 border-dashed border-gray-400 space-y-2 select-none shadow-inner">
           <div className="flex items-start justify-between border-b pb-1">
             <div>
-              <div className="font-extrabold text-xs tracking-wider">JAYON SURGICAL SYSTEMS</div>
+              <div className="font-extrabold text-xs tracking-wider">{companyProfile.companyName.toUpperCase()}</div>
               <div className="font-bold text-sm text-gray-900 mt-0.5">{zplRuncardId}</div>
-              <div className="text-[10px] text-gray-700">LOT: {zplLotNumber} | Ti Gr23 ELI</div>
+              <div className="text-[10px] text-gray-700">LOT: {zplLotNumber} | ASTM F136 Ti-6Al-4V ELI</div>
             </div>
             <div className="h-12 w-12 border border-black flex items-center justify-center font-mono text-[8px] p-1 text-center bg-gray-50">
               GS1 DataMatrix

@@ -10,7 +10,7 @@ import { MeshShortcutsDialog } from "./mesh-shortcuts-dialog";
 import { KioskActionBar } from "@/components/kiosk/kiosk-action-bar";
 import { TerminalOperator } from "@/types/mesh-terminal";
 import { OperatorStore, defaultBaseOperators } from "@/lib/operator-store";
-import { isRouteAllowed, getRouteTitle } from "@/lib/rbac";
+import { isRouteAllowed, getRouteTitle, getAllowedRoles } from "@/lib/rbac";
 import { MeshStore } from "@/lib/mesh-store";
 import { ShiftTimerStore } from "@/lib/timer-store";
 import { Card } from "@/components/ui/card";
@@ -25,8 +25,10 @@ interface MeshShellProps {
 export function MeshShell({ children }: MeshShellProps) {
   const pathname = usePathname();
   const [operator, setOperator] = useState<TerminalOperator>(defaultBaseOperators[3]);
+  const [mounted, setMounted] = useState(false);
 
   useEffect(() => {
+    setMounted(true);
     MeshStore.initRealtime();
 
     const syncOp = () => {
@@ -70,18 +72,30 @@ export function MeshShell({ children }: MeshShellProps) {
     };
   }, []);
 
-  const allowed = isRouteAllowed(pathname, operator.role);
+  const allowed = mounted ? isRouteAllowed(pathname, operator.role) : true;
+  const allowedRoleList = getAllowedRoles(pathname).map((r) => r.charAt(0).toUpperCase() + r.slice(1)).join(", ");
+  const isFullBleed = pathname.startsWith("/chat") || pathname.startsWith("/mail");
 
   return (
-    <div className="flex min-h-screen bg-background">
+    <div className="flex h-screen overflow-hidden bg-background">
       {/* Primary Sidebar */}
       <MeshSidebar />
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 bg-muted/15">
+      <div className="flex-1 flex flex-col min-w-0 min-h-0 bg-muted/15">
         <MeshHeader />
-        <main className="flex-1 p-8 lg:p-10 pb-24 overflow-y-auto max-w-[1600px] w-full mx-auto relative">
-          {!allowed ? (
+        <main
+          className={
+            isFullBleed
+              ? "flex-1 flex flex-col overflow-hidden w-full relative"
+              : "flex-1 p-5 sm:p-6 lg:p-8 overflow-y-auto max-w-[1440px] w-full mx-auto relative"
+          }
+        >
+          {!mounted ? (
+            <div className="max-w-md mx-auto my-24 p-8 text-center text-xs text-muted-foreground animate-pulse">
+              Verifying terminal clearance...
+            </div>
+          ) : !allowed ? (
             <div className="max-w-md mx-auto my-24 p-8 rounded-3xl bg-card border border-border/90 shadow-xl text-center space-y-4 animate-in fade-in">
               <div className="h-14 w-14 rounded-2xl bg-rose-500/10 text-rose-600 flex items-center justify-center mx-auto shadow-inner">
                 <ShieldAlert className="h-7 w-7" />
@@ -91,7 +105,8 @@ export function MeshShell({ children }: MeshShellProps) {
                   Role Authorization Required
                 </h2>
                 <p className="text-xs text-muted-foreground leading-relaxed">
-                  The screen <strong>&ldquo;{getRouteTitle(pathname)}&rdquo;</strong> is restricted to Supervisor or Admin clearance.
+                  The screen <strong>&ldquo;{getRouteTitle(pathname)}&rdquo;</strong> is restricted to{" "}
+                  <strong>{allowedRoleList}</strong> clearance.
                 </p>
               </div>
 
@@ -103,9 +118,9 @@ export function MeshShell({ children }: MeshShellProps) {
               </div>
 
               <div className="pt-2 flex items-center justify-center gap-3">
-                <Link href="/production">
+                <Link href="/dashboard">
                   <Button variant="outline" size="sm" className="text-xs gap-1.5">
-                    <ArrowLeft className="h-3.5 w-3.5" /> Return to Floor Kiosk
+                    <ArrowLeft className="h-3.5 w-3.5" /> Return to Dashboard
                   </Button>
                 </Link>
                 <Button

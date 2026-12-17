@@ -205,7 +205,7 @@ export function QuotesTab({ quotes, onOpenNewQuote, onShowToast }: QuotesTabProp
 
             <div className="flex justify-between items-center pt-2">
               <p className="text-[10px] text-muted-foreground italic">
-                {viewingQuote.notes || "Official estimate subject to standard Jayon Surgical supply terms."}
+                {viewingQuote.notes || "Official estimate subject to standard commercial supply terms."}
               </p>
               {viewingQuote.status !== "converted" && (
                 <Button

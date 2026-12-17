@@ -19,6 +19,9 @@ export interface MachineRunCard {
   status: RunCardStatus;
   operatorName?: string;
   holdReason?: string;
+  completedAt?: string;
+  completedTimeSlot?: string;
+  estimatedCompletionTime?: string;
   createdAt: string;
   updatedAt: string;
 }
@@ -61,6 +64,17 @@ export interface ProductionIntervalEntry {
   remarks?: string;
 }
 
+export interface DowntimeToolDetails {
+  toolCode: string;
+  toolName: string;
+  quantity: number;
+  reason: string;
+  status: "pending_store_confirmation" | "confirmed_issued";
+  confirmedAt?: string;
+  confirmedBy?: string;
+  storeRequestId?: string;
+}
+
 export interface DowntimeEntry {
   id: string;
   runCardNo: string;
@@ -71,6 +85,7 @@ export interface DowntimeEntry {
   durationMinutes: number;
   remarks?: string;
   isAutoSyncedFromQuality?: boolean;
+  toolDetails?: DowntimeToolDetails;
 }
 
 export interface QualityCorrectionEntry {
